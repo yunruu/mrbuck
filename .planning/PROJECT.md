@@ -1,10 +1,10 @@
-# Personal budgeting for Singapore
+# MrBuck
 
 **GSD project brief · 21 December 2026 · Planning only**
 
 ## What This Is
 
-A private, installable web app for people who want to budget but struggle to start, especially when their income and spending span several accounts. A user can turn a month of statements into a reviewed ledger, see how much is available to spend and decide how to meet competing goals. The app explains proposals on the user's device. The user controls every financial change.
+MrBuck is a private, installable web app for people who want to budget but struggle to start, especially when their income and spending span several accounts. A user can turn a month of statements into a reviewed ledger, see how much is available to spend and decide how to meet competing goals. The app explains proposals on the user's device. The user controls every financial change.
 
 ## Core Value
 
@@ -39,6 +39,7 @@ None yet. Interview decisions define scope. User testing, hardware measurements 
 #### Plan and monitor
 
 - [ ] Start with a clean spending-first dashboard. Show available spending, commitments, goals, contextual insights and per-account freshness. Keep widgets customisable and details in separate views.
+- [ ] Use a minimal 2D buck with a dollar-sign halo, a calm blue theme and user-editable category colours shared across budget reviews and inflow and outflow charts. Pair colours with visible labels.
 - [ ] Track statement coverage, manual confirmation and hybrid reconciliation per account. Offer a dismissible reminder to import, confirm completeness or defer. Allow no-activity confirmation. Show provisional recommendations when records are incomplete and require review before finalising month-end changes.
 - [ ] Support fixed, multiple and variable income sources. Propose a conservative, editable baseline and separate recurring income from windfalls. Require approval for additional income allocations.
 - [ ] Propose a personalised budget during onboarding. Reassess after statement imports or changed circumstances. Explain meaningful differences, preserve previous plans and require explicit approval before applying any proposal.

@@ -53,3 +53,7 @@ Pair via short-lived QR trust bootstrap, confirm both devices and bind identity 
 ## Verification strategy
 
 Use synthetic fixtures, exact ledger assertions, property tests for money conservation, browser automation, real hardware profiling and network capture. Include negative cases for storage denial, quota exhaustion, wrong password, missing model, failed consent, interrupted restore, malicious statement text, stale proposals and unavailable peers. Require independent review of key management, pairing and update trust before release.
+
+## Presentation and category preferences
+
+Use named theme tokens for the shell and a separate category palette for analytics. Store a validated colour value against the stable category ID in the encrypted vault. Derive chart, legend, split and review colours from that record. Never aggregate by colour or depend on a unique colour per category. Resolve edits through the same sync, migration and backup paths as category names. Apply colour edits to historical views without changing historical financial entries. Provide a default when importing an older category without a colour.
