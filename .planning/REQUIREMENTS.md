@@ -1,6 +1,6 @@
 # MrBuck requirements
 
-Balanced MVP · Draft for product review · All verification pending
+Balanced MVP · Scope approved for planning · All verification pending
 
 ## v1 Requirements
 
@@ -52,4 +52,32 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 
 ## Traceability
 
-Assign every v1 ID to one delivery phase after scope review. Unchecked items represent planned capabilities.
+| Requirement | Phase | Status |
+|---|---|---|
+| AI-01 | Phase 1 | Pending |
+| SEC-01 | Phase 2 | Pending |
+| SEC-02 | Phase 2 | Pending |
+| LED-01 | Phase 3 | Pending |
+| CAT-01 | Phase 3 | Pending |
+| CAT-02 | Phase 3 | Pending |
+| IMP-01 | Phase 4 | Pending |
+| IMP-02 | Phase 4 | Pending |
+| IMP-03 | Phase 4 | Pending |
+| IMP-04 | Phase 4 | Pending |
+| PRO-01 | Phase 5 | Pending |
+| PLAN-01 | Phase 5 | Pending |
+| PLAN-02 | Phase 5 | Pending |
+| GOAL-01 | Phase 5 | Pending |
+| CLOSE-01 | Phase 5 | Pending |
+| AI-02 | Phase 6 | Pending |
+| AI-03 | Phase 6 | Pending |
+| SYNC-01 | Phase 7 | Pending |
+| SYNC-02 | Phase 7 | Pending |
+| SYNC-03 | Phase 7 | Pending |
+| UX-01 | Phase 8 | Pending |
+| UX-02 | Phase 8 | Pending |
+| DASH-01 | Phase 8 | Pending |
+| DASH-02 | Phase 8 | Pending |
+| SEC-03 | Phase 9 | Pending |
+
+Coverage of v1 scope is 25 of 25. Verification is pending.

@@ -96,4 +96,4 @@ A second user may want a holiday and a housing deposit on incompatible schedules
 
 Review after each phase. Move requirements to Validated only with evidence. Record approved scope changes and rationale here. Track phase progress and verification in GSD state.
 
-_Last updated 21 December 2026 after the product interview. Implementation remains unapproved._
+_Last updated 21 December 2026 after roadmap approval for planning only. Implementation remains unapproved._

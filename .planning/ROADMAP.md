@@ -1,0 +1,127 @@
+# MrBuck roadmap
+
+## Overview
+
+Singapore balanced MVP · Horizontal layers · 9 phases · 25 requirements
+
+**Approved for planning only on 21 December 2026.** Implementation has not been authorised.
+
+The order separates platform constraints, persistence, financial rules, ingestion, planning, inference, replication, interface and integration. All thresholds below are proposed release criteria. No benchmarks have run. Begin only after explicit implementation approval. Each phase requires a GSD plan, source check, tests, verification evidence and state update. If a gate fails, record the failure and resolve it before dependent work.
+
+## Phases
+
+- [ ] **Phase 1: Platform feasibility** — establish device and privacy constraints.
+- [ ] **Phase 2: Encrypted storage** — persist and recover a vault.
+- [ ] **Phase 3: Ledger and categories** — enforce financial invariants.
+- [ ] **Phase 4: Statement ingestion** — extract, review and reconcile.
+- [ ] **Phase 5: Financial planning** — calculate, simulate and close months.
+- [ ] **Phase 6: Embedded intelligence** — explain and classify locally.
+- [ ] **Phase 7: Device replication** — connect and merge without financial relays.
+- [ ] **Phase 8: Interface and brand** — present the services through an accessible PWA.
+- [ ] **Phase 9: Integration and release** — verify complete journeys and privacy.
+
+## Phase Details
+
+### Phase 1: Platform feasibility
+**Goal:** Verify a viable local model, browser storage and direct connectivity path before committing to the stack.
+**Depends on:** Implementation approval
+**Requirements:** AI-01
+**Success Criteria**:
+1. Record OS, browser, hardware, available storage, model hashes, transfer size, peak memory where measurable and elapsed setup for one physical iPhone, one midrange Android and one laptop. Compare two quantisations. Require one passing configuration per platform or revisit support before proceeding.
+2. Demonstrate a verified primary installation, interrupted download recovery, corrupt asset rejection, unsupported-device guidance and an offline restart. Complete five consecutive inference batches per supported device with zero crashes or thermal warnings.
+3. Demonstrate persistence denied and granted where available, local password-protected PDF decoding, direct pairing on a shared network and explicit failure on a relay-only network. Record outcomes and revise assumptions.
+**Plans:** TBD
+
+### Phase 2: Encrypted storage
+**Goal:** Protect sensitive records, recover independent copies and survive interrupted writes.
+**Depends on:** Phase 1
+**Requirements:** SEC-01, SEC-02
+**Success Criteria**:
+1. Inspect locked storage, browser caches and logs after restart. Find zero plaintext synthetic financial markers. Test timeout, passphrase fallback and biometric capability present and absent.
+2. Restore a 10,000-row synthetic vault on a clean device using each recovery route. Match every record, rule, preference and balance. No old pairing identity is activated.
+3. Wrong credentials, truncation, corruption and quota failure leave the existing vault unchanged in every case. Verify configured reminders and that a key without a surviving copy gives clear guidance.
+**Plans:** TBD
+
+### Phase 3: Ledger and categories
+**Goal:** Provide deterministic money and classification services independent of the UI.
+**Depends on:** Phase 2
+**Requirements:** LED-01, CAT-01, CAT-02
+**Success Criteria**:
+1. Across 10,000 generated cases, conserve every cent through edits, splits and reversals. Reject invalid splits and unsupported currency aggregation. No predicted row enters actual totals.
+2. Exercise all three account modes, historical edits, category and subcategory changes, aliases and rule precedence. Repeated imports preserve explicit corrections. One-time exceptions alter zero later predictions.
+3. Identical names with different evidence remain reviewable. Repeated confirmed merchants bypass model calls in every unambiguous test case.
+**Plans:** TBD
+
+### Phase 4: Statement ingestion
+**Goal:** Convert supported files into reversible, reviewed ledger changes.
+**Depends on:** Phase 3
+**Requirements:** IMP-01, IMP-02, IMP-03, IMP-04
+**Success Criteria**:
+1. Test at least two representative layouts or periods per bank family and account type, covering deposits and cards across three families. Include POSB. Test all four input formats across the suite plus unknown layouts, wrong passwords and image-only PDFs. Publish exact coverage.
+2. Every source transaction is represented or flagged. All committed dates, signs and amounts match reviewed fixtures. Unresolved control differences block confirmation. Cancellation and simulated interruption add zero partial batches.
+3. Repeat and overlap imports, reconcile manual entries and retain legitimate identical purchases. Verify $80 spending and $0 income in the transfer example. Correct a mismatch, undo it and test learned behaviour on a later file.
+**Plans:** TBD
+
+### Phase 5: Financial planning
+**Goal:** Calculate proposed plans, goal effects and rollover without model arithmetic.
+**Depends on:** Phase 3
+**Requirements:** PRO-01, PLAN-01, PLAN-02, GOAL-01, CLOSE-01
+**Success Criteria**:
+1. Cover skipped questions, estimates, confirmed prefills, fixed and irregular income, windfalls and changed circumstances. Zero unapproved mutations across reject, cancel and stale-version tests.
+2. For 1,000 generated scenarios, respect available funds and manual reservations or report infeasibility. Recalculate 20 goals within 100 ms at the 95th percentile on each supported device, with zero inference calls.
+3. Reproduce the PRD’s $1,000 headroom and $30 rollover gap examples exactly. Reclosing the same month produces no duplicate. Missing periods require confirmation and reopening preserves the audit trail.
+**Plans:** TBD
+
+### Phase 6: Embedded intelligence
+**Goal:** Deliver useful local suggestions with bounded resource use.
+**Depends on:** Phases 1, 4 and 5
+**Requirements:** AI-02, AI-03
+**Success Criteria**:
+1. Evaluate 300 labelled, merchant-disjoint examples with at least 100 unresolved after rules. Target 90% precision on suggested categories with at least 60% coverage of unresolved rows. Report abstentions and performance by category.
+2. For 30 runs per supported device, target 95th percentile under 15 seconds for 20 ambiguous rows with a warm model. Report cold time separately. Cancellation stops further batches within 2 seconds. Idle workers terminate within 30 seconds.
+3. Across 100 scenarios including misleading statement text, every displayed amount matches the calculation engine. Zero unapproved writes, invalid category IDs or remote inference requests. A failed suggestion leaves the review usable.
+**Plans:** TBD
+
+### Phase 7: Device replication
+**Goal:** Keep paired vaults consistent over authenticated direct channels.
+**Depends on:** Phases 2 and 3
+**Requirements:** SYNC-01, SYNC-02, SYNC-03
+**Success Criteria**:
+1. On a controlled reachable network, pair once and reconnect in 20 of 20 active sessions without rescanning. Target 95th percentile under 10 seconds to resume. Record separate mobile-network outcomes.
+2. Across 100 interrupted, reordered and replayed sync sequences, peers converge after explicit conflict resolution. Revoked or changed identities and expired pairing codes receive zero new records from informed peers.
+3. Verify a device without model assets reads a transferred plan and prompts only on AI use. Block direct traffic and verify no relay, a clear explanation and successful encrypted file transfer.
+**Plans:** TBD
+
+### Phase 8: Interface and brand
+**Goal:** Connect service contracts to a minimal spending-first experience.
+**Depends on:** Phases 4 through 7
+**Requirements:** UX-01, UX-02, DASH-01, DASH-02
+**Success Criteria**:
+1. Review the buck, dollar-sign halo and wordmark at 32, 64 and 192 px for the icon and layouts at 360, 768 and 1440 px. No clipped controls or obscured amounts. Check keyboard navigation and screen-reader labels.
+2. Verify every category can change and reset colour in budget, inflow and outflow views after reload, restore and sync. Test identical colours and low-contrast choices. Require visible labels, 4.5 to 1 ordinary text contrast and 3 to 1 meaningful graphic contrast.
+3. Demonstrate widget changes, quick entry, review filters, scenario comparison and per-account coverage states. Exercise import, confirm, no activity, snooze and dismiss. Zero incomplete cases displayed as confirmed cash.
+**Plans:** TBD
+
+### Phase 9: Integration and release
+**Goal:** Verify the complete MVP across installed browsers and enforce the privacy boundary.
+**Depends on:** Phase 8
+**Requirements:** SEC-03
+**Success Criteria**:
+1. Trace outbound requests and signalling during install, import, inference, pairing, backup, restore and update. Require zero financial payloads at servers, including encrypted data. Verify direct channel selection and inspect message schemas. Complete offline review after restart.
+2. Meet the PRD study thresholds with 10 beginners. At least 8 complete the core flow within 10 minutes after setup, 9 identify provisional figures and 8 explain goal trade-offs. Reduce repeated manual classifications by at least 30% without accuracy regression.
+3. Verify all 25 requirements, independent security review, migration rollback, model loss, quota exhaustion, blocked signalling and free-tier assumptions. Resolve every critical or high-severity defect before a separate release decision.
+**Plans:** TBD
+
+## Progress
+
+| Phase | Plans complete | Status | Completed |
+|---|---|---|---|
+| 1. Platform feasibility | 0/TBD | Pending | — |
+| 2. Encrypted storage | 0/TBD | Pending | — |
+| 3. Ledger and categories | 0/TBD | Pending | — |
+| 4. Statement ingestion | 0/TBD | Pending | — |
+| 5. Financial planning | 0/TBD | Pending | — |
+| 6. Embedded intelligence | 0/TBD | Pending | — |
+| 7. Device replication | 0/TBD | Pending | — |
+| 8. Interface and brand | 0/TBD | Pending | — |
+| 9. Integration and release | 0/TBD | Pending | — |
