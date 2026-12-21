@@ -4,7 +4,7 @@
 
 Singapore balanced MVP · Horizontal layers · 9 phases · 25 requirements
 
-**Approved for planning only on 21 December 2026.** Implementation has not been authorised.
+**Phase 1 only authorised for development on 21 December 2026.** See [approval and scope](STATE.md). All later phases remain gated.
 
 The order separates platform constraints, persistence, financial rules, ingestion, planning, inference, replication, interface and integration. All thresholds below are proposed release criteria. No benchmarks have run. Begin only after explicit implementation approval. Each phase requires a GSD plan, source check, tests, verification evidence and state update. If a gate fails, record the failure and resolve it before dependent work.
 

@@ -2,7 +2,7 @@
 
 A Singapore-first budgeting PWA with private, on-device financial guidance.
 
-**Planning complete.** The roadmap is approved for planning only. Wait for explicit implementation approval. No application code or device benchmarks exist yet.
+**Phase 1 authorised.** Development is limited to platform feasibility. See [project state](.planning/STATE.md) for progress and approval boundaries.
 
 ## Planning documents
 
@@ -14,4 +14,4 @@ A Singapore-first budgeting PWA with private, on-device financial guidance.
 - [Nine phases and acceptance criteria](.planning/ROADMAP.md)
 - [GSD state](.planning/STATE.md) and [workflow settings](.planning/config.json)
 
-The authoritative planning files live in this repository’s hidden .planning directory. The first phase will assess feasibility only after implementation approval.
+The authoritative planning files live in this repository’s hidden .planning directory.
