@@ -9,8 +9,8 @@ export const local = root + '/.local'
 export const hash = data => createHash('sha256').update(data).digest('hex')
 export const runtime = {
   '/transformers.js': '@huggingface/transformers/dist/transformers.min.js',
-  '/ort-wasm-simd-threaded.jsep.mjs': 'onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs',
-  '/ort-wasm-simd-threaded.jsep.wasm': 'onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm',
+  '/ort-wasm-simd-threaded.asyncify.mjs': 'onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs',
+  '/ort-wasm-simd-threaded.asyncify.wasm': 'onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm',
   '/pdf.mjs': 'pdfjs-dist/build/pdf.min.mjs',
   '/pdf.worker.mjs': 'pdfjs-dist/build/pdf.worker.min.mjs'
 }
