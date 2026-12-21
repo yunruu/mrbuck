@@ -38,13 +38,35 @@ On 21 December 2026 the tester reported installed Mac setup and stability result
   - `D-05` (quota failure & partial cleanup): `Simulate quota after one part` retained verified partial bytes across quit/reopen with no auto-download; `Clear partial files` reset remaining bytes while preserving the synthetic control record.
   - `D-04` (interruption & explicit resume): manual `Stop` retained progress until explicit `Install / Resume` / `Repair` completed.
 
+### Physical Mac Safari 27.2 observations (21–22 December 2026)
+
+User-reported on `Mac16,6` with `Version/27.2 Safari/605.1.15`, `revision: 79346d370dfae34801d26993fda9ae2372900fd0`, `@huggingface/transformers: 4.3.2`, `onnxruntime-web: 1.31.0-dev.20260914-8d85527a0`, `pdfjs-dist: 6.5.438` (browser vs installed Dock mode, peak memory, and explicit thermal observation not yet separately noted):
+
+| Physical Mac Safari `27.2` (`webgpu`) | `q4f16` | `q8` |
+|---|---:|---:|
+| Installed & received payload bytes | `578,918,903` | `626,816,728` |
+| Setup through local test (`setupMs`) | **5.776 s** (`5776 ms`) | **5.550 s** (`5550 ms`) |
+| Origin usage estimate (`before → after`) | `29.3 MB → 608.2 MB` (`persisted: true`) | `608.2 MB → 1,235.1 MB` (`persisted: true`) |
+| Cold worker load (`coldMs`, offline) | **1.733 s** (`1733 ms`) | **1.869 s** (`1869 ms`) |
+| Offline received payload bytes | `0` | `0` |
+| Valid batches | **5/5** | **5/5** |
+| Correct per batch | **14/20** | **18/20** |
+| Batch timings (ms) | `2163, 8932, 1839, 1734, 1762` | `31453, 30031, 45567, 75835, 58244` |
+| Median batch | **1.839 s** (`1839 ms`) | **45.567 s** (`45567 ms`) |
+| Nearest-rank p95 | **8.932 s** (`8932 ms`) | **75.835 s** (`75835 ms`) |
+
+- **Storage estimate & native persistence grant:** Initial `Measure storage` returned `usage: 29,307,346`, `quota: 82,463,372,084` (~82.5 GB), `availableEstimate: 82,434,064,738`, `persisted: false`. `Request persistence` returned **`Persistence true`**, confirmed as `"persisted": true` across both subsequent setup entries. Combined with installed Mac Chrome 158's `Persistence false`, both native persistence outcomes (denied and granted) are now observed on macOS without injection.
+- **Local password-protected PDF decoding:** All three checks passed — `correct verified`, `retry verified`, and `cancel cancelled`.
+- **Recovery checks (`D-03`–`D-06`):** User confirmed all recovery tests passed on Mac Safari 27.2.
+- **Latency escalation note:** On Safari 27.2 WebGPU, `q8` stayed accurate (`18/20` across all 5 batches) but escalated from `30.0 s` to `75.8 s` on later batches (`p95 75.8 s`, ~25× slower median than `q4f16` and far above Phase 6's proposed `<15 s` p95 target), while `q4f16` had one `8.93 s` spike on batch 2 and otherwise ran in `1.73–2.16 s`.
+
 ## Acceptance
 
 | Roadmap criterion | Verdict | Evidence still needed |
 |---|---|---|
-| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Installed Mac Chrome attributed setup (`q4f16` 3.444 s, `q8` 3.517 s) and offline stability passed. Physical Mac Chrome 5-batch telemetry (`coldMs`, `median`, `p95`, accuracy, peak memory), Mac Safari, iPhone 17 and midrange Android comparisons pending. |
-| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome automation passed. Installed Mac Chrome setup, offline restart, 5-batch stability and all recovery checks (`D-03`–`D-06`) passed. Unsupported-device guidance check, Mac Safari, iPhone 17 and midrange Android checks pending. |
-| 3 · Persistence, password PDF and direct pairing | BLOCKED | Physical Mac Chrome native persistence denial (`false`) and all three protected PDF checks (`correct verified`, `retry verified`, `cancel cancelled`) passed. Native persistence grant where available, physical PDF on Safari/iPhone/Android, two-device shared Wi-Fi echo and independently restricted network failure pending. |
+| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup (`q4f16` 3.444 s, `q8` 3.517 s) and Mac Safari 27.2 full two-variant comparison (`q4f16` 14/20 @ 1.84 s median; `q8` 18/20 @ 45.57 s median) recorded. Peak memory & thermal note for Safari, Mac Chrome 5-batch telemetry, physical iPhone 17, and physical midrange Android comparisons pending. |
+| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome automation passed. Mac Chrome and Mac Safari 27.2 setup, offline 5-batch runs and recovery checks (`D-03`–`D-06`) passed. Unsupported-device guidance check, Safari installed-mode/thermal confirmation, iPhone 17 and midrange Android checks pending. |
+| 3 · Persistence, password PDF and direct pairing | BLOCKED | Both native persistence outcomes observed on macOS (`false` in installed Mac Chrome 158, `true` in Mac Safari 27.2) and protected PDF 3/3 passed in both Mac Chrome and Mac Safari. Physical PDF/persistence on iPhone 17 & Android, two-device shared Wi-Fi echo and independently restricted network failure pending. |
 
 **PASS in Chrome**  The recovery run retained 912 verified bytes after injected quota failure. Resume fetched 578,917,991 bytes in 5.476 s including the local test. Offline retest fetched zero model parts. Removing q4f16 preserved independent synthetic control access and backup bytes. Repair fetched 578,918,903 bytes in 4.809 s. PDF correct, wrong-then-retry and cancellation passed. Same-browser ICE host/host echo succeeded on both ends. No TURN or financial payload was used. This does not establish two-device connectivity.
 

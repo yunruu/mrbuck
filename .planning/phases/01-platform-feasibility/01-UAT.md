@@ -3,17 +3,16 @@ status: testing
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T15:55:00Z
+updated: 2026-12-21T16:12:00Z
 ---
 
 ## Current Test
 
-number: 8
-name: Mac Safari comparison, Mac unsupported-device check, and Mac Chrome batch telemetry
+number: 4
+name: Physical iPhone 17 (plus remaining unsupported-device guidance and Test 6 shared Wi-Fi pairing)
 expected: |
-  1. Complete installed Mac Safari comparison (runbook steps 2–7: setup q4f16 and q8, copy Session measurements JSON for setup + offline 5 batches, record storage estimate & Request persistence, protected PDF 3 checks, recovery D-03–D-06, and measurable peak memory via Activity Monitor).
-  2. Check unsupported-device guidance (e.g. Chrome/Safari with WebGPU disabled or a browser without WebGPU) and confirm guidance clarity.
-  3. (Optional if not already saved) Copy the post-restart 5-batch Session measurements JSON on installed Mac Chrome for q4f16 and q8 so Mac Chrome has complete numeric batch latency/accuracy alongside setup.
+  1. Complete the quick unsupported-device guidance check on Mac (disable WebGPU and confirm actionable error guidance) plus confirm Safari Dock-installed vs tab mode and whether any thermal warning/peak memory was observed during Safari batches.
+  2. Set up trusted LAN HTTPS (cert.pem / key.pem in experiments/phase1/.local/ with LAB_HOST=<LAN_HOST> npm run serve -- --lan) to run Test 4 (Physical iPhone 17 installed PWA matrix + PDF + persistence + recovery) and Test 6 (two-device shared Wi-Fi WebRTC direct echo between Mac and iPhone 17).
 awaiting: user response
 
 ## Tests
@@ -52,7 +51,10 @@ result: [pending]
 ### 8. Mac Safari comparison and Mac recovery checks
 expected: Follow runbook steps 3–6 for installed Safari and complete recovery and unsupported-device checks in both browsers. Record memory where measurable.
 result: [in_progress]
-notes: Mac Chrome (Chrome/158.0.0.0) recovery checks D-03 (model loss, persistent repair banner, control read & backup export across quit/reopen), D-06 (corrupt part rejection with retry size & technical details), D-05 (simulated quota retention across quit/reopen & Clear partial files preserving control record), and D-04 (manual Stop/Resume & Repair) all verified PASS by user (2026-12-21). Remaining for Test 8: installed Mac Safari full pass (setup, offline 5 batches with telemetry, storage/persistence, PDF, recovery, peak memory) and unsupported-device guidance check.
+notes: |
+  Mac Chrome (Chrome/158.0.0.0) recovery checks D-03 through D-06 verified PASS (2026-12-21).
+  Mac Safari (Version/27.2 Safari/605.1.15) verified PASS on storage/persistence (initial usage 29,307,346 / quota 82,463,372,084 / persisted:false -> Request persistence returned "Persistence true"), protected PDF 3/3 (correct verified, retry verified, cancel cancelled), clean WebGPU setup (q4f16 5776 ms, q8 5550 ms), offline 5 consecutive batches with 0 received bytes (q4f16: cold 1733 ms, 5/5 valid, 14/20, median 1839 ms, p95 8932 ms; q8: cold 1869 ms, 5/5 valid, 18/20, median 45567 ms, p95 75835 ms), and all recovery tests (D-03–D-06).
+  Remaining small items to close Test 8: confirm Safari installed Dock app vs tab mode + crash/thermal/peak memory note, and run unsupported-device guidance check (WebGPU disabled).
 
 ## Summary
 
