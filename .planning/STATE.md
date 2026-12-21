@@ -2,11 +2,11 @@
 state_version: "1.0"
 milestone: v1.0
 status: verifying
-stopped_at: Phase 1 Mac Safari 27.2 full pass recorded; unsupported-device check + iPhone 17 / Android / two-device WebRTC tests pending
-last_updated: "2026-12-21T16:12:00Z"
+stopped_at: Phase 1 Mac platform UAT complete (4/8 passed); ready for iPhone 17 (Test 4) and shared Wi-Fi pairing (Test 6)
+last_updated: "2026-12-21T16:17:00Z"
 last_activity: 2026-12-22
-last_activity_desc: Recorded physical Mac Safari 27.2 WebGPU two-variant benchmarks, native persistence grant (true), protected PDF 3/3 pass, and recovery pass.
-state_head: f827e30
+last_activity_desc: Closed UAT Test 8 PASS (Safari 27.2 verified in Add to Dock installed app & tab, unsupported WebGPU guidance verified clear). 4/8 UAT tests passed.
+state_head: 5090654
 progress:
   total_phases: 9
   completed_phases: 0
@@ -33,15 +33,15 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 - **Latest automated baseline (2026-12-21):** `npm run check` PASS; `npm test` PASS (15/15 including isolated Chromium 159 probes); `npm audit` PASS (0 vulnerabilities across 83 dependencies).
 - **Latest physical evidence (user-reported, 2026-12-21–22):**
   - **Mac Chrome (`Chrome/158.0.0.0`):** Clean-baseline WebGPU setup (`q4f16`: `3.444 s`, `q8`: `3.517 s`), offline restart, 5 batches each (0 crashes/thermal warnings; batch timings/accuracy/memory unreported), native `Persistence false`, protected PDF 3/3 pass, and all recovery flows (`D-03`–`D-06`) pass.
-  - **Mac Safari (`Version/27.2`):** Native `Persistence true` (quota ~82.5 GB), protected PDF 3/3 pass, WebGPU setup (`q4f16`: `5.776 s`, `q8`: `5.550 s`), offline 5 batches (`q4f16`: cold `1.733 s`, `14/20`, median `1.839 s`, p95 `8.932 s`; `q8`: cold `1.869 s`, `18/20`, median `45.567 s`, p95 `75.835 s`, `receivedPayloadBytes: 0`), and all recovery flows pass.
-  - **UAT status:** 3/8 passed, 1/8 nearly complete (Test 8: only Safari mode/thermal/memory note & unsupported-device guidance left), 4/8 pending (iPhone 17, Android, shared Wi-Fi pairing, restricted network).
+  - **Mac Safari (`Version/27.2`):** Verified in both Add to Dock installed app and browser tab — native `Persistence true` (quota ~82.5 GB), protected PDF 3/3 pass, WebGPU setup (`q4f16`: `5.776 s`, `q8`: `5.550 s`), offline 5 batches (`q4f16`: cold `1.733 s`, `14/20`, median `1.839 s`, p95 `8.932 s`; `q8`: cold `1.869 s`, `18/20`, median `45.567 s`, p95 `75.835 s`, `receivedPayloadBytes: 0`), all recovery flows (`D-03`–`D-06`) pass, and unsupported-device (no WebGPU) guidance verified clear & actionable.
+  - **UAT status:** 4/8 passed (Tests 1, 2, 3, 8 — full Mac laptop coverage), 4/8 pending (Tests 4–7: iPhone 17, midrange Android, shared Wi-Fi pairing, restricted network).
 
 Progress: `[----------] 0%` (Phase 1 gate open)
 
 ## Known Blockers & Open Gaps
 
-1. **Roadmap Criterion 1 (BLOCKED):** Mac Safari 27.2 full two-variant comparison (`q4f16` 14/20 @ 1.84 s median; `q8` 18/20 @ 45.57 s median) and Mac Chrome setup are logged. Missing: peak memory/thermal notes, Mac Chrome 5-batch telemetry, physical iPhone 17, and physical midrange Android comparisons.
-2. **Roadmap Criterion 2 (BLOCKED):** Mac Chrome and Mac Safari setup, offline 5-batch runs, and recovery flows (`D-03`–`D-06`) passed. Unsupported-device guidance check, Safari installed-mode/thermal note, iPhone 17, and midrange Android checks remain pending (UAT tests 4, 5, 8).
+1. **Roadmap Criterion 1 (BLOCKED):** Laptop (`Mac16,6`) verified across Mac Chrome 158 and Mac Safari 27.2 (`q4f16` 14/20 @ 1.84 s median; `q8` 18/20 @ 45.57 s median). Missing: peak memory where measurable, Mac Chrome 5-batch telemetry, physical iPhone 17, and physical midrange Android comparisons.
+2. **Roadmap Criterion 2 (BLOCKED):** Laptop (`Mac16,6`) passed across installed Mac Chrome 158 and installed/tab Mac Safari 27.2 including offline restart, 5-batch runs, recovery (`D-03`–`D-06`), and unsupported-device guidance. Physical iPhone 17 and physical midrange Android checks remain pending (UAT tests 4, 5).
 3. **Roadmap Criterion 3 (BLOCKED):** Both native persistence outcomes observed on macOS (`false` in installed Mac Chrome 158, `true` in Mac Safari 27.2) and protected PDF 3/3 passed in both Mac browsers. Two-device shared Wi-Fi WebRTC echo (UAT test 6), independently verified relay-only network failure (UAT test 7), and mobile PDF/persistence remain pending.
 4. **Hardware/network availability (`D-01`):** Physical midrange Android device and independently verified relay-only network remain explicit blockers until tested; never substitute emulation or forced policy checks.
 
@@ -60,11 +60,11 @@ Progress: `[----------] 0%` (Phase 1 gate open)
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- **Last session:** 2026-12-21T16:12:00Z
-- **Stopped at:** Mac Safari 27.2 full two-variant WebGPU benchmark, native persistence grant (`true`), protected PDF 3/3, and recovery (`D-03`–`D-06`) recorded. Next: close minor Test 8 gaps (unsupported-device guidance check, Safari installed-mode/thermal/memory note), then proceed to trusted LAN HTTPS for iPhone 17 (Test 4) and two-device shared Wi-Fi pairing (Test 6).
+- **Last session:** 2026-12-21T16:17:00Z
+- **Stopped at:** UAT Test 8 passed (4/8 complete — entire Mac laptop platform verified across Chrome 158 & Safari 27.2). Ready to set up temporary trusted LAN HTTPS for Physical iPhone 17 (Test 4) and two-device shared Wi-Fi WebRTC pairing (Test 6).
 - **Next step on resume:**
-  1. Record unsupported-device guidance result and Safari mode/thermal/memory confirmation to close Test 8.
-  2. Guide trusted LAN HTTPS setup (`experiments/phase1/.local/cert.pem` & `key.pem`, `LAB_HOST=... npm run serve -- --lan`) for iPhone 17 (Test 4) and shared Wi-Fi WebRTC pairing (Test 6).
+  1. Generate temporary local CA + LAN TLS cert in git-ignored `experiments/phase1/.local/` (`cert.pem` / `key.pem`, owner-only permissions) and start `LAB_HOST=<LAN_HOST> npm run serve -- --lan` once user confirms readiness.
+  2. Collect Physical iPhone 17 results (Test 4) and two-device Mac ↔ iPhone 17 shared Wi-Fi WebRTC echo (Test 6).
   3. Confirm availability of physical midrange Android (Test 5) and independently verified relay-only network (Test 7).
-  4. Update `STATE.md` at session end.
+  4. Clean up temporary LAN cert & iPhone trust profile after testing; update `STATE.md`.
 - **Resume file:** `.planning/phases/01-platform-feasibility/01-UAT.md`

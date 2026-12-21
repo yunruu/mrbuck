@@ -3,16 +3,15 @@ status: testing
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T16:12:00Z
+updated: 2026-12-21T16:17:00Z
 ---
 
 ## Current Test
 
 number: 4
-name: Physical iPhone 17 (plus remaining unsupported-device guidance and Test 6 shared Wi-Fi pairing)
+name: Physical iPhone 17 (via trusted LAN HTTPS)
 expected: |
-  1. Complete the quick unsupported-device guidance check on Mac (disable WebGPU and confirm actionable error guidance) plus confirm Safari Dock-installed vs tab mode and whether any thermal warning/peak memory was observed during Safari batches.
-  2. Set up trusted LAN HTTPS (cert.pem / key.pem in experiments/phase1/.local/ with LAB_HOST=<LAN_HOST> npm run serve -- --lan) to run Test 4 (Physical iPhone 17 installed PWA matrix + PDF + persistence + recovery) and Test 6 (two-device shared Wi-Fi WebRTC direct echo between Mac and iPhone 17).
+  Serve the lab over trusted LAN HTTPS (`LAB_HOST=<LAN_HOST> npm run serve -- --lan` with temporary test cert in git-ignored `experiments/phase1/.local/`), install via Safari Add to Home Screen on base iPhone 17, and repeat the matrix (device/OS/browser metadata, storage/persistence, q4f16 & q8 setup + offline restart + 5 batches with copied Session measurements, protected PDF 3 checks, recovery D-03–D-06, crash/thermal observations), followed by Test 6 (shared Wi-Fi two-device WebRTC direct echo with Mac).
 awaiting: user response
 
 ## Tests
@@ -50,18 +49,19 @@ result: [pending]
 
 ### 8. Mac Safari comparison and Mac recovery checks
 expected: Follow runbook steps 3–6 for installed Safari and complete recovery and unsupported-device checks in both browsers. Record memory where measurable.
-result: [in_progress]
+result: pass
 notes: |
   Mac Chrome (Chrome/158.0.0.0) recovery checks D-03 through D-06 verified PASS (2026-12-21).
-  Mac Safari (Version/27.2 Safari/605.1.15) verified PASS on storage/persistence (initial usage 29,307,346 / quota 82,463,372,084 / persisted:false -> Request persistence returned "Persistence true"), protected PDF 3/3 (correct verified, retry verified, cancel cancelled), clean WebGPU setup (q4f16 5776 ms, q8 5550 ms), offline 5 consecutive batches with 0 received bytes (q4f16: cold 1733 ms, 5/5 valid, 14/20, median 1839 ms, p95 8932 ms; q8: cold 1869 ms, 5/5 valid, 18/20, median 45567 ms, p95 75835 ms), and all recovery tests (D-03–D-06).
-  Remaining small items to close Test 8: confirm Safari installed Dock app vs tab mode + crash/thermal/peak memory note, and run unsupported-device guidance check (WebGPU disabled).
+  Mac Safari (Version/27.2 Safari/605.1.15) verified PASS in both Add to Dock installed app and browser tab: storage/persistence (initial usage 29,307,346 / quota 82,463,372,084 / persisted:false -> Request persistence returned "Persistence true"), protected PDF 3/3 (correct verified, retry verified, cancel cancelled), clean WebGPU setup (q4f16 5776 ms, q8 5550 ms), offline 5 consecutive batches with 0 received bytes (q4f16: cold 1733 ms, 5/5 valid, 14/20, median 1839 ms, p95 8932 ms; q8: cold 1869 ms, 5/5 valid, 18/20, median 45567 ms, p95 75835 ms), and all recovery tests (D-03–D-06).
+  Unsupported-device guidance (WebGPU disabled in Safari) verified clear and actionable in status message + Technical details.
+  Note: Peak memory via Activity Monitor and explicit thermal sensor telemetry were not recorded (zero crashes reported).
 
 ## Summary
 
 total: 8
-passed: 3
+passed: 4
 issues: 0
-pending: 5
+pending: 4
 skipped: 0
 
 ## Gaps
