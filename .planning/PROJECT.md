@@ -1,6 +1,6 @@
 # MrBuck
 
-**Project brief · 21 December 2026 · Phase 1 authorised**
+**Project brief · 22 December 2026 · Phase 2 authorised (Phase 1 mobile/network UAT Tests 4–7 postponed)**
 
 ## What This Is
 
@@ -83,6 +83,7 @@ A second user may want a holiday and a housing deposit on incompatible schedules
 | Local encryption and direct sync only | Keep all financial data off servers | Agreed, connectivity unverified |
 | Progressive secondary installation | Avoid delaying access to existing records | Agreed |
 | Modular ingestion and financial features | Expand without overloading beginners | Agreed |
+| Postpone Phase 1 UAT Tests 4–7 and proceed to Phase 2 first | Mac Chrome 158 & Safari 27.2 verified; Phase 2 encrypted storage does not depend on mobile AI or WebRTC, while portable TypeScript keeps native fallback open. Revisit Tests 4–5 before Phase 6/release and Tests 6–7 before Phase 7/release. | Agreed (user override, 2026-12-22) |
 
 ## Open validation questions
 
@@ -96,4 +97,4 @@ A second user may want a holiday and a housing deposit on incompatible schedules
 
 Review after each phase. Move requirements to Validated only with evidence. Record approved scope changes and rationale here. Track phase progress and verification in [STATE.md](STATE.md).
 
-_Updated 21 December 2026 following explicit approval of Phase 1 development only. See [project state](STATE.md)._
+_Updated 22 December 2026 following explicit user decision to postpone remaining Phase 1 mobile/network UAT tests (Tests 4–7) to later and proceed with Phase 2 development first. See [project state](STATE.md)._

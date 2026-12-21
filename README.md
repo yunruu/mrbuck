@@ -2,7 +2,7 @@
 
 A Singapore-first budgeting PWA with private, on-device financial guidance.
 
-**Phase 1 authorised.** Development is limited to platform feasibility. See [project state](.planning/STATE.md) for progress and approval boundaries.
+**Phase 2 authorised (22 December 2026).** Phase 1 Mac laptop checks passed; remaining Phase 1 mobile/network UAT tests (Tests 4–7) are explicitly postponed to later. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
 
 ## Planning documents
 

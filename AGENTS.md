@@ -63,9 +63,9 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 1 — Platform feasibility** only (prototypes and benchmarks using synthetic data).
-- **Not authorised:** Phase 2 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
-- **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked.
+- **Currently authorised:** **Phase 2 — Encrypted storage (`SEC-01`, `SEC-02`)** (authorised by explicit user decision on 2026-12-22 while keeping incomplete Phase 1 UAT Tests 4–7 explicitly postponed to revisit later — see [`.planning/STATE.md`](.planning/STATE.md)).
+- **Not authorised:** Phase 3 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
   Wait for explicit approval in a subsequent message.

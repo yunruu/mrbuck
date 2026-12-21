@@ -4,7 +4,7 @@
 
 Singapore balanced MVP · Horizontal layers · 9 phases · 25 requirements
 
-**Phase 1 only authorised for development on 21 December 2026.** See [approval and scope](STATE.md). All later phases remain gated.
+**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 and all later phases remain gated.
 
 The order separates platform constraints, persistence, financial rules, ingestion, planning, inference, replication, interface and integration. All thresholds below are proposed release criteria. No benchmarks have run. Begin only after explicit implementation approval. Each phase requires a written phase plan, source check, tests, verification evidence and state update. If a gate fails, record the failure and resolve it before dependent work.
 
@@ -122,8 +122,8 @@ The order separates platform constraints, persistence, financial rules, ingestio
 
 | Phase | Plans complete | Status | Completed |
 |---|---|---|---|
-| 1. Platform feasibility | 5/5 | Physical verification blocked | — |
-| 2. Encrypted storage | 0/TBD | Pending | — |
+| 1. Platform feasibility | 5/5 | Incomplete — Mac UAT passed (4/8); Tests 4–7 postponed to later | — |
+| 2. Encrypted storage | 0/TBD | Authorised to proceed first (2026-12-22) | — |
 | 3. Ledger and categories | 0/TBD | Pending | — |
 | 4. Statement ingestion | 0/TBD | Pending | — |
 | 5. Financial planning | 0/TBD | Pending | — |

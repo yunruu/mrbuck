@@ -1,18 +1,19 @@
 ---
-status: blocked
+status: postponed
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T16:20:00Z
+updated: 2026-12-21T16:25:00Z
 ---
 
 ## Current Test
 
 number: 4
-name: Physical iPhone 17 (BLOCKED — paused for later revisit)
+name: Physical iPhone 17 (BLOCKED / POSTPONED — revisiting later; proceeding with Phase 2 first)
 expected: |
-  Tests 4 (iPhone 17), 5 (midrange Android), 6 (shared Wi-Fi two-device pairing), and 7 (restricted relay-only network) are explicitly BLOCKED by user decision on 2026-12-22 to revisit later. Phase 1 remains INCOMPLETE / BLOCKED; Phase 2 must not start until these mandatory physical gates are resolved or platform support is formally revised.
-awaiting: user to resume Tests 4–7 (or formally revisit Phase 1 platform/network scope)
+  Per explicit user decision on 2026-12-22, Tests 4 (iPhone 17), 5 (midrange Android), 6 (shared Wi-Fi two-device pairing), and 7 (restricted relay-only network) are explicitly BLOCKED and POSTPONED to later so development can continue with Phase 2 (Encrypted storage) first.
+  Phase 1 remains explicitly INCOMPLETE (not passed, not waived). Revisit Tests 4–5 before Phase 6/release and Tests 6–7 before Phase 7/release.
+awaiting: later revisit of Tests 4–7 (Phase 2 authorised to proceed first per STATE.md)
 
 ## Tests
 
@@ -71,4 +72,4 @@ skipped: 0
 
 ## Gaps
 
-- Tests 4, 5, 6, and 7 are explicitly BLOCKED (paused by user on 2026-12-22 to revisit later). Phase 1 remains incomplete until these physical mobile and two-device/restricted-network gates pass or platform support is explicitly revisited.
+- Tests 4, 5, 6, and 7 are explicitly BLOCKED and POSTPONED by user decision on 2026-12-22 to revisit later while proceeding with Phase 2 (Encrypted storage) first. Phase 1 remains incomplete until these physical mobile and two-device/restricted-network gates pass or platform support is explicitly revisited.
