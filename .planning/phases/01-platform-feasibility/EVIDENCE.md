@@ -20,11 +20,15 @@ Setup excludes preflight, public asset preparation and shared offline runtime (2
 
 Each batch used the same 20 synthetic descriptions, four categories, a constrained explanation and supplied integer. Greedy decoding with thinking disabled, 192 new tokens maximum. The five repetitions test stability on 20 distinct examples. They do not represent 100 independent examples. The benchmark validates a supplied reason and amount, not advice quality. The original positional array format failed schema checks in every recorded batch on both WebGPU and WASM. The q8 WASM rerun consistently returned 18 labels. The corrected format requires exact IDs. Only the WebGPU comparison used that revision. Do not compare latency across different prompts as a backend ranking.
 
+## Physical observations
+
+On 21 December 2026 the tester reported successful installed Mac setup for both q4f16 and q8 in Chrome/158.0.0.0. One setupMs reading of 3694.1000000089407 (3.6941 s) is unassigned pending the per-variant entries. No physical offline restart, batch or thermal verdict yet. Keep these results separate from Chrome 159 automation.
+
 ## Acceptance
 
 | Roadmap criterion | Verdict | Evidence still needed |
 |---|---|---|
-| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Installed Mac Chrome and Safari 27.2, iPhone 17 and a midrange Android pending. |
+| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup passed. Full Mac Chrome and Safari, iPhone 17 and midrange Android comparisons pending. |
 | 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed. Physical restart, unsupported guidance and operator-observed thermal results pending. |
 | 3 · Persistence, password PDF and direct pairing | BLOCKED | Native denial and injected grant tested. Real grant where available, two-device shared Wi-Fi and independently restricted network pending. |
 
