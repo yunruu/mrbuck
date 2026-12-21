@@ -3,18 +3,18 @@ status: testing
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T08:09:26.708Z
+updated: 2026-12-21T08:14:10.882Z
 ---
 
 ## Current Test
 
-number: 2
-name: Installed Mac Chrome offline restart and comparison
+number: 3
+name: Mac Chrome storage and protected PDF
 expected: |
-  Before closing the lab, save both setup entries from Session measurements. The reported 3,694.1 ms (3.69 s) has no variant label yet.
-  Disconnect Wi-Fi and Ethernet, quit the installed lab completely, then reopen it from its icon. Both variants should remain verified without another download.
-  With WebGPU selected, click Run five batches once for q4f16 and once for q8. Stay present for both runs. Reconnect afterward.
-  Share the setup and batch entries for each variant and note any crashes or thermal warnings. If a variant fails, include the error.
+  Both variants passed the offline restart and all five batches each, with no crashes or thermal warnings. If Session measurements are still visible, save the two batch entries before closing the lab. I couldn’t retrieve them from the installed app.
+  In the same Chrome lab, select Measure storage, then Request persistence. Note the storage estimate and whether Chrome reports true or false. Either response is useful.
+  Select Correct password, Wrong then retry, and Cancel PDF. Expect “correct verified”, “retry verified”, and “cancel cancelled” respectively.
+  Report the storage result and whether all three PDF checks matched.
 awaiting: user response
 
 ## Tests
@@ -26,18 +26,19 @@ notes: User confirmed both q4f16 and q8 setup on Chrome/158.0.0.0. One setupMs v
 
 ### 2. Installed Mac Chrome offline restart and comparison
 expected: Both models remain verified after an offline restart. Each completes five consecutive batches without crashes or thermal warnings.
+result: pass
+notes: Both models remained verified offline. Five batches per variant completed without crashes or thermal warnings. User report only. Physical latency and accuracy not supplied.
+
+### 3. Mac Chrome storage and protected PDF
+expected: Native persistence decisions where available and correct, retry and cancelled protected PDF outcomes.
 result: [pending]
 
-### 3. Physical iPhone 17
+### 4. Physical iPhone 17
 expected: Installed iPhone lab repeats the complete matrix and protected PDF checks.
 result: [pending]
 
-### 4. Physical midrange Android
+### 5. Physical midrange Android
 expected: Installed Android lab repeats the complete matrix and protected PDF checks.
-result: [pending]
-
-### 5. Storage and protected PDF
-expected: Native persistence decisions where available and correct, retry and cancelled protected PDF outcomes.
 result: [pending]
 
 ### 6. Shared Wi-Fi pairing
@@ -55,9 +56,9 @@ result: [pending]
 ## Summary
 
 total: 8
-passed: 1
+passed: 2
 issues: 0
-pending: 7
+pending: 6
 skipped: 0
 
 ## Gaps

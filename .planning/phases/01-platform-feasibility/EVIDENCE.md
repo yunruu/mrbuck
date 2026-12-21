@@ -22,14 +22,14 @@ Each batch used the same 20 synthetic descriptions, four categories, a constrain
 
 ## Physical observations
 
-On 21 December 2026 the tester reported successful installed Mac setup for both q4f16 and q8 in Chrome/158.0.0.0. One setupMs reading of 3694.1000000089407 (3.6941 s) is unassigned pending the per-variant entries. No physical offline restart, batch or thermal verdict yet. Keep these results separate from Chrome 159 automation.
+On 21 December 2026 the tester reported successful installed Mac setup for both q4f16 and q8 in Chrome/158.0.0.0. One setupMs reading of 3694.1000000089407 (3.6941 s) is unassigned pending the per-variant entries. The tester confirmed that both variants remained verified after offline restart and completed five consecutive batches each with zero crashes and zero observed thermal warnings. Physical batch timings, accuracy and peak memory remain unreported. Keep these results separate from Chrome 159 automation.
 
 ## Acceptance
 
 | Roadmap criterion | Verdict | Evidence still needed |
 |---|---|---|
-| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup passed. Full Mac Chrome and Safari, iPhone 17 and midrange Android comparisons pending. |
-| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed. Physical restart, unsupported guidance and operator-observed thermal results pending. |
+| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup and offline stability passed. Full Mac Chrome and Safari, iPhone 17 and midrange Android comparisons pending. |
+| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed. Installed Mac Chrome restart and operator-observed stability passed. Physical recovery, unsupported guidance and remaining device checks are pending. |
 | 3 · Persistence, password PDF and direct pairing | BLOCKED | Native denial and injected grant tested. Real grant where available, two-device shared Wi-Fi and independently restricted network pending. |
 
 **PASS in Chrome**  The recovery run retained 912 verified bytes after injected quota failure. Resume fetched 578,917,991 bytes in 5.476 s including the local test. Offline retest fetched zero model parts. Removing q4f16 preserved independent synthetic control access and backup bytes. Repair fetched 578,918,903 bytes in 4.809 s. PDF correct, wrong-then-retry and cancellation passed. Same-browser ICE host/host echo succeeded on both ends. No TURN or financial payload was used. This does not establish two-device connectivity.

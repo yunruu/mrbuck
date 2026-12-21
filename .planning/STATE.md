@@ -3,9 +3,9 @@ gsd_state_version: "1.0"
 milestone: v1.0
 status: verifying
 stopped_at: Phase 1 physical UAT pending
-last_updated: "2026-12-21T08:09:26.708Z"
+last_updated: "2026-12-21T08:14:10.882Z"
 last_activity: 2026-12-21
-last_activity_desc: Installed Mac Chrome setup passed for both variants. Physical verification continues.
+last_activity_desc: Both Chrome variants passed offline restart and five consecutive batches each.
 state_head: 2beca8d3d017d6fa6bed1b7fce251f0d16d72760
 progress:
   total_phases: 9
@@ -29,7 +29,7 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 Phase 1 of 9 (Platform feasibility)
 Plan 5 of 5
 Status: Phase 1 incomplete. All five implementation plans executed. Physical gates blocked.
-Last activity: 2026-12-21 — Both variants passed installed Mac Chrome setup.
+Last activity: 2026-12-21 — Both installed Mac Chrome variants passed offline restart and five batches each without crashes or thermal warnings.
 
 Progress: [----------] 0%
 
@@ -44,6 +44,6 @@ Progress: [----------] 0%
 
 ## Session Continuity
 
-Last session: 2026-12-21T08:09:26.708Z
-Stopped at: Phase 1 UAT test 2. Await Mac Chrome offline restart and batches.
+Last session: 2026-12-21T08:14:10.882Z
+Stopped at: Phase 1 UAT test 3. Await Mac Chrome storage and PDF results.
 Resume file: .planning/phases/01-platform-feasibility/01-UAT.md
