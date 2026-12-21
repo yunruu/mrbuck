@@ -30,7 +30,13 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. Record OS, browser, hardware, available storage, model hashes, transfer size, peak memory where measurable and elapsed setup for one physical iPhone, one midrange Android and one laptop. Compare two quantisations. Require one passing configuration per platform or revisit support before proceeding.
 2. Demonstrate a verified primary installation, interrupted download recovery, corrupt asset rejection, unsupported-device guidance and an offline restart. Complete five consecutive inference batches per supported device with zero crashes or thermal warnings.
 3. Demonstrate persistence denied and granted where available, local password-protected PDF decoding, direct pairing on a shared network and explicit failure on a relay-only network. Record outcomes and revise assumptions.
-**Plans:** TBD
+**Plans:** 5. All use synthetic data and local processing. High-severity security findings block completion.
+
+- [ ] 01-01 · Wave 1 · Local runtime, pinned public assets, fixtures and test server
+- [ ] 01-02 · Wave 2 after 01-01 · Verified installation and recovery
+- [ ] 01-03 · Wave 2 after 01-01 · Worker inference and scoring
+- [ ] 01-04 · Wave 2 after 01-01 · Persistence, protected PDF and direct connectivity
+- [ ] 01-05 · Wave 3 after 01-02 through 01-04 · Offline PWA, browser verification and physical evidence
 
 ### Phase 2: Encrypted storage
 **Goal:** Protect sensitive records, recover independent copies and survive interrupted writes.

@@ -14,12 +14,12 @@ Test AI-01 and all three Phase 1 roadmap criteria in an isolated experimental PW
 
 ## Implementation Decisions
 
-- D-01: Test a base iPhone 17 and this Mac16,6 with Chrome and Safari on shared Wi-Fi. Physical midrange Android and relay-only network evidence remain BLOCKED until available. Never substitute emulation or forced policy tests for those results.
-- D-02: Compare two quantisations per platform. Among passing options prefer higher measured accuracy, then smaller installed size, then smaller transfer. Report differences, errors and uncertain measurements.
-- D-03: After verified model loss show a persistent non-blocking repair banner. Existing records and backups must remain accessible.
-- D-04: After interruption show remaining size and wait for explicit Resume even when online again.
-- D-05: On quota failure keep reusable parts and offer cleanup limited to partial model data.
-- D-06: Reject corrupt assets. Explain in plain language with retry size and optional technical details.
+- **D-01:** Test a base iPhone 17 and this Mac16,6 with Chrome and Safari on shared Wi-Fi. Physical midrange Android and relay-only network evidence remain BLOCKED until available. Never substitute emulation or forced policy tests for those results.
+- **D-02:** Compare two quantisations per platform. Among passing options prefer higher measured accuracy, then smaller installed size, then smaller transfer. Report differences, errors and uncertain measurements.
+- **D-03:** After verified model loss show a persistent non-blocking repair banner. Existing records and backups must remain accessible.
+- **D-04:** After interruption show remaining size and wait for explicit Resume even when online again.
+- **D-05:** On quota failure keep reusable parts and offer cleanup limited to partial model data.
+- **D-06:** Reject corrupt assets. Explain in plain language with retry size and optional technical details.
 
 ### Agent discretion
 
