@@ -1,18 +1,18 @@
 ---
-status: testing
+status: blocked
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T16:17:00Z
+updated: 2026-12-21T16:20:00Z
 ---
 
 ## Current Test
 
 number: 4
-name: Physical iPhone 17 (via trusted LAN HTTPS)
+name: Physical iPhone 17 (BLOCKED — paused for later revisit)
 expected: |
-  Serve the lab over trusted LAN HTTPS (`LAB_HOST=<LAN_HOST> npm run serve -- --lan` with temporary test cert in git-ignored `experiments/phase1/.local/`), install via Safari Add to Home Screen on base iPhone 17, and repeat the matrix (device/OS/browser metadata, storage/persistence, q4f16 & q8 setup + offline restart + 5 batches with copied Session measurements, protected PDF 3 checks, recovery D-03–D-06, crash/thermal observations), followed by Test 6 (shared Wi-Fi two-device WebRTC direct echo with Mac).
-awaiting: user response
+  Tests 4 (iPhone 17), 5 (midrange Android), 6 (shared Wi-Fi two-device pairing), and 7 (restricted relay-only network) are explicitly BLOCKED by user decision on 2026-12-22 to revisit later. Phase 1 remains INCOMPLETE / BLOCKED; Phase 2 must not start until these mandatory physical gates are resolved or platform support is formally revised.
+awaiting: user to resume Tests 4–7 (or formally revisit Phase 1 platform/network scope)
 
 ## Tests
 
@@ -33,19 +33,23 @@ notes: User-reported on installed Mac Chrome (Chrome/158.0.0.0). Measure storage
 
 ### 4. Physical iPhone 17
 expected: Installed iPhone lab repeats the complete matrix and protected PDF checks.
-result: [pending]
+result: blocked
+notes: Explicitly blocked by user on 2026-12-22 to revisit later. Requires temporary trusted LAN HTTPS (`LAB_HOST=Chins-MacBook-Pro.local npm run serve -- --lan`).
 
 ### 5. Physical midrange Android
 expected: Installed Android lab repeats the complete matrix and protected PDF checks.
-result: [pending]
+result: blocked
+notes: Explicitly blocked by user on 2026-12-22 to revisit later (also previously gated by hardware availability per D-01). Never substitute emulation.
 
 ### 6. Shared Wi-Fi pairing
 expected: Both physical peers confirm the direct echo, without a relay.
-result: [pending]
+result: blocked
+notes: Explicitly blocked by user on 2026-12-22 to revisit later. Requires two physical devices on shared Wi-Fi over trusted LAN HTTPS.
 
 ### 7. Restricted network
 expected: A network independently known to require relay produces explicit failure.
-result: [pending]
+result: blocked
+notes: Explicitly blocked by user on 2026-12-22 to revisit later (also previously gated by verified relay-only network availability per D-01). Never substitute policy unit tests.
 
 ### 8. Mac Safari comparison and Mac recovery checks
 expected: Follow runbook steps 3–6 for installed Safari and complete recovery and unsupported-device checks in both browsers. Record memory where measurable.
@@ -61,9 +65,10 @@ notes: |
 total: 8
 passed: 4
 issues: 0
-pending: 4
+pending: 0
+blocked: 4
 skipped: 0
 
 ## Gaps
 
-None reported.
+- Tests 4, 5, 6, and 7 are explicitly BLOCKED (paused by user on 2026-12-22 to revisit later). Phase 1 remains incomplete until these physical mobile and two-device/restricted-network gates pass or platform support is explicitly revisited.

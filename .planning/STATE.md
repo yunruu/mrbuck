@@ -1,12 +1,12 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: verifying
-stopped_at: Phase 1 Mac platform UAT complete (4/8 passed); ready for iPhone 17 (Test 4) and shared Wi-Fi pairing (Test 6)
-last_updated: "2026-12-21T16:17:00Z"
+status: blocked
+stopped_at: Phase 1 paused with UAT Tests 4, 5, 6, 7 explicitly BLOCKED by user for later revisit
+last_updated: "2026-12-21T16:20:00Z"
 last_activity: 2026-12-22
-last_activity_desc: Closed UAT Test 8 PASS (Safari 27.2 verified in Add to Dock installed app & tab, unsupported WebGPU guidance verified clear). 4/8 UAT tests passed.
-state_head: 5090654
+last_activity_desc: Marked UAT Tests 4 (iPhone 17), 5 (midrange Android), 6 (shared Wi-Fi pairing), and 7 (restricted network) BLOCKED at user's request. Phase 1 remains incomplete; Phase 2 locked.
+state_head: 6489de5
 progress:
   total_phases: 9
   completed_phases: 0
@@ -34,15 +34,15 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 - **Latest physical evidence (user-reported, 2026-12-21–22):**
   - **Mac Chrome (`Chrome/158.0.0.0`):** Clean-baseline WebGPU setup (`q4f16`: `3.444 s`, `q8`: `3.517 s`), offline restart, 5 batches each (0 crashes/thermal warnings; batch timings/accuracy/memory unreported), native `Persistence false`, protected PDF 3/3 pass, and all recovery flows (`D-03`–`D-06`) pass.
   - **Mac Safari (`Version/27.2`):** Verified in both Add to Dock installed app and browser tab — native `Persistence true` (quota ~82.5 GB), protected PDF 3/3 pass, WebGPU setup (`q4f16`: `5.776 s`, `q8`: `5.550 s`), offline 5 batches (`q4f16`: cold `1.733 s`, `14/20`, median `1.839 s`, p95 `8.932 s`; `q8`: cold `1.869 s`, `18/20`, median `45.567 s`, p95 `75.835 s`, `receivedPayloadBytes: 0`), all recovery flows (`D-03`–`D-06`) pass, and unsupported-device (no WebGPU) guidance verified clear & actionable.
-  - **UAT status:** 4/8 passed (Tests 1, 2, 3, 8 — full Mac laptop coverage), 4/8 pending (Tests 4–7: iPhone 17, midrange Android, shared Wi-Fi pairing, restricted network).
+  - **UAT status:** 4/8 passed (Tests 1, 2, 3, 8 — full Mac laptop coverage), **4/8 BLOCKED** (Tests 4, 5, 6, 7 — explicitly paused by user on 2026-12-22 to revisit later).
 
 Progress: `[----------] 0%` (Phase 1 gate open)
 
 ## Known Blockers & Open Gaps
 
-1. **Roadmap Criterion 1 (BLOCKED):** Laptop (`Mac16,6`) verified across Mac Chrome 158 and Mac Safari 27.2 (`q4f16` 14/20 @ 1.84 s median; `q8` 18/20 @ 45.57 s median). Missing: peak memory where measurable, Mac Chrome 5-batch telemetry, physical iPhone 17, and physical midrange Android comparisons.
-2. **Roadmap Criterion 2 (BLOCKED):** Laptop (`Mac16,6`) passed across installed Mac Chrome 158 and installed/tab Mac Safari 27.2 including offline restart, 5-batch runs, recovery (`D-03`–`D-06`), and unsupported-device guidance. Physical iPhone 17 and physical midrange Android checks remain pending (UAT tests 4, 5).
-3. **Roadmap Criterion 3 (BLOCKED):** Both native persistence outcomes observed on macOS (`false` in installed Mac Chrome 158, `true` in Mac Safari 27.2) and protected PDF 3/3 passed in both Mac browsers. Two-device shared Wi-Fi WebRTC echo (UAT test 6), independently verified relay-only network failure (UAT test 7), and mobile PDF/persistence remain pending.
+1. **Roadmap Criterion 1 (BLOCKED):** Laptop (`Mac16,6`) verified across Mac Chrome 158 and Mac Safari 27.2 (`q4f16` 14/20 @ 1.84 s median; `q8` 18/20 @ 45.57 s median). UAT Tests 4 (physical iPhone 17) and 5 (physical midrange Android) explicitly BLOCKED for later revisit; measurable peak memory and Mac Chrome 5-batch telemetry also open.
+2. **Roadmap Criterion 2 (BLOCKED):** Laptop (`Mac16,6`) passed across installed Mac Chrome 158 and installed/tab Mac Safari 27.2 including offline restart, 5-batch runs, recovery (`D-03`–`D-06`), and unsupported-device guidance. UAT Tests 4 (iPhone 17) and 5 (midrange Android) explicitly BLOCKED for later revisit.
+3. **Roadmap Criterion 3 (BLOCKED):** Both native persistence outcomes observed on macOS (`false` in installed Mac Chrome 158, `true` in Mac Safari 27.2) and protected PDF 3/3 passed in both Mac browsers. UAT Tests 6 (two-device shared Wi-Fi WebRTC echo) and 7 (independently verified relay-only network failure), plus mobile PDF/persistence, explicitly BLOCKED for later revisit.
 4. **Hardware/network availability (`D-01`):** Physical midrange Android device and independently verified relay-only network remain explicit blockers until tested; never substitute emulation or forced policy checks.
 
 ## Outstanding Decisions
@@ -60,11 +60,10 @@ Progress: `[----------] 0%` (Phase 1 gate open)
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- **Last session:** 2026-12-21T16:17:00Z
-- **Stopped at:** UAT Test 8 passed (4/8 complete — entire Mac laptop platform verified across Chrome 158 & Safari 27.2). Ready to set up temporary trusted LAN HTTPS for Physical iPhone 17 (Test 4) and two-device shared Wi-Fi WebRTC pairing (Test 6).
+- **Last session:** 2026-12-21T16:20:00Z
+- **Stopped at:** Phase 1 paused in **BLOCKED** state. All Mac laptop UAT tests (Tests 1, 2, 3, 8 — 4/8) passed across installed Mac Chrome 158 and installed/tab Mac Safari 27.2. UAT Tests 4 (iPhone 17), 5 (midrange Android), 6 (shared Wi-Fi pairing), and 7 (restricted network) are explicitly marked **BLOCKED** per user instruction on 2026-12-22 to revisit later. **Phase 2 remains NOT authorised.**
 - **Next step on resume:**
-  1. Generate temporary local CA + LAN TLS cert in git-ignored `experiments/phase1/.local/` (`cert.pem` / `key.pem`, owner-only permissions) and start `LAB_HOST=<LAN_HOST> npm run serve -- --lan` once user confirms readiness.
-  2. Collect Physical iPhone 17 results (Test 4) and two-device Mac ↔ iPhone 17 shared Wi-Fi WebRTC echo (Test 6).
-  3. Confirm availability of physical midrange Android (Test 5) and independently verified relay-only network (Test 7).
-  4. Clean up temporary LAN cert & iPhone trust profile after testing; update `STATE.md`.
+  1. Confirm with user whether they are ready to unblock and run UAT Tests 4 & 6 (via temporary local LAN TLS cert for `Chins-MacBook-Pro.local` in git-ignored `experiments/phase1/.local/` + `LAB_HOST=Chins-MacBook-Pro.local npm run serve -- --lan`), Tests 5 & 7 (midrange Android & restricted relay-only network), or formally revisit Phase 1 platform/network support criteria.
+  2. Do **not** begin Phase 2 discussion, research, planning, or implementation without resolving Phase 1 gates and receiving explicit user approval.
+  3. Update `STATE.md` at session end.
 - **Resume file:** `.planning/phases/01-platform-feasibility/01-UAT.md`
