@@ -39,6 +39,9 @@ export function createPairing(report:(s:string)=>void) {
     if(channel || dc.label!=='probe') {dc.close();fail();return}
     channel=dc
     const nonce = crypto.randomUUID()
+    let sent=''
+    let proof=''
+    dc.onclose=()=>proof?close(proof):fail()
     dc.onerror=fail
     dc.onopen=async()=>{
       try {
@@ -51,13 +54,20 @@ export function createPairing(report:(s:string)=>void) {
     dc.onmessage=async({data})=>{
       try {
         const types=await inspect(pc)
+        if(!initiator && sent && data==='ack:'+sent){
+          proof='Direct echo confirmed '+types.join('/')
+          dc.close()
+          return
+        }
         if(typeof data!=='string' || !/^[a-f0-9-]{36}$/.test(data)) return fail()
         if(initiator) {
           if(data!==nonce) return fail()
-          close('Direct echo verified '+types.join('/'))
+          proof='Direct echo verified '+types.join('/')
+          dc.send('ack:'+nonce)
         } else {
+          if(sent)return fail()
+          sent=data
           dc.send(data)
-          setTimeout(()=>close('Direct echo sent '+types.join('/')),500)
         }
       } catch {fail()}
     }
