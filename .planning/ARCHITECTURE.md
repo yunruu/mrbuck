@@ -1,0 +1,59 @@
+# Architecture proposal
+
+**Status** Proposed for feasibility testing. See [research](research/SUMMARY.md) for source material, alternatives and limits.
+
+## Trust boundaries
+
+| Surface | May receive | Must never receive |
+|---|---|---|
+| Static host and model distribution | Public asset paths, pinned model revision, ordinary connection metadata | Statement bytes, personalised URLs, vault keys or prompts |
+| Signalling and STUN | Short-lived opaque rendezvous identifiers and connection setup data | Financial payloads, even encrypted, account names, balances, sync history or backup files |
+| Local unlocked client | Decrypted data needed for the current operation | Long-lived plaintext caches or saved PDF passwords |
+| Authenticated peer | Approved vault changes over a direct channel | Another device's private identity, passphrase or recovery secret |
+
+No third-party analytics, crash uploads, cloud inference, relay or remote parsing. Never put private values in browser routes, cache keys, notifications or server logs. Explain that a browser cannot control external backups chosen by the user or the operating system.
+
+## Components
+
+1. **Responsive application shell** handles onboarding, accessible navigation, unlock, preview, review, simulator and sync status. Views consume read-only projections. User confirmation produces explicit domain commands.
+2. **Portable TypeScript domain** owns the ledger, import review, category rules, plan versions, goal scenarios, month close and conflict policies. No DOM, browser storage or network dependencies. Isolate time, locale, identifiers and money formatting behind interfaces.
+3. **Local adapters** provide indexed storage, cryptography, model execution, file decoding, pairing and lifecycle events. A native host can replace these individually while preserving the domain and test fixtures.
+4. **Workers** isolate parsers and inference from the interface. The model receives a minimal set of unresolved labels or precomputed scenario facts. It cannot write the ledger, issue commands or initiate transfers.
+5. **Service worker** caches a versioned public application shell and verified static dependencies. Persist model assets separately. Never cache statement requests, private views or signalling messages. Delay upgrades while a review or write is in progress.
+
+## Local record model
+
+| Group | Records and invariants |
+|---|---|
+| Ownership | Vault, device identity, pairing trust, revocation and schema version. Each device holds its own unlock material. |
+| Profile | Profile field, source, confidence, confirmation and effective date. Estimates remain distinguishable from observations. |
+| Ingestion | Account, statement coverage, import batch, candidate row, source reference and mapping revision. Retain minimal provenance after acceptance. Discard raw files by default. |
+| Ledger | Transaction, split, category, merchant alias, rule and match link. Splits sum exactly to the original signed amount. Link transfer legs without deleting evidence. |
+| Planning | Income source, recurring expectation, plan version, goal, allocation, scenario, close and rollover. Proposals reference the source ledger revision. Stale proposals require recalculation and review. |
+| Replication | Immutable operation ID, source device, local sequence, affected record, base revision, deletion marker and conflict decision. Replaying an operation has no second effect. |
+
+Store amounts in integer minor units with an explicit currency and currency scale. Start with SGD. Use posted local calendar dates for monthly reporting and separate timestamps for change tracking. Retain original foreign transaction details when available, using the bank's settled SGD amount for reporting. Flag missing settlement amounts and never sum incomparable currencies.
+
+## Import and AI lifecycle
+
+Decode locally, detect document and bank layout, normalise rows, verify control totals where available, propose matches, apply explicit rules and learned mappings, then classify unresolved rows in bounded batches. Present all changes before a single atomic commit. Each bank adapter declares supported layout versions and supplies detection, extraction and validation fixtures. A generic mapper uses the same schema. Future OCR adds a decoder with per-field uncertainty.
+
+Treat statement text as untrusted data. Restrict model output to allowed category IDs, reason codes or explanation fragments. Reject malformed output. Compute match confidence from independently tested evidence. Distinct purchases can have identical merchant, date and amount. Do not suppress a row solely on those fields. Apply explicit one-time decisions before reusable rules. Learn only after review.
+
+Evaluate load on user action or a meaningful data change. Bypass inference for deterministic work. Use one cancellable session, bounded context, non-thinking mode and visible progress. Dispose sessions and terminate idle workers after a batch. Test resource release empirically. Do not promise instant GPU memory reclamation.
+
+## Vault and continuity
+
+Use a random vault encryption key with independent passphrase and recovery wrappers. Derive the passphrase wrapper through a maintained Argon2id implementation with device-tested parameters. Use established authenticated encryption APIs with unique nonces and authenticated record identity and version. Keep keys out of persistent plaintext storage. Consider a separate WebAuthn PRF wrapper only after capability testing. Permit passphrase fallback. Lock on configured inactivity and clear decrypted projections and workers.
+
+Version encrypted exports with authenticated metadata, complete record counts and integrity checks. Restore into staging, validate before replacing anything and show the user what will change. Never restore another device's private pairing credentials. Test both recovery-key and passphrase paths. A recovery key cannot reconstruct erased data.
+
+Pair via short-lived QR trust bootstrap, confirm both devices and bind identity to each direct connection using an independently reviewed protocol. Authenticate before sending financial data. Reject replay, changed identities and relay candidates. Require fresh approval after loss of device credentials. Send pending changes only over the verified peer channel. Confirm receipt after durable local commit. Resume from acknowledged progress. Merge independent edits, flag competing edits to the same financial fact and never silently overwrite deletion conflicts. Propagate revocation to remaining peers and rotate affected keys as appropriate. A disconnected peer may retain previous records.
+
+## Verification strategy
+
+Use synthetic fixtures, exact ledger assertions, property tests for money conservation, browser automation, real hardware profiling and network capture. Include negative cases for storage denial, quota exhaustion, wrong password, missing model, failed consent, interrupted restore, malicious statement text, stale proposals and unavailable peers. Require independent review of key management, pairing and update trust before release.
+
+## Presentation and category preferences
+
+Use named theme tokens for the shell and a separate category palette for analytics. Store a validated colour value against the stable category ID in the encrypted vault. Derive chart, legend, split and review colours from that record. Never aggregate by colour or depend on a unique colour per category. Resolve edits through the same sync, migration and backup paths as category names. Apply colour edits to historical views without changing historical financial entries. Provide a default when importing an older category without a colour.
