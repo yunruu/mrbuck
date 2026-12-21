@@ -33,7 +33,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 **Plans:** 5. All use synthetic data and local processing. High-severity security findings block completion.
 
 - [x] 01-01 · Wave 1 · Local runtime, pinned public assets, fixtures and test server
-- [ ] 01-02 · Wave 2 after 01-01 · Verified installation and recovery
+- [x] 01-02 · Wave 2 after 01-01 · Verified installation and recovery
 - [ ] 01-03 · Wave 2 after 01-01 · Worker inference and scoring
 - [ ] 01-04 · Wave 2 after 01-01 · Persistence, protected PDF and direct connectivity
 - [ ] 01-05 · Wave 3 after 01-02 through 01-04 · Offline PWA, browser verification and physical evidence
