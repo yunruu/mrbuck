@@ -1,18 +1,28 @@
 {
-  "name": "mrbuck-platform-feasibility",
+  "name": "mrbuck",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test experiments/phase1/test/*.test.mjs",
-    "check": "tsc -p experiments/phase1",
+    "check": "tsc --noEmit && tsc -p experiments/phase1",
+    "check:phase1": "tsc -p experiments/phase1",
+    "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:phase1": "node --test experiments/phase1/test/*.test.mjs",
+    "harness:phase2": "vite --config vite.harness.config.ts",
     "prepare:assets": "node experiments/phase1/prepare.mjs",
     "serve": "node experiments/phase1/server.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
+    "dexie": "4.4.7",
+    "libsodium-wrappers-sumo": "0.8.4",
     "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "fake-indexeddb": "6.2.9",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
   }
 }
