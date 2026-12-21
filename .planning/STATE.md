@@ -1,5 +1,5 @@
 ---
-gsd_state_version: "1.0"
+state_version: "1.0"
 milestone: v1.0
 status: verifying
 stopped_at: Phase 1 physical UAT pending
@@ -37,8 +37,8 @@ Progress: [----------] 0%
 
 - Approval covers Phase 1 feasibility prototypes and benchmarks using synthetic data. Keep all work in this repository. No automatic progression. If evidence is missing, report Phase 1 as incomplete. Stop for separate explicit approval before any Phase 2 work, including discussion and research.
 
-- Primary repository is ~/Documents/mrbuck. Work from this directory for all subsequent GSD commands.
-- Interactive, fine-grained GSD workflow. Parallel independent plans, local Git, balanced profile, compact instructions, research, source grounding, plan checks, verification and GSD-only execution.
+- Primary repository is ~/Documents/mrbuck. Work from this directory for all development and verification.
+- Interactive, plan-first workflow defined in AGENTS.md: phase plans in .planning/phases/, source grounding, tests, verification evidence, explicit phase-gate approvals, and local Git.
 - The primary client requires local AI. Secondary viewing can precede model installation. Never transmit financial payloads to infrastructure.
 - Product, architecture and research documents are planning evidence. See Phase 1 EVIDENCE.md for headless measurements. Physical support is unverified.
 

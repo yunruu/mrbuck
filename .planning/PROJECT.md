@@ -1,6 +1,6 @@
 # MrBuck
 
-**GSD project brief · 21 December 2026 · Phase 1 authorised**
+**Project brief · 21 December 2026 · Phase 1 authorised**
 
 ## What This Is
 
@@ -94,6 +94,6 @@ A second user may want a holiday and a housing deposit on incompatible schedules
 
 ## Evolution
 
-Review after each phase. Move requirements to Validated only with evidence. Record approved scope changes and rationale here. Track phase progress and verification in GSD state.
+Review after each phase. Move requirements to Validated only with evidence. Record approved scope changes and rationale here. Track phase progress and verification in [STATE.md](STATE.md).
 
 _Updated 21 December 2026 following explicit approval of Phase 1 development only. See [project state](STATE.md)._

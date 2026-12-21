@@ -1,85 +1,51 @@
 # MrBuck project instructions
 
-The roadmap is approved for planning only. Wait for separate explicit implementation approval before any coding, prototyping, benchmarking or deployment. Record approval in [GSD state](.planning/STATE.md) when received.
-
-<!-- GSD:project-start source:PROJECT.md -->
-
 ## Project
 
-**MrBuck**
+**MrBuck** is a private, installable Singapore-first budgeting PWA for people whose income and spending span multiple accounts. Users turn statements into a reviewed ledger, see what is available to spend, and decide how to meet competing goals with on-device explanations. The user controls every financial change.
 
-MrBuck is a private, installable web app for people who want to budget but struggle to start, especially when their income and spending span several accounts. A user can turn a month of statements into a reviewed ledger, see how much is available to spend and decide how to meet competing goals. The app explains proposals on the user's device. The user controls every financial change.
+**Core Value:** Help a beginner answer "What can I spend and still meet my goals?" with a plan they can verify, adjust, and trust — without entering every purchase or sending financial information to a server.
 
-**Core Value:** Help a beginner answer “What can I spend and still meet my goals?” with a plan they can verify, adjust and trust, without entering every purchase or sending financial information to a server.
+## Approval and Phase Gate
 
-### Constraints
+**Phase 1 only is authorised** (platform feasibility prototypes and benchmarks using synthetic data). Keep all work in this repository. Do not begin Phase 2 or later work — including discussion, research, coding, prototyping, benchmarking, or deployment — without separate explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md). Never auto-advance across phases; if required physical or automated evidence is missing, report the phase as incomplete.
 
-- A PWA is the first delivery channel. Separate the financial domain from browser storage, networking, file access, model runtime and UI to preserve a native migration path.
-- Keep calculations deterministic. Restrict model work to necessary tasks, use learned mappings first, batch unresolved items and release resources afterwards. Do not run inference while dragging simulator controls.
-- Protect source files, temporary extracts, derived summaries, prompts, logs and backups within the same privacy boundary. Distinguish public application and model downloads from private processing.
-- Local-only copies cannot guarantee recovery, unattended sync or erasure of copies already held by disconnected devices. Communicate those limits during setup.
-- No application code, experiments requiring implementation, deployment or phase execution before explicit approval of the completed plan.
+## Authoritative Planning Documents
 
-<!-- GSD:project-end -->
+Read [`.planning/STATE.md`](.planning/STATE.md) at the start of every session, then consult the relevant planning docs before designing, editing, or reviewing code:
 
-<!-- GSD:stack-start source:research/STACK.md -->
+- [`.planning/STATE.md`](.planning/STATE.md) — current phase position, active approval boundaries, and resume point
+- [`.planning/ROADMAP.md`](.planning/ROADMAP.md) — 9 phases, dependencies, and exit criteria
+- [`.planning/PROJECT.md`](.planning/PROJECT.md) — scope, core value, non-negotiable constraints, and key decisions
+- [`.planning/PRD.md`](.planning/PRD.md) — user journeys, calculation examples, and visual identity
+- [`.planning/REQUIREMENTS.md`](.planning/REQUIREMENTS.md) — 25 MVP requirements mapped to phases
+- [`.planning/ARCHITECTURE.md`](.planning/ARCHITECTURE.md) — trust boundaries, components, record model, import/AI/vault/sync lifecycles, and verification strategy
+- [`.planning/research/SUMMARY.md`](.planning/research/SUMMARY.md) & [`.planning/research/STACK.md`](.planning/research/STACK.md) — proposed stack, trade-offs, and open feasibility questions
+- [`.planning/phases/`](.planning/phases/) — active phase plans, UAT checklists, verification reports, and measured evidence (currently `01-platform-feasibility/`)
 
-## Technology Stack
+## Non-Negotiable Constraints
 
-| Layer | First choice | Trade-off and alternative |
-|---|---|---|
-| Client | TypeScript in strict mode, React, Vite, service worker with explicit asset allowlist | One responsive PWA and portable domain logic. A native shell later needs platform storage, runtime, lifecycle and pairing adapters. Flutter would favour uniform native UI but adds a second interop boundary for this browser-first AI pipeline. |
-| Ledger | Integer minor units, currency code and local calendar date. IndexedDB transactions via Dexie with encrypted record bodies | Straightforward atomic batch writes. Encrypted fields prevent direct indexing. Build local projections after unlock. Benchmark against SQLite WASM with managed encrypted storage only if measured performance warrants extra migration and worker complexity. |
-| Imports | Papa Parse for CSV, SheetJS CE for XLSX, PDF.js for PDF, isolated workers | CSV needs delimiter and encoding checks. Spreadsheet dates, formulas and hidden rows need explicit treatment. PDF text positions carry layout ambiguity. No remote parsing. [SheetJS file input](https://docs.sheetjs.com/docs/demos/local/file/) and [PDF.js binary input and password options](https://mozilla.github.io/pdf.js/api/draft/module-pdfjsLib.html). |
-| Inference | Transformers.js with ONNX Runtime Web, WebGPU first, WASM only if measured viable | WebGPU availability alone does not establish backend support. Compare native inference if browser targets fail. [WebGPU provider](https://onnxruntime.ai/docs/tutorials/web/ep-webgpu.html), [Safari 26](https://webkit.org/blog/17333/), [runtime constraints](https://onnxruntime.ai/docs/tutorials/web/large-models.html). |
-| Vault | Maintained libsodium bindings for authenticated encryption, password derivation and streaming files. Optional WebAuthn PRF unlock | Memory costs and authenticator support require device tests. Use built-in platform verification where possible. A successful biometric prompt alone cannot decrypt data. [Password hashing](https://doc.libsodium.org/password_hashing/default_phf), [file encryption](https://doc.libsodium.org/secret-key_cryptography/secretstream), [PRF](https://www.w3.org/TR/webauthn/#prf-extension). |
-| Connectivity | WebRTC data channels, STUN, ephemeral signalling with Cloudflare Workers and hibernating Durable Objects | Direct connections can fail behind restrictive networks. A relay violates scope. File fallback is required. |
-| Verification | Vitest, property tests, Playwright and a physical device matrix | Browser automation covers regression flows. Real installed PWAs must demonstrate memory, suspend/resume, biometrics and thermals. |
+- **Portable domain:** PWA is the first delivery channel. Keep the financial domain in strict TypeScript isolated from browser storage, networking, file access, model runtime, and UI to preserve a native migration path.
+- **Deterministic money:** Store amounts in integer minor units with explicit currency and local calendar dates. Never use an LLM for financial arithmetic. Apply explicit rules and learned mappings first, batch unresolved AI tasks, release workers afterwards, and never run inference while dragging simulator controls.
+- **Strict privacy boundary:** Protect source files, temporary extracts, derived summaries, prompts, logs, and backups locally. Never send financial payloads (even encrypted) to any server or relay. Distinguish public app/model assets from private data. Use synthetic test fixtures only.
+- **Local-only limits:** Communicate during setup that recovery requires surviving ciphertext, unattended sync is not guaranteed, and disconnected peers retain prior copies.
 
-See [model selection and operating costs](.planning/research/STACK.md). The stack is proposed and requires feasibility testing.
+## Proposed Stack
 
-<!-- GSD:stack-end -->
+Strict TypeScript, React, Vite, service worker (allowlisted public assets); Dexie/IndexedDB with encrypted record bodies; Papa Parse (CSV), SheetJS CE (XLSX), PDF.js (PDF) in isolated workers; Transformers.js + ONNX Runtime Web (WebGPU first); libsodium + optional WebAuthn PRF; WebRTC data channels + STUN + ephemeral Cloudflare Workers/Durable Objects signalling (no financial relays, file fallback required); Vitest, property tests, Playwright, and physical device testing. See [`.planning/research/STACK.md`](.planning/research/STACK.md) for trade-offs and feasibility gates.
 
-<!-- GSD:conventions-start source:CONVENTIONS.md -->
+## Development and Verification Workflow
 
-## Conventions
+Follow this workflow for every change in this repository:
 
-Conventions not yet established. Will populate as patterns emerge during development.
-<!-- GSD:conventions-end -->
-
-<!-- GSD:architecture-start source:ARCHITECTURE.md -->
-
-## Architecture
-
-Follow the [proposed architecture](.planning/ARCHITECTURE.md) and [phase gates](.planning/ROADMAP.md). Keep financial data on user devices and use synthetic test fixtures.
-<!-- GSD:architecture-end -->
-
-<!-- GSD:skills-start source:skills/ -->
-
-## Project Skills
-
-No project skills found. Add skills to any of: `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.github/skills/`, or `.codex/skills/` with a `SKILL.md` index file.
-<!-- GSD:skills-end -->
-
-<!-- GSD:workflow-start source:GSD defaults -->
-
-## GSD Workflow Enforcement
-
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
-
-Use these entry points:
-- `$gsd-fast` for a trivial task inline, with no subagents and no PLAN.md
-- `$gsd-quick` for small fixes, doc updates, and ad-hoc tasks
-- `$gsd-debug` for investigation and bug fixing
-- `$gsd-execute-phase` for planned phase work
-
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
-
-<!-- GSD:profile-start -->
-
-## Developer Profile
-
-> Profile not yet configured. Run `$gsd-profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+1. **Check scope and align with the plan:** Verify the task fits the authorised phase in `.planning/STATE.md` and adheres to `.planning/ROADMAP.md`, `.planning/REQUIREMENTS.md`, and `.planning/ARCHITECTURE.md`.
+2. **Plan before non-trivial implementation:** For any new feature, phase, or architectural change, write or update a concise plan in `.planning/phases/<phase>/` stating goals, affected files, acceptance criteria, and negative test cases. Obtain explicit user approval before starting a new phase or changing scope.
+3. **Implement within boundaries:** Keep changes minimal, modular, and compliant with trust boundaries and domain isolation. Avoid unapproved dependencies or scope creep.
+4. **Verify with tests and negative cases:**
+   - Run `npm run check` (strict TypeScript) and `npm test` before claiming work is complete.
+   - Add automated tests matching the phase's exit criteria in `.planning/ROADMAP.md` and `.planning/ARCHITECTURE.md`, including negative/adversarial cases (corrupt assets, wrong passwords, storage denial, malicious statement text, stale proposals, blocked peers).
+   - Review changes against privacy and security trust boundaries (no plaintext financial data in logs, caches, URLs, or outbound requests).
+5. **Record evidence and sync planning docs:**
+   - Record test results, benchmarks, and UAT findings in the active phase directory (e.g., `EVIDENCE.md`, UAT/verification docs). Never mark a gate passed without observed evidence.
+   - Update `.planning/STATE.md` after meaningful progress (status, last activity, resume point). Update `.planning/ROADMAP.md` and `.planning/PROJECT.md` only when criteria are backed by evidence.
+   - Keep Git commits small, atomic, and well-scoped.

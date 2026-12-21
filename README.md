@@ -12,7 +12,7 @@ A Singapore-first budgeting PWA with private, on-device financial guidance.
 - [Architecture proposal](.planning/ARCHITECTURE.md)
 - [Technical research and sources](.planning/research/SUMMARY.md)
 - [Nine phases and acceptance criteria](.planning/ROADMAP.md)
-- [GSD state](.planning/STATE.md) and [workflow settings](.planning/config.json)
+- [Project state](.planning/STATE.md)
 
 The authoritative planning files live in this repository’s hidden .planning directory.
 
