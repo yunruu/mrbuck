@@ -4,14 +4,17 @@ export function score(text:string) {
   const invalid = {valid:false,correct:0,error:'invalid schema'}
   if(text.length>2048) return invalid
   try {
-    const obj = JSON.parse(text)
-    if(Object.keys(obj).sort().join()!=='labels,reason,remaining' ||
-        !Array.isArray(obj.labels) || obj.labels.length!==rows.length ||
-        !obj.labels.every((label:string)=>labels.includes(label))) return invalid
-    const correct = rows.filter(r=>obj.labels[r.id]===r.expected).length
+    const clean = text.replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,"$1")
+    const obj = JSON.parse(clean)
+    if (!obj?.labels || Array.isArray(obj.labels) || typeof obj.labels!=='object')
+      return {...invalid,error:'missing ID map'}
+    if (Object.keys(obj.labels).length!==rows.length) return {...invalid,error:'wrong ID count'}
+    if (Object.keys(obj).sort().join()!=='labels,reason,remaining')return {...invalid,error:'unexpected fields'}
+    if (!rows.every(r=>labels.includes(obj.labels[r.id+1])))return {...invalid,error:'unknown ID or label'}
+    const correct = rows.filter(r=>obj.labels[r.id+1]===r.expected).length
     const valid = obj.remaining===facts.remaining && obj.reason==='budget minus spent'
     return {correct,valid,error:valid?'':'unsupported explanation'}
-  } catch { return invalid }
+  } catch { return {...invalid,error:"malformed JSON ("+text.length+" chars)"} }
 }
 
 type Result = {eligible:boolean,correct:number,installed?:number,transfer?:number}

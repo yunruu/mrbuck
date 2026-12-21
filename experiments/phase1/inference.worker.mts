@@ -35,9 +35,14 @@ async function execute(job:Job) {
       return String(response.generated_text).trim()
     }
     if(!job.batches) return (await generate(known))==='7'
-    const prompt = 'Classify each description in order using only '+labels.join(', ')+
-      '. Return JSON only with exactly these keys: labels (array of 20 strings), reason (copy "budget minus spent"), remaining (copy supplied integer). Facts: '+
-      JSON.stringify(facts)+'. Descriptions: '+JSON.stringify(rows.map(r=>r.description))
+    const prompt = [
+      'Classify every numbered description. Use only '+labels.join(', ')+'.',
+      'Return one JSON object only. Preserve every ID from 1 to 20 as a key in labels.',
+      'Replace each ? below with one category. Keep reason and remaining unchanged.',
+      JSON.stringify({labels:Object.fromEntries(rows.map(r=>[r.id+1,'?'])),reason:'budget minus spent',remaining:facts.remaining}),
+      'Facts: '+JSON.stringify(facts),
+      ...rows.map(r=>(r.id+1)+'. '+r.description)
+    ].join('\n')
     const results = []
     for(let i=1;i<=5;i++) {
       send('progress','Batch '+i+' of 5')
