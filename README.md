@@ -15,3 +15,7 @@ A Singapore-first budgeting PWA with private, on-device financial guidance.
 - [GSD state](.planning/STATE.md) and [workflow settings](.planning/config.json)
 
 The authoritative planning files live in this repository’s hidden .planning directory.
+
+## Experimental platform lab
+
+See the [local runbook](experiments/phase1/README.md) and [measured evidence](.planning/phases/01-platform-feasibility/EVIDENCE.md). This Phase 1 harness uses synthetic examples only. Physical acceptance is incomplete.

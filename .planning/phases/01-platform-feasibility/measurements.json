@@ -1,0 +1,356 @@
+[
+  {
+    "workload": "indexed",
+    "setup": {
+      "variant": "q4f16",
+      "backend": "webgpu",
+      "setupMs": 4376.20000000298,
+      "installed": 578918903,
+      "before": {
+        "usage": 30484468,
+        "quota": 10767902708,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      },
+      "after": {
+        "usage": 603872931,
+        "quota": 11341291171,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      }
+    },
+    "sample": {
+      "coldMs": 1920.9000000059605,
+      "results": [
+        {
+          "correct": 14,
+          "valid": true,
+          "error": "",
+          "ms": 1647.7000000029802
+        },
+        {
+          "correct": 14,
+          "valid": true,
+          "error": "",
+          "ms": 1382.0999999940395
+        },
+        {
+          "correct": 14,
+          "valid": true,
+          "error": "",
+          "ms": 1563.9000000059605
+        },
+        {
+          "correct": 14,
+          "valid": true,
+          "error": "",
+          "ms": 1618.7000000029802
+        },
+        {
+          "correct": 14,
+          "valid": true,
+          "error": "",
+          "ms": 1535.5999999940395
+        }
+      ],
+      "median": 1563.9000000059605,
+      "p95": 1647.7000000029802
+    },
+    "received": 578918903
+  },
+  {
+    "workload": "indexed",
+    "setup": {
+      "variant": "q8",
+      "backend": "webgpu",
+      "setupMs": 4526.4000000059605,
+      "installed": 626816728,
+      "before": {
+        "usage": 604999843,
+        "quota": 11342418083,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      },
+      "after": {
+        "usage": 1227704924,
+        "quota": 11965123164,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      }
+    },
+    "sample": {
+      "coldMs": 1793.199999988079,
+      "results": [
+        {
+          "correct": 18,
+          "valid": true,
+          "error": "",
+          "ms": 31868.40000000596
+        },
+        {
+          "correct": 18,
+          "valid": true,
+          "error": "",
+          "ms": 30442.29999999702
+        },
+        {
+          "correct": 18,
+          "valid": true,
+          "error": "",
+          "ms": 30870
+        },
+        {
+          "correct": 18,
+          "valid": true,
+          "error": "",
+          "ms": 30191.40000000596
+        },
+        {
+          "correct": 18,
+          "valid": true,
+          "error": "",
+          "ms": 30391.69999998808
+        }
+      ],
+      "median": 30442.29999999702,
+      "p95": 31868.40000000596
+    },
+    "received": 626816728
+  },
+  {
+    "workload": "array",
+    "setup": {
+      "variant": "q4f16",
+      "backend": "webgpu",
+      "setupMs": 4417.70000000298,
+      "installed": 578918903,
+      "before": {
+        "usage": 30484212,
+        "quota": 10767902452,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      },
+      "after": {
+        "usage": 603872419,
+        "quota": 11341290659,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      }
+    },
+    "sample": {
+      "coldMs": 1755.2999999970198,
+      "results": [
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 1437.9000000059605
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 1183.3999999910593
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 1182.5
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 1259.5
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 1266.8999999910593
+        }
+      ],
+      "median": 1259.5,
+      "p95": 1437.9000000059605
+    },
+    "received": 578918903
+  },
+  {
+    "workload": "array",
+    "setup": {
+      "variant": "q8",
+      "backend": "webgpu",
+      "setupMs": 4483.5,
+      "installed": 626816728,
+      "before": {
+        "usage": 604992419,
+        "quota": 11342410659,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      },
+      "after": {
+        "usage": 1227675740,
+        "quota": 11965093980,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      }
+    },
+    "sample": {
+      "coldMs": 1842.6000000089407,
+      "results": [
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 21084.29999999702
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 20683.5
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 19912.39999999106
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 21763.20000000298
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 22497
+        }
+      ],
+      "median": 21084.29999999702,
+      "p95": 22497
+    },
+    "received": 626816728
+  },
+  {
+    "workload": "array",
+    "setup": {
+      "variant": "q4f16",
+      "backend": "wasm",
+      "setupMs": 5255.5,
+      "installed": 578918903,
+      "before": {
+        "usage": 30419913,
+        "quota": 10767838153,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      },
+      "after": {
+        "usage": 602427126,
+        "quota": 11339845366,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      }
+    },
+    "sample": {
+      "coldMs": 2068.699999988079,
+      "results": [
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 78406.40000000596
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 78976.30000001192
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 79067.29999999702
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 79186.39999999106
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "invalid schema",
+          "ms": 80306.90000000596
+        }
+      ],
+      "median": 79067.29999999702,
+      "p95": 80306.90000000596
+    },
+    "received": 578918903
+  },
+  {
+    "workload": "array",
+    "setup": {
+      "variant": "q8",
+      "backend": "wasm",
+      "setupMs": 3771,
+      "installed": 626816728,
+      "before": {
+        "usage": 30475508,
+        "quota": 10767893748,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      },
+      "after": {
+        "usage": 652759597,
+        "quota": 11390177837,
+        "availableEstimate": 10737418240,
+        "persisted": false
+      }
+    },
+    "sample": {
+      "coldMs": 1614.7999999970198,
+      "results": [
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "label count 18",
+          "ms": 17076.59999999404
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "label count 18",
+          "ms": 17107.10000000894
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "label count 18",
+          "ms": 17330.90000000596
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "label count 18",
+          "ms": 17320.40000000596
+        },
+        {
+          "valid": false,
+          "correct": 0,
+          "error": "label count 18",
+          "ms": 17375.59999999404
+        }
+      ],
+      "median": 17320.40000000596,
+      "p95": 17375.59999999404
+    },
+    "received": 626816728
+  }
+]

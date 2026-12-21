@@ -1,0 +1,39 @@
+# Phase 1 feasibility report · 21 December 2026
+
+**Incomplete.** AI-01 and all three physical gates remain open. No platform is approved. No subsequent phase may start.
+
+## Measured results
+
+Mac16,6, Apple silicon arm64, 36 GiB RAM, macOS 27.2.1 build 26B131. Free disk at preflight 732 GiB. Google Chrome 159.0.8154.108 in isolated headless mode, loopback HTTP, disposable profiles. Node 26.13.1, npm 12.2.3, Transformers.js 4.3.2, ORT Web 1.31.0-dev.20260914-8d85527a0, PDF.js 6.5.438. See [raw measurements](measurements.json) for timings, origin estimates and payload counts. Model revision 79346d370dfae34801d26993fda9ae2372900fd0 and [pinned hashes](../../../experiments/phase1/model.json). Both variants include configuration and tokenizer files.
+
+| WebGPU requested, explicit IDs | q4f16 | q8 |
+|---|---:|---:|
+| Installed model payload and received bytes | 578,918,903 | 626,816,728 |
+| Setup through local test | 4.376 s | 4.526 s |
+| Cold worker load | 1.921 s | 1.793 s |
+| Valid batches | 5/5 | 5/5 |
+| Correct per batch | 14/20 | 18/20 |
+| Median batch | 1.564 s | 30.442 s |
+| Nearest-rank p95 | 1.648 s | 31.868 s |
+
+Setup excludes preflight, public asset preparation and shared offline runtime (29,248,950 bytes of runtime files). Received bytes count completed application bodies, excluding HTTP overhead. Installed payload excludes IndexedDB overhead. Origin usage is an estimate. Both variants ran sequentially in one profile. Other automated runs overlapped part of the comparison. Browser requested WebGPU, with no per-operator hardware attribution. Sampled renderer RSS reached 4,999,056 KiB during q8. This is a point observation, not a measured process-tree or GPU peak. No crash observed during the recorded comparison. Physical thermal observations unavailable.
+
+Each batch used the same 20 synthetic descriptions, four categories, a constrained explanation and supplied integer. Greedy decoding with thinking disabled, 192 new tokens maximum. The five repetitions test stability on 20 distinct examples. They do not represent 100 independent examples. The benchmark validates a supplied reason and amount, not advice quality. The original positional array format failed schema checks in every recorded batch on both WebGPU and WASM. The q8 WASM rerun consistently returned 18 labels. The corrected format requires exact IDs. Only the WebGPU comparison used that revision. Do not compare latency across different prompts as a backend ranking.
+
+## Acceptance
+
+| Roadmap criterion | Verdict | Evidence still needed |
+|---|---|---|
+| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Installed Mac Chrome and Safari 27.2, iPhone 17 and a midrange Android pending. |
+| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed. Physical restart, unsupported guidance and operator-observed thermal results pending. |
+| 3 · Persistence, password PDF and direct pairing | BLOCKED | Native denial and injected grant tested. Real grant where available, two-device shared Wi-Fi and independently restricted network pending. |
+
+**PASS in Chrome**  The recovery run retained 912 verified bytes after injected quota failure. Resume fetched 578,917,991 bytes in 5.476 s including the local test. Offline retest fetched zero model parts. Removing q4f16 preserved independent synthetic control access and backup bytes. Repair fetched 578,918,903 bytes in 4.809 s. PDF correct, wrong-then-retry and cancellation passed. Same-browser ICE host/host echo succeeded on both ends. No TURN or financial payload was used. This does not establish two-device connectivity.
+
+**FAIL for initial array output**  Both variants failed the original output contract. No accuracy was inferred from malformed batches. The revised WebGPU probe passed schema validation. An earlier q8 automation run also failed to persist a programmatic backend selection. Dispatching its change event fixed the reload check.
+
+## Decision
+
+Prefer q8 provisionally on this sample under D-02. It gained four correct labels per batch but took about 19 times as long and added 47,897,825 payload bytes. Avoid selecting a production default from this narrow workload. Repeat the indexed workload on installed devices, isolate concurrent activity, collect physical observations and enlarge the labeled set before committing to support. Retain PWA-first architecture pending those results. If a platform cannot pass, compare alternative local runtimes or models before changing support. No roadmap expansion recommended.
+
+See the [runbook](../../../experiments/phase1/README.md), [review](01-REVIEW.md) and [plans](../../ROADMAP.md).

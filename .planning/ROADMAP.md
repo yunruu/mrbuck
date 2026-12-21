@@ -36,7 +36,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 - [x] 01-02 · Wave 2 after 01-01 · Verified installation and recovery
 - [x] 01-03 · Wave 2 after 01-01 · Worker inference and scoring
 - [x] 01-04 · Wave 2 after 01-01 · Persistence, protected PDF and direct connectivity
-- [ ] 01-05 · Wave 3 after 01-02 through 01-04 · Offline PWA, browser verification and physical evidence
+- [x] 01-05 · Wave 3 after 01-02 through 01-04 · Offline PWA, browser verification and physical evidence
 
 ### Phase 2: Encrypted storage
 **Goal:** Protect sensitive records, recover independent copies and survive interrupted writes.
@@ -122,7 +122,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 
 | Phase | Plans complete | Status | Completed |
 |---|---|---|---|
-| 1. Platform feasibility | 0/TBD | Pending | — |
+| 1. Platform feasibility | 5/5 | Physical verification blocked | — |
 | 2. Encrypted storage | 0/TBD | Pending | — |
 | 3. Ledger and categories | 0/TBD | Pending | — |
 | 4. Statement ingestion | 0/TBD | Pending | — |
