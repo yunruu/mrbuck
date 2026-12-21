@@ -48,11 +48,11 @@ class MrBuckVaultDexie extends Dexie {
 }
 
 export function isQuotaExceededError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const candidate = error as { name?: unknown; inner?: { name?: unknown } }
-  if (candidate.name === 'QuotaExceededError') return true
-  if (candidate.name === 'AbortError' && candidate.inner?.name === 'QuotaExceededError') {
-    return true
+  let current: unknown = error
+  for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+    const candidate = current as { name?: unknown; inner?: unknown; cause?: unknown }
+    if (candidate.name === 'QuotaExceededError') return true
+    current = candidate.inner ?? candidate.cause ?? null
   }
   return false
 }

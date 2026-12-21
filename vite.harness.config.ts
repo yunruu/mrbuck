@@ -6,7 +6,7 @@ export default defineConfig({
     exclude: ['libsodium-wrappers-sumo', 'libsodium-sumo'],
   },
   server: {
-    host: '127.0.0.1',
+    host: 'localhost',
     port: 4173,
     strictPort: false,
   },
