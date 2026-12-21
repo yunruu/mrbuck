@@ -3,18 +3,16 @@ status: testing
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T08:14:10.882Z
+updated: 2026-12-21T15:25:00Z
 ---
 
 ## Current Test
 
-number: 3
-name: Mac Chrome storage and protected PDF
+number: 8a
+name: Mac Chrome saved measurements and recovery checks (part of Test 8)
 expected: |
-  Both variants passed the offline restart and all five batches each, with no crashes or thermal warnings. If Session measurements are still visible, save the two batch entries before closing the lab. I couldn’t retrieve them from the installed app.
-  In the same Chrome lab, select Measure storage, then Request persistence. Note the storage estimate and whether Chrome reports true or false. Either response is useful.
-  Select Correct password, Wrong then retry, and Cancel PDF. Expect “correct verified”, “retry verified”, and “cancel cancelled” respectively.
-  Report the storage result and whether all three PDF checks matched.
+  Paste the saved Session measurements lines from Mac Chrome Tests 1–2 if available (to attribute setupMs and record physical batch latency/accuracy).
+  Then exercise Mac Chrome recovery flows (D-03 through D-06): Seed controls, Remove selected test model, reopen to confirm persistent repair banner while Read control and Export synthetic backup still work, then verify corruption rejection, simulated quota retention across reopen without auto-download, Clear partial files, and Stop/Resume.
 awaiting: user response
 
 ## Tests
@@ -31,7 +29,8 @@ notes: Both models remained verified offline. Five batches per variant completed
 
 ### 3. Mac Chrome storage and protected PDF
 expected: Native persistence decisions where available and correct, retry and cancelled protected PDF outcomes.
-result: [pending]
+result: pass
+notes: User-reported on installed Mac Chrome (Chrome/158.0.0.0). Measure storage returned {"usage":1227018067,"quota":11964436307,"availableEstimate":10737418240,"persisted":false}. Request persistence returned "Persistence false" (native denial observed on installed Chrome). Protected PDF checks matched all three expected outcomes: "correct verified", "retry verified", and "cancel cancelled". Native persistence grant (where available) remains to be tested on a browser/profile that grants it; online/offline state during PDF probe not explicitly stated. User also confirmed preserving Session measurements from Tests 1–2 (awaiting paste).
 
 ### 4. Physical iPhone 17
 expected: Installed iPhone lab repeats the complete matrix and protected PDF checks.
@@ -56,9 +55,9 @@ result: [pending]
 ## Summary
 
 total: 8
-passed: 2
+passed: 3
 issues: 0
-pending: 6
+pending: 5
 skipped: 0
 
 ## Gaps

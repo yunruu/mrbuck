@@ -22,15 +22,20 @@ Each batch used the same 20 synthetic descriptions, four categories, a constrain
 
 ## Physical observations
 
-On 21 December 2026 the tester reported successful installed Mac setup for both q4f16 and q8 in Chrome/158.0.0.0. One setupMs reading of 3694.1000000089407 (3.6941 s) is unassigned pending the per-variant entries. The tester confirmed that both variants remained verified after offline restart and completed five consecutive batches each with zero crashes and zero observed thermal warnings. Physical batch timings, accuracy and peak memory remain unreported. Keep these results separate from Chrome 159 automation.
+On 21 December 2026 the tester reported successful installed Mac setup for both q4f16 and q8 in Chrome/158.0.0.0. One setupMs reading of 3694.1000000089407 (3.6941 s) is unassigned pending the per-variant entries. The tester confirmed that both variants remained verified after offline restart and completed five consecutive batches each with zero crashes and zero observed thermal warnings. Physical batch timings, accuracy and peak memory remain unreported (tester confirmed saving Session measurements; awaiting paste). Keep these results separate from Chrome 159 automation.
+
+In the same installed Mac Chrome/158.0.0.0 session (user-reported, 21 December 2026):
+- **Storage estimate:** `usage` 1,227,018,067 bytes (~1.23 GB), `quota` 11,964,436,307 bytes (~11.96 GB), `availableEstimate` 10,737,418,240 bytes (10.0 GiB), `persisted: false`.
+- **Native persistence request:** `Request persistence` returned `Persistence false` (native denial even in an installed Mac Chrome PWA). This reinforces the architectural assumption that browser storage must be treated as evictable and that recovery keys, encrypted backups and non-blocking model repair (D-03) are mandatory. Native persistence grant where available remains untested on physical devices.
+- **Local password-protected PDF decoding:** All three checks passed — `correct verified`, `retry verified`, and `cancel cancelled`.
 
 ## Acceptance
 
 | Roadmap criterion | Verdict | Evidence still needed |
 |---|---|---|
-| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup and offline stability passed. Full Mac Chrome and Safari, iPhone 17 and midrange Android comparisons pending. |
-| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed. Installed Mac Chrome restart and operator-observed stability passed. Physical recovery, unsupported guidance and remaining device checks are pending. |
-| 3 · Persistence, password PDF and direct pairing | BLOCKED | Native denial and injected grant tested. Real grant where available, two-device shared Wi-Fi and independently restricted network pending. |
+| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup and offline stability passed. Full Mac Chrome telemetry (paste/fresh timings, accuracy, memory), Mac Safari, iPhone 17 and midrange Android comparisons pending. |
+| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed in automation. Installed Mac Chrome restart and operator-observed stability passed. Physical recovery (D-03–D-06), unsupported guidance and remaining device checks are pending. |
+| 3 · Persistence, password PDF and direct pairing | BLOCKED | Physical Mac Chrome native persistence denial (`false`) and all three protected PDF checks (`correct verified`, `retry verified`, `cancel cancelled`) passed. Native persistence grant where available, physical PDF on iPhone/Android/Safari, two-device shared Wi-Fi echo and independently restricted network failure pending. |
 
 **PASS in Chrome**  The recovery run retained 912 verified bytes after injected quota failure. Resume fetched 578,917,991 bytes in 5.476 s including the local test. Offline retest fetched zero model parts. Removing q4f16 preserved independent synthetic control access and backup bytes. Repair fetched 578,918,903 bytes in 4.809 s. PDF correct, wrong-then-retry and cancellation passed. Same-browser ICE host/host echo succeeded on both ends. No TURN or financial payload was used. This does not establish two-device connectivity.
 
