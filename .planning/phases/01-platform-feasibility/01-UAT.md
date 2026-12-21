@@ -3,16 +3,15 @@ status: testing
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T15:25:00Z
+updated: 2026-12-21T15:50:00Z
 ---
 
 ## Current Test
 
 number: 8a
-name: Mac Chrome saved measurements and recovery checks (part of Test 8)
+name: Clarify Mac Chrome recovery check coverage and post-restart batch telemetry
 expected: |
-  Paste the saved Session measurements lines from Mac Chrome Tests 1–2 if available (to attribute setupMs and record physical batch latency/accuracy).
-  Then exercise Mac Chrome recovery flows (D-03 through D-06): Seed controls, Remove selected test model, reopen to confirm persistent repair banner while Read control and Export synthetic backup still work, then verify corruption rejection, simulated quota retention across reopen without auto-download, Clear partial files, and Stop/Resume.
+  Confirm which Mac Chrome recovery sub-checks (D-03 model loss/repair/export, D-06 corruption rejection, D-05 quota retention/clear partial, D-04 Stop/Resume) were covered by "2. pass / 3. pass", and whether post-restart 5-batch Session measurements were also saved.
 awaiting: user response
 
 ## Tests
@@ -20,7 +19,7 @@ awaiting: user response
 ### 1. Installed Mac Chrome setup
 expected: Installed lab shows size before consent and passes the verified q4f16 WebGPU setup.
 result: pass
-notes: User confirmed both q4f16 and q8 setup on Chrome/158.0.0.0. One setupMs value of 3694.1000000089407 was supplied without a variant label.
+notes: User supplied full Chrome/158.0.0.0 Session measurements log from clean baseline (36,126,894 bytes after prior removal): q4f16 webgpu setupMs 3443.800000011921 (3.444 s, installed/received 578,918,903 bytes, usage 36,126,894 -> 608,520,360); q8 webgpu setupMs 3516.7999999970198 (3.517 s, installed/received 626,816,728 bytes, usage 608,520,360 -> 1,231,578,469); both persisted:false. Earlier unattributed 3694.1000000089407 ms superseded by attributed per-variant entries.
 
 ### 2. Installed Mac Chrome offline restart and comparison
 expected: Both models remain verified after an offline restart. Each completes five consecutive batches without crashes or thermal warnings.
@@ -30,7 +29,7 @@ notes: Both models remained verified offline. Five batches per variant completed
 ### 3. Mac Chrome storage and protected PDF
 expected: Native persistence decisions where available and correct, retry and cancelled protected PDF outcomes.
 result: pass
-notes: User-reported on installed Mac Chrome (Chrome/158.0.0.0). Measure storage returned {"usage":1227018067,"quota":11964436307,"availableEstimate":10737418240,"persisted":false}. Request persistence returned "Persistence false" (native denial observed on installed Chrome). Protected PDF checks matched all three expected outcomes: "correct verified", "retry verified", and "cancel cancelled". Native persistence grant (where available) remains to be tested on a browser/profile that grants it; online/offline state during PDF probe not explicitly stated. User also confirmed preserving Session measurements from Tests 1–2 (awaiting paste).
+notes: User-reported on installed Mac Chrome (Chrome/158.0.0.0). Measure storage returned {"usage":1227018067,"quota":11964436307,"availableEstimate":10737418240,"persisted":false}. Request persistence returned "Persistence false" (native denial observed on installed Chrome). Protected PDF checks matched all three expected outcomes: "correct verified", "retry verified", and "cancel cancelled". Native persistence grant (where available) remains to be tested on a browser/profile that grants it; online/offline state during PDF probe not explicitly stated.
 
 ### 4. Physical iPhone 17
 expected: Installed iPhone lab repeats the complete matrix and protected PDF checks.

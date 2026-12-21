@@ -22,12 +22,17 @@ Each batch used the same 20 synthetic descriptions, four categories, a constrain
 
 ## Physical observations
 
-On 21 December 2026 the tester reported successful installed Mac setup for both q4f16 and q8 in Chrome/158.0.0.0. One setupMs reading of 3694.1000000089407 (3.6941 s) is unassigned pending the per-variant entries. The tester confirmed that both variants remained verified after offline restart and completed five consecutive batches each with zero crashes and zero observed thermal warnings. Physical batch timings, accuracy and peak memory remain unreported (tester confirmed saving Session measurements; awaiting paste). Keep these results separate from Chrome 159 automation.
+On 21 December 2026 the tester reported installed Mac setup and stability results in Chrome/158.0.0.0 (macOS, `revision: 79346d370dfae34801d26993fda9ae2372900fd0`, `@huggingface/transformers: 4.3.2`, `onnxruntime-web: 1.31.0-dev.20260914-8d85527a0`, `pdfjs-dist: 6.5.438`). Keep all physical Chrome 158 observations separate from Chrome 159 headless automation.
 
-In the same installed Mac Chrome/158.0.0.0 session (user-reported, 21 December 2026):
-- **Storage estimate:** `usage` 1,227,018,067 bytes (~1.23 GB), `quota` 11,964,436,307 bytes (~11.96 GB), `availableEstimate` 10,737,418,240 bytes (10.0 GiB), `persisted: false`.
-- **Native persistence request:** `Request persistence` returned `Persistence false` (native denial even in an installed Mac Chrome PWA). This reinforces the architectural assumption that browser storage must be treated as evictable and that recovery keys, encrypted backups and non-blocking model repair (D-03) are mandatory. Native persistence grant where available remains untested on physical devices.
-- **Local password-protected PDF decoding:** All three checks passed — `correct verified`, `retry verified`, and `cancel cancelled`.
+- **Attributed installed Mac Chrome/158.0.0.0 setup measurements (user-supplied session log, clean baseline `36,126,894` bytes after prior model removal):**
+  - `q4f16` (`webgpu`): `setupMs` `3443.800000011921` (**3.444 s**), `installed` `578,918,903` bytes, `receivedPayloadBytes` `578,918,903` (`syntheticFault: ""`), origin estimate `36,126,894` → `608,520,360` bytes (`persisted: false`).
+  - `q8` (`webgpu`): `setupMs` `3516.7999999970198` (**3.517 s**), `installed` `626,816,728` bytes, `receivedPayloadBytes` `626,816,728` (`syntheticFault: ""`), origin estimate `608,520,360` → `1,231,578,469` bytes (`persisted: false`).
+  - *(An earlier initial setup reading of `3694.1000000089407 ms` remains unattributed and superseded for attribution by the clean per-variant session log above.)*
+- **Offline restart & stability (user-reported):** Both `q4f16` and `q8` remained verified after offline restart and completed five consecutive batches each with zero crashes and zero observed thermal warnings. Physical batch timings (`coldMs`, `median`, `p95`), accuracy (`correct`), and peak memory remain unreported (the supplied session log covered setup prior to the offline restart).
+- **Storage estimate (user-reported, post-setup):** `usage` `1,227,018,067` bytes (~1.23 GB), `quota` `11,964,436,307` bytes (~11.96 GB), `availableEstimate` `10,737,418,240` bytes (10.0 GiB), `persisted: false`.
+- **Native persistence request (user-reported):** `Request persistence` returned `Persistence false` (native denial even in an installed Mac Chrome PWA). This reinforces the architectural assumption that browser storage must be treated as evictable and that recovery keys, encrypted backups and non-blocking model repair (D-03) are mandatory. Native persistence grant where available remains untested on physical devices.
+- **Local password-protected PDF decoding (user-reported):** All three checks passed — `correct verified`, `retry verified`, and `cancel cancelled`.
+- **Mac Chrome recovery checks (`D-03`–`D-06`):** User reported `2. pass` and `3. pass`; awaiting confirmation of exact sub-steps covered before marking individual recovery criteria passed.
 
 ## Acceptance
 

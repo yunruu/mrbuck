@@ -2,11 +2,11 @@
 state_version: "1.0"
 milestone: v1.0
 status: verifying
-stopped_at: Phase 1 UAT test 3 passed; awaiting saved Mac Chrome measurements and Mac Chrome recovery checks
-last_updated: "2026-12-21T15:25:00Z"
+stopped_at: Phase 1 UAT Test 8a — attributed Mac Chrome setup logged; clarifying recovery check coverage
+last_updated: "2026-12-21T15:50:00Z"
 last_activity: 2026-12-21
-last_activity_desc: Recorded physical Mac Chrome 158 storage persistence denial (false) and all three protected PDF passes (UAT test 3).
-state_head: e97d89f
+last_activity_desc: Recorded attributed Mac Chrome 158 WebGPU setup timings (q4f16 3.444 s, q8 3.517 s) from user session log; clarifying recovery sub-check coverage.
+state_head: da98d1c
 progress:
   total_phases: 9
   completed_phases: 0
@@ -31,7 +31,7 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 - **Plans:** 5 of 5 automated implementation plans executed
 - **Status:** Phase 1 **INCOMPLETE / BLOCKED** on physical-device evidence.
 - **Latest automated baseline (2026-12-21):** `npm run check` PASS; `npm test` PASS (15/15 including isolated Chromium 159 probes); `npm audit` PASS (0 vulnerabilities across 83 dependencies).
-- **Latest physical evidence (user-reported, 2026-12-21):** Installed Mac Chrome (`Chrome/158.0.0.0`) passed setup for both `q4f16` and `q8` (one `setupMs` of `3694.1000000089407 ms` unattributed), remained verified after offline restart, completed five consecutive batches per variant with zero crashes or thermal warnings, reported `usage: 1,227,018,067` / `quota: 11,964,436,307` / `availableEstimate: 10,737,418,240` / `persisted: false` and native `Persistence false`, and passed all three protected PDF checks (`correct verified`, `retry verified`, `cancel cancelled`). UAT: 3/8 passed, 5/8 pending.
+- **Latest physical evidence (user-reported, 2026-12-21):** Installed Mac Chrome (`Chrome/158.0.0.0`) clean-baseline WebGPU setup logged for both variants (`q4f16`: `3.444 s`, `578,918,903` bytes; `q8`: `3.517 s`, `626,816,728` bytes), remained verified after offline restart, completed five consecutive batches per variant with zero crashes or thermal warnings (post-restart batch timings/accuracy/memory still unreported), reported native `Persistence false`, and passed all three protected PDF checks (`correct verified`, `retry verified`, `cancel cancelled`). UAT: 3/8 passed, 5/8 pending.
 
 Progress: `[----------] 0%` (Phase 1 gate open)
 
@@ -45,7 +45,7 @@ Progress: `[----------] 0%` (Phase 1 gate open)
 ## Outstanding Decisions
 
 - **Production default quantisation (`D-02`):** `q8` is preferred provisionally on the narrow headless Chrome sample (18/20 vs 14/20 correct, ~19× slower median 30.44 s vs 1.56 s, +47.9 MB payload). Final platform support and default selection await physical iPhone 17, midrange Android, and Mac Chrome/Safari comparisons.
-- **Unattributed Mac Chrome `setupMs`:** `3694.1 ms` from UAT Test 1 still needs attribution to `q4f16` or `q8` if session logs remain available, or clean re-measurement in fresh profile during full runbook pass.
+- **Physical Mac Chrome batch telemetry:** Clean setup timings (`q4f16` 3.444 s, `q8` 3.517 s) are now attributed, but physical post-restart 5-batch `sample` timings (`coldMs`, `median`, `p95`), accuracy (`correct`), and measurable peak memory remain unreported.
 - **Dependency/redistribution review before Phase 2+:** Audit `onnx-community/Qwen3-0.6B-ONNX` conversion redistribution terms and pinned `onnxruntime-web` dev build (`1.31.0-dev.20260914-8d85527a0`) prior to production adoption (see `01-REVIEW.md`).
 
 ## Accumulated Context
@@ -57,10 +57,10 @@ Progress: `[----------] 0%` (Phase 1 gate open)
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- **Last session:** 2026-12-21T15:25:00Z
-- **Stopped at:** Phase 1 UAT Test 3 passed (3/8 complete). Next: collect pasted `Session measurements` from Mac Chrome Tests 1–2 (user confirmed saving them) and complete Mac Chrome recovery checks (`D-03`–`D-06`, part of Test 8) before moving to Mac Safari, iPhone 17, Android, and two-device WebRTC tests.
+- **Last session:** 2026-12-21T15:50:00Z
+- **Stopped at:** Attributed Mac Chrome 158 setup measurements recorded (`q4f16` 3.444 s, `q8` 3.517 s). Awaiting user clarification on exact Mac Chrome recovery sub-checks (`D-03`–`D-06`) covered by `2. pass` / `3. pass` (and whether post-restart batch JSON was saved).
 - **Next step on resume:**
-  1. Record pasted Mac Chrome `Session measurements` and Mac Chrome recovery outcomes in `.planning/phases/01-platform-feasibility/01-UAT.md` and `EVIDENCE.md`.
-  2. Continue through remaining physical UAT checkpoints (Tests 4–8: Mac Safari, iPhone 17, midrange Android, shared Wi-Fi pairing, restricted network).
+  1. Finalise Mac Chrome recovery & batch telemetry entries in `.planning/phases/01-platform-feasibility/01-UAT.md` and `EVIDENCE.md`.
+  2. Proceed to Mac Safari comparison & unsupported-device guidance (Test 8), then iPhone 17 (Test 4), midrange Android (Test 5), shared Wi-Fi pairing (Test 6), and restricted network (Test 7).
   3. Update `STATE.md` at session end.
 - **Resume file:** `.planning/phases/01-platform-feasibility/01-UAT.md`
