@@ -11,3 +11,9 @@ test('manifest rejects offset, size, digest and path drift', async () => {
   for (const bad of [{size:2},{hash:'x'},{path:'../x'},{parts:[{...part,offset:1}]}])
     assert.throws(() => check({...file,...bad}))
 })
+
+import {bounded} from '../contracts.mjs'
+test('rejects oversized bodies before parsing',async()=>{
+  await assert.rejects(bounded(new Response('abc'),2))
+  assert.equal((await bounded(new Response('abc'),4)).length,3)
+})

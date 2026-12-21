@@ -24,11 +24,12 @@
 <p id="probe" role="status"></p></section>
 <section><h2>Direct connection</h2>
 <p>Exchange descriptions locally with a trusted device. They can contain network addresses. Avoid cloud clipboards and chat. Expires after 90 seconds.</p>
-<label>Local description <textarea readonly id="local"></textarea></label>
-<label>Peer description <textarea maxlength="65536" id="peer"></textarea></label>
+<label>Local description <textarea autocomplete="off" readonly id="local"></textarea></label>
+<label>Peer description <textarea autocomplete="off" maxlength="65536" id="peer"></textarea></label>
 <button id="offer">Create offer</button> <button id="answer">Answer offer</button>
 <button id="accept">Accept answer</button> <button id="close">Cancel pairing</button><p id="pair"></p></section>
 <h2>Session measurements</h2>
+<p id="comparison"></p>
 <p>Automated samples are provisional until physical checks. Installed bytes below count model payload only. Origin usage is an estimate.</p>
-<textarea aria-label="Results" readonly rows="15" cols="38" id="results"></textarea>
+<textarea autocomplete="off" aria-label="Results" readonly rows="15" cols="38" id="results"></textarea>
 <script type="module" src="/app.mts"></script></body></html>

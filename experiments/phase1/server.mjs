@@ -25,6 +25,8 @@ export async function start(port=4173, lan=false) {
     for (const asset of manifest.files) for (const {hash,offset,size} of asset.parts)
       routes.set('/parts/'+hash,{file:local+'/'+asset.path,range:{start:offset,end:offset+size-1}})
   }
+  const host = process.env.LAB_HOST
+  if(lan && !host?.match(/^[a-z0-9.-]+$/i)) throw Error('Set LAB_HOST to the certificate hostname')
   const server = lan ? https.createServer({key:readFileSync(local+'/key.pem'),cert:readFileSync(local+'/cert.pem')}) : http.createServer()
   server.on('request',(req,res)=>{
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -33,7 +35,7 @@ export async function start(port=4173, lan=false) {
     const url = req.url==='/'?'/index.html':req.url
     const route = routes.get(url)
     if (req.method!=='GET' || !route || !existsSync(route.file) ||
-      (!lan && !/^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host||''))) {
+      (lan ? req.headers.host!==host+':'+port : !/^(127\.0\.0\.1|localhost):\d+$/.test(req.headers.host||''))) {
       res.writeHead(404).end()
       return
     }

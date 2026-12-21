@@ -29,16 +29,21 @@ export async function openStore(name:string):Promise<DB> {
   }
 }
 
-export function modelStore(db:DB,revision:string,variant:string,files:Asset[]) {
+export function modelStore(db:DB,revision:string,variant:string,files:Asset[],backend="wasm",build="test") {
   const prefix = revision+'/'+variant+'/'
   const parts = [...new Map(files.flatMap(f=>f.parts).map(p=>[p.hash,p])).values()]
-  const active = async()=>!!await db.get(prefix+'active')
+  const key = prefix+'active/'+backend
+  const active = async()=> new TextDecoder().decode(await db.get(key))===build
+  async function invalidate() {
+    for (const b of ['wasm','webgpu']) await db.remove(prefix+'active/'+b)
+  }
   async function valid(p:Part,data?:Bytes) {
     return data?.length===p.size && await digest(data)===p.hash
   }
   async function read(p:Part) {
     const data = await db.get(prefix+p.hash)
     if (await valid(p,data)) return data
+    await invalidate()
     if (data) await db.remove(prefix+p.hash)
   }
   async function missing() {
@@ -59,7 +64,7 @@ export function modelStore(db:DB,revision:string,variant:string,files:Asset[]) {
     return result
   }
   async function removeModel() {
-    await db.remove(prefix+'active')
+    await invalidate()
     for (const p of parts) await db.remove(prefix+p.hash)
   }
   return {
@@ -70,8 +75,9 @@ export function modelStore(db:DB,revision:string,variant:string,files:Asset[]) {
       if (!parts.includes(p) || !await valid(p,data)) throw Error('Download integrity check failed')
       await db.put(prefix+p.hash,data)
     },
-    activate:async()=>db.put(prefix+'active',new Uint8Array([1])),
-    purgePartial:async()=>{if (!await active()) await removeModel()}
+    begin:async()=>db.remove(key),
+    activate:async()=>db.put(key,new TextEncoder().encode(build)),
+    purgePartial:async()=>{if ((await missing()).length || (!await db.get(prefix+"active/wasm") && !await db.get(prefix+"active/webgpu"))) await removeModel()}
   }
 }
 

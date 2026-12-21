@@ -1,4 +1,5 @@
-import { digest, validate, type Inventory } from './contracts.mjs'
+import { compare, type Run, type Sample } from './evidence.mts'
+import { bounded, digest, validate, type Inventory } from './contracts.mjs'
 import { modelStore, openStore, controls } from './model-store.mts'
 import { createInstaller, preflight } from './install.mts'
 import { runBatches, runKnownAnswer, type Job } from './inference.mts'
@@ -13,13 +14,12 @@ const action=(id:string,task:()=>unknown,target='status')=>{
   el(id).onclick=async()=>{try {await task()} catch(e){show(target,(e as Error).message)}}
 }
 const status=(s:string)=>show('status',s)
-const db=await openStore('models')
-const control=controls(await openStore('controls'))
-action('seed',async()=>{await control.seed(); show('record','Seeded')})
-action('read',async()=>show('record',(await control.read()).record))
+const control=async()=>controls(await openStore('controls'))
+action('seed',async()=>{await (await control()).seed(); show('record','Seeded')})
+action('read',async()=>show('record',(await (await control()).read()).record))
 action('backup',async()=>{
   const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([(await control.read()).backup]))
+  a.href=URL.createObjectURL(new Blob([(await (await control()).read()).backup]))
   a.download='synthetic-backup.txt'
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
@@ -36,45 +36,60 @@ function newPair(){
     show('pair',s)
   })
 }
-action('offer',async()=>{field('local').value=await newPair().offer()},'pair')
+action('offer',async()=>{const p=newPair();const text=await p.offer();if(p===pair)field('local').value=text},'pair')
 action('answer',async()=>{
   const s=field('peer').value
   field('peer').value=''
-  field('local').value=await newPair().answer(s)
+  const p=newPair();const text=await p.answer(s);if(p===pair)field('local').value=text
 },'pair')
 action('accept',async()=>{
   const s=field('peer').value
   field('peer').value=''
   await pair?.accept(s)
 },'pair')
-action('close',()=>pair?.cancel())
-addEventListener('pagehide',()=>pair?.cancel())
+function resetPair(){
+  pair?.cancel()
+  pair=undefined
+  field('peer').value=field('local').value=''
+}
+action('close',resetPair)
+addEventListener('pagehide',resetPair)
 
 type Manifest=Inventory & {variants:Record<string,string>,versions:Record<string,string>}
 async function init() {
+  const db=await openStore('models')
   const bytes=await (await fetch('/manifest.json')).arrayBuffer()
   if(await digest(bytes)!=='__MANIFEST_HASH__') throw Error('Rebuild assets before setup.')
   const manifest:Manifest=JSON.parse(new TextDecoder().decode(bytes))
   validate(manifest)
   const registration=await navigator.serviceWorker.register('/sw.mjs',{type:'module'})
   registration.update().catch(()=>{})
-  await navigator.serviceWorker.ready
+  await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{
+    setTimeout(()=>reject(Error('Offline setup failed. Check space, verify runtime assets and reload.')),45000)
+  })])
   show('offline','Offline shell ready')
   log({browser:navigator.userAgent,revision:manifest.revision,versions:manifest.versions})
   let abort=new AbortController()
   let fault=''
   let busy=false
+  const runs=new Map<string,Run>()
+  const received=new Map<string,number>()
   const selection=()=>{
     const variant=field('variant').value as Job['variant']
     const backend=field('backend').value as Job['backend']
     const files=manifest.files.filter(f=>!f.path.startsWith('onnx/')||f.path===manifest.variants[variant])
-    const job={variant,backend,revision:manifest.revision,files,batches:false}
-    return {job,store:modelStore(db,manifest.revision,variant,files)}
+    const build="lab-v3-__MANIFEST_HASH__"
+    const job={variant,backend,build,revision:manifest.revision,files,batches:false}
+    return {job,store:modelStore(db,manifest.revision,variant,files,backend,build)}
   }
+  let refreshId=0
   async function refresh(){
+    const id=++refreshId
+    field("run").disabled=true
     const {job,store}=selection()
     const remaining=await store.remaining()
     const ready=await store.active() && !remaining
+    if(id!==refreshId)return remaining
     el('repair').hidden=!(localStorage.getItem(job.variant) && !ready)
     show('size',store.total+' bytes total · '+remaining+' bytes remaining · '+(ready?'Verified':'Setup needed'))
     field('run').disabled=!ready
@@ -83,6 +98,7 @@ async function init() {
   async function perform(batches:boolean) {
     if(busy)return
     busy=true
+    ++refreshId
     const {job,store}=selection()
     const {variant,backend}=job
     const ids=['variant','backend','clear','install','run','loss','fix','quota','corrupt']
@@ -94,7 +110,7 @@ async function init() {
       if(fault==='quota' && count++===1) throw new DOMException('Simulated quota','QuotaExceededError')
       const r=await fetch('/parts/'+p.hash,{signal})
       if(!r.ok)throw Error('Download interrupted')
-      const data=new Uint8Array(await r.arrayBuffer())
+      const data=await bounded(r,p.size)
       if(fault==='corrupt')data[0]^=1
       return data
     },()=>runKnownAnswer(job,signal,status),n=>status(n+' bytes remaining'))
@@ -104,7 +120,9 @@ async function init() {
       await preflight(backend,await store.remaining())
       const before=await measureStorage()
       if(batches){
-        const sample=await runBatches(job,signal,status)
+        const sample=await runBatches(job,signal,status) as Sample
+        runs.set(variant+backend,{variant,backend,sample,installed:store.total,transfer:received.get(variant)})
+        show('comparison',compare([...runs.values()]))
         log({variant,backend,sample})
         status('Five batches finished. Review results.')
       }else{
@@ -121,20 +139,32 @@ async function init() {
         error.name==='AbortError'?'Stopped. Resume when ready.':
         'Could not finish. Check storage and connection or try a different backend. See technical details.')
     }finally{
+      if(!batches)received.set(variant,(received.get(variant)??0)+installer.transferred)
       log({variant,backend,receivedPayloadBytes:installer.transferred,syntheticFault:fault})
       fault=''
-      for(const id of ids)field(id).disabled=false
-      busy=false
-      await refresh()
+      try { await refresh() } finally {
+        for(const id of ids)if(id!=='run')field(id).disabled=false
+        busy=false
+      }
     }
   }
-  field('variant').onchange=()=>{status('');void refresh()}
+  for(const id of ['variant','backend']){
+    const select=field(id)
+    const saved=localStorage.getItem('selected-'+id)
+    if(saved && [...(el(id) as HTMLSelectElement).options].some(o=>o.value===saved))select.value=saved
+    select.onchange=()=>{
+      localStorage.setItem('selected-'+id,select.value)
+      status('')
+      void refresh()
+    }
+  }
   for(const id of ['install','fix'])action(id,()=>perform(false))
   action('run',()=>perform(true))
   action('stop',()=>abort.abort())
   for(const id of ['quota','corrupt'])action(id,()=>{fault=id;status('Armed '+id+' for next install')})
   for(const id of ['clear','loss'])action(id,async()=>{
-    const {store}=selection()
+    const {store,job}=selection()
+    received.delete(job.variant)
     if(id==='loss')await store.removeModel()
     else await store.purgePartial()
     await refresh()

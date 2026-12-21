@@ -1,5 +1,5 @@
 const anchor = '__MANIFEST_HASH__'
-const version = 'lab-v1-'+anchor
+const version = 'lab-v3-'+anchor
 const shell = ['/', '/app.mts','/contracts.mjs','/fixtures.mjs','/install.mts','/model-store.mts',
   '/scoring.mts','/inference.mts','/inference.worker.mts','/pairing.mts','/probes.mts','/evidence.mts',
   '/icon.svg','/manifest.webmanifest','/synthetic.pdf','/manifest.json']

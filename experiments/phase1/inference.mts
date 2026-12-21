@@ -1,6 +1,6 @@
 import type { Asset } from './contracts.mjs'
 export type Job = {
-  revision:string,variant:'q4f16'|'q8',backend:'webgpu'|'wasm',files:Asset[], batches:boolean
+  revision:string,build:string,variant:'q4f16'|'q8',backend:'webgpu'|'wasm',files:Asset[], batches:boolean
 }
 export function run(job:Job,signal:AbortSignal,progress:(s:string)=>void,
   factory=()=>new Worker('/inference.worker.mts',{type:'module'})) {

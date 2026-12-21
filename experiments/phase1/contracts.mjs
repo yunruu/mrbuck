@@ -27,3 +27,21 @@ export function validate(manifest) {
   }
   return manifest
 }
+
+/** @param {Response} response @param {number} limit */
+export async function bounded(response, limit) {
+  if (!response.ok || !response.body) throw Error('Asset unavailable')
+  const reader = response.body.getReader()
+  const bytes = new Uint8Array(limit)
+  let offset = 0
+  try {
+    while (true) {
+      const {done,value} = await reader.read()
+      if (done) break
+      if (value.length > limit-offset) throw Error('Asset exceeds integrity limit')
+      bytes.set(value,offset)
+      offset+=value.length
+    }
+    return bytes.subarray(0,offset)
+  } finally { await reader.cancel() }
+}

@@ -13,6 +13,7 @@ export function createInstaller(store:ReturnType<typeof modelStore>,
       running = true
       const start = performance.now()
       try {
+        await store.begin()
         const todo = await store.missing()
         let remaining = todo.reduce((n,p)=>n+p.size,0)
         for (const p of todo) {

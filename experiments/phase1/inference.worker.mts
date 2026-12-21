@@ -6,7 +6,7 @@ import type { Job } from './inference.mts'
 const send = (type:string,value:unknown)=>postMessage({type,value})
 async function execute(job:Job) {
   const start = performance.now()
-  const store = modelStore(await openStore('models'),job.revision,job.variant,job.files)
+  const store = modelStore(await openStore('models'),job.revision,job.variant,job.files,job.backend,job.build)
   if(job.batches && !await store.active()) throw Error('Complete installation first')
   const modulePath = '/transformers.js'
   const {env,pipeline} = await import(modulePath)
