@@ -1,0 +1,44 @@
+{
+  "revision": "79346d370dfae34801d26993fda9ae2372900fd0",
+  "base": "Qwen/Qwen3-0.6B",
+  "files": [
+    {
+      "path": "config.json",
+      "size": 912,
+      "blobId": "5618bd85d36283349a0cb4a99ab15454691f355b"
+    },
+    {
+      "path": "generation_config.json",
+      "size": 219,
+      "blobId": "f0e014517edce509b5d5f07cfa4855d79fad3bcf"
+    },
+    {
+      "path": "onnx/model_q4f16.onnx",
+      "size": 569789750,
+      "sha256": "9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91",
+      "blobId": "efdc85637ad6f81f7e0be18f20b94cb8b036fef2"
+    },
+    {
+      "path": "onnx/model_quantized.onnx",
+      "size": 617687575,
+      "sha256": "ccf8734e59fdf7475b2dc0c117005e267a3a08342c1d951e0a79f0bce57bf62a",
+      "blobId": "0802a42ccafa3f8f605bc11cbfa9584a54a6194f"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "size": 613,
+      "blobId": "ac23c0aaa2434523c494330aeb79c58395378103"
+    },
+    {
+      "path": "tokenizer.json",
+      "size": 9117040,
+      "sha256": "e7a95fce95bf5b0946d0ddb3f9d7caa030b7e850bbe92b0edb26bcf563e9f3d5",
+      "blobId": "e1f381f89a54683a17ce2248fd19bd09767c3adf"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size": 10369,
+      "blobId": "f658735e1ad9b8feb5a3c5140e659e854889af61"
+    }
+  ]
+}
