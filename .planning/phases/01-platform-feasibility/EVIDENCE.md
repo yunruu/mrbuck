@@ -32,15 +32,19 @@ On 21 December 2026 the tester reported installed Mac setup and stability result
 - **Storage estimate (user-reported, post-setup):** `usage` `1,227,018,067` bytes (~1.23 GB), `quota` `11,964,436,307` bytes (~11.96 GB), `availableEstimate` `10,737,418,240` bytes (10.0 GiB), `persisted: false`.
 - **Native persistence request (user-reported):** `Request persistence` returned `Persistence false` (native denial even in an installed Mac Chrome PWA). This reinforces the architectural assumption that browser storage must be treated as evictable and that recovery keys, encrypted backups and non-blocking model repair (D-03) are mandatory. Native persistence grant where available remains untested on physical devices.
 - **Local password-protected PDF decoding (user-reported):** All three checks passed — `correct verified`, `retry verified`, and `cancel cancelled`.
-- **Mac Chrome recovery checks (`D-03`–`D-06`):** User reported `2. pass` and `3. pass`; awaiting confirmation of exact sub-steps covered before marking individual recovery criteria passed.
+- **Mac Chrome recovery checks (`D-03`–`D-06`, user-reported):** All four recovery checks verified PASS on installed Mac Chrome/158.0.0.0:
+  - `D-03` (model loss): removing `q4f16` kept the persistent repair banner visible after quit/reopen with zero auto-download, while `Read control` (`synthetic-record`) and `Export synthetic backup` (`synthetic-backup.txt`) remained usable; explicit `Repair` passed local test and cleared the banner.
+  - `D-06` (corrupt asset rejection): `Corrupt next downloaded part` rejected damaged bytes with retry size and technical details.
+  - `D-05` (quota failure & partial cleanup): `Simulate quota after one part` retained verified partial bytes across quit/reopen with no auto-download; `Clear partial files` reset remaining bytes while preserving the synthetic control record.
+  - `D-04` (interruption & explicit resume): manual `Stop` retained progress until explicit `Install / Resume` / `Repair` completed.
 
 ## Acceptance
 
 | Roadmap criterion | Verdict | Evidence still needed |
 |---|---|---|
-| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Mac Chrome setup and offline stability passed. Full Mac Chrome telemetry (paste/fresh timings, accuracy, memory), Mac Safari, iPhone 17 and midrange Android comparisons pending. |
-| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome setup, interrupted resume, damage rejection, quota, loss and offline inference passed in automation. Installed Mac Chrome restart and operator-observed stability passed. Physical recovery (D-03–D-06), unsupported guidance and remaining device checks are pending. |
-| 3 · Persistence, password PDF and direct pairing | BLOCKED | Physical Mac Chrome native persistence denial (`false`) and all three protected PDF checks (`correct verified`, `retry verified`, `cancel cancelled`) passed. Native persistence grant where available, physical PDF on iPhone/Android/Safari, two-device shared Wi-Fi echo and independently restricted network failure pending. |
+| 1 · Two variants on physical iPhone, midrange Android and laptop | BLOCKED | Headless Chrome measured. Installed Mac Chrome attributed setup (`q4f16` 3.444 s, `q8` 3.517 s) and offline stability passed. Physical Mac Chrome 5-batch telemetry (`coldMs`, `median`, `p95`, accuracy, peak memory), Mac Safari, iPhone 17 and midrange Android comparisons pending. |
+| 2 · Primary setup, recovery, offline and five clean batches | BLOCKED | Chrome automation passed. Installed Mac Chrome setup, offline restart, 5-batch stability and all recovery checks (`D-03`–`D-06`) passed. Unsupported-device guidance check, Mac Safari, iPhone 17 and midrange Android checks pending. |
+| 3 · Persistence, password PDF and direct pairing | BLOCKED | Physical Mac Chrome native persistence denial (`false`) and all three protected PDF checks (`correct verified`, `retry verified`, `cancel cancelled`) passed. Native persistence grant where available, physical PDF on Safari/iPhone/Android, two-device shared Wi-Fi echo and independently restricted network failure pending. |
 
 **PASS in Chrome**  The recovery run retained 912 verified bytes after injected quota failure. Resume fetched 578,917,991 bytes in 5.476 s including the local test. Offline retest fetched zero model parts. Removing q4f16 preserved independent synthetic control access and backup bytes. Repair fetched 578,918,903 bytes in 4.809 s. PDF correct, wrong-then-retry and cancellation passed. Same-browser ICE host/host echo succeeded on both ends. No TURN or financial payload was used. This does not establish two-device connectivity.
 

@@ -3,15 +3,17 @@ status: testing
 phase: 01-platform-feasibility
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md]
 started: 2026-12-21T07:48:00Z
-updated: 2026-12-21T15:50:00Z
+updated: 2026-12-21T15:55:00Z
 ---
 
 ## Current Test
 
-number: 8a
-name: Clarify Mac Chrome recovery check coverage and post-restart batch telemetry
+number: 8
+name: Mac Safari comparison, Mac unsupported-device check, and Mac Chrome batch telemetry
 expected: |
-  Confirm which Mac Chrome recovery sub-checks (D-03 model loss/repair/export, D-06 corruption rejection, D-05 quota retention/clear partial, D-04 Stop/Resume) were covered by "2. pass / 3. pass", and whether post-restart 5-batch Session measurements were also saved.
+  1. Complete installed Mac Safari comparison (runbook steps 2–7: setup q4f16 and q8, copy Session measurements JSON for setup + offline 5 batches, record storage estimate & Request persistence, protected PDF 3 checks, recovery D-03–D-06, and measurable peak memory via Activity Monitor).
+  2. Check unsupported-device guidance (e.g. Chrome/Safari with WebGPU disabled or a browser without WebGPU) and confirm guidance clarity.
+  3. (Optional if not already saved) Copy the post-restart 5-batch Session measurements JSON on installed Mac Chrome for q4f16 and q8 so Mac Chrome has complete numeric batch latency/accuracy alongside setup.
 awaiting: user response
 
 ## Tests
@@ -49,7 +51,8 @@ result: [pending]
 
 ### 8. Mac Safari comparison and Mac recovery checks
 expected: Follow runbook steps 3–6 for installed Safari and complete recovery and unsupported-device checks in both browsers. Record memory where measurable.
-result: [pending]
+result: [in_progress]
+notes: Mac Chrome (Chrome/158.0.0.0) recovery checks D-03 (model loss, persistent repair banner, control read & backup export across quit/reopen), D-06 (corrupt part rejection with retry size & technical details), D-05 (simulated quota retention across quit/reopen & Clear partial files preserving control record), and D-04 (manual Stop/Resume & Repair) all verified PASS by user (2026-12-21). Remaining for Test 8: installed Mac Safari full pass (setup, offline 5 batches with telemetry, storage/persistence, PDF, recovery, peak memory) and unsupported-device guidance check.
 
 ## Summary
 
