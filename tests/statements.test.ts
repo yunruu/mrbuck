@@ -1,4 +1,7 @@
 import { expect, test } from 'vitest'
+import { Ledger } from '../src/domain/ledger.ts'
+import { preview } from '../src/domain/ingestion/review.ts'
+import { csv } from '../src/adapters/statements/tabular.ts'
 import { extract, detect } from '../src/domain/ingestion/layouts.ts'
 
 const headers = {
@@ -19,6 +22,14 @@ for (const bank of ['DBS','POSB','OCBC','UOB'] as const) {
       expect(result.rows.map(r => [r.posted,r.amount?.minor,r.issues])).toEqual([
         [`2026-${month}-15`,-8002,[]],[`2026-${month}-16`,5000,[]]])
       expect(result.controls).toEqual({debit:8002,credit:5000})
+      const account = bank+(card ? '-card':'-deposit')
+      const decoded = csv(new TextEncoder().encode(rows.map(line => line.join(',')).join('\n')))
+      const approved = preview(new Ledger(),'2026-'+month,[{account,digest:'a'.repeat(64),rows:decoded}])
+      expect(approved.ready).toBe(true)
+      const committed = new Ledger(approved.changes)
+      expect(committed.entries().map(r => [r.account,r.posted,r.amount.minor])).toEqual([
+        [account,`2026-${month}-15`,-8002],[account,`2026-${month}-16`,5000]])
+      expect(committed.totals()).toMatchObject({income:5000,spending:8002})
     })
   }
 }
@@ -37,4 +48,18 @@ test('unknown columns, ambiguous evidence, exact money and original FX', () => {
   expect(result.rows[3]?.issues.length).toBeGreaterThan(0)
   expect(() => extract(rows,{...mapping,date:1})).toThrow()
   expect(() => extract([...rows,['TOTAL','1','bad']],mapping)).toThrow()
+})
+
+test('headerless mapping preserves first posting and cannot hide it as a header', () => {
+  const grid = [['2026-01-15','Tea','-20','SGD'],['2026-01-16','Tea','-50','SGD']]
+  const mapping = {header:-1,date:0,merchant:1,amount:2,currency:3}
+  expect(extract(grid,mapping).rows.map(r => r.amount?.minor)).toEqual([-2000,-5000])
+  expect(() => extract(grid,{...mapping,header:0})).toThrow()
+})
+
+test('preserves plural, colon and inline controls and blocks unrecognized summaries', () => {
+  const table = [['DBS'],headers.DBS[1]!.split(','),['15/01/2026','Tea','70','SGD']]
+  expect(extract([...table,['Total Debits:','99','',''],['Total Credits: 0.00']]).controls)
+    .toEqual({debit:9900,credit:0})
+  expect(() => extract([...table,['Total owed','99']])).toThrow()
 })
