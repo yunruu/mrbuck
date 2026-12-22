@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { DexieVaultStorage, LibsodiumCryptoEngine, VaultQuotaExceededError, VaultService } from '../src/index.ts'
+import { MAX_BACKUP_PLAINTEXT_BYTES } from '../src/vault/backup-format.ts'
 import { LedgerVault } from '../src/adapters/storage/ledger-vault.ts'
 import { money, type Change } from '../src/domain/index.ts'
 import { FakeClock, TEST_FAST_KDF_PARAMS, findCanariesInBytes, findCanariesInSnapshot } from './helpers/fixtures.ts'
@@ -111,4 +112,49 @@ test('10,000 synthetic ledger entries persist, reload and classify', async () =>
   const { bytes } = await vault.exportEncryptedBackup()
   console.info('Synthetic ledger benchmark', { writeMs: persisted - start, readAndReportMs: end - persisted,
     backupBytes: bytes.byteLength, processMaxRssKiB: process.resourceUsage().maxRSS })
+})
+
+test('lock during a pending read prevents a write with a cleared key', async () => {
+  const { vault, storage, adapter } = await create()
+  const before = await storage.inspectRawSnapshot()
+  const list = storage.listRecords.bind(storage)
+  vi.spyOn(storage, 'listRecords').mockImplementationOnce(async () => {
+    const records = await list()
+    vault.lock()
+    return records
+  })
+  await expect(adapter.commit(0, changes, true)).rejects.toMatchObject({ code: 'VAULT_LOCKED' })
+  expect(vault.getDecryptedProjectionCacheSize()).toBe(0)
+  expect(await storage.inspectRawSnapshot()).toEqual(before)
+})
+
+test('lock after atomic write withholds plaintext and requires reloading the durable revision', async () => {
+  const { vault, storage, adapter } = await create()
+  const put = storage.putRecordsAtomic.bind(storage)
+  vi.spyOn(storage, 'putRecordsAtomic').mockImplementationOnce(async (...args) => {
+    await put(...args)
+    vault.lock()
+  })
+  await expect(adapter.commit(0, changes, true)).rejects.toMatchObject({ code: 'VAULT_LOCKED' })
+  expect(vault.getDecryptedProjectionCacheSize()).toBe(0)
+  await vault.unlockWithPassphrase(passphrase)
+  expect((await adapter.read()).totals().spending).toBe(202)
+})
+
+test('oversized backup plaintext fails before reminder update', async () => {
+  const { vault, storage, adapter } = await create()
+  await adapter.commit(0, changes, true)
+  const before = await storage.inspectRawSnapshot()
+  // Substitute only the encoded inner payload, leaving digest and vault operations real.
+  const encode = TextEncoder.prototype.encode
+  const encoder = vi.spyOn(TextEncoder.prototype, 'encode').mockImplementation(function (this: TextEncoder, input) {
+    if (input?.startsWith('{"manifest":')) return new Uint8Array(MAX_BACKUP_PLAINTEXT_BYTES + 1)
+    return encode.call(this, input)
+  })
+  try {
+    await expect(vault.exportEncryptedBackup()).rejects.toThrow(/restore size limit/)
+  } finally {
+    encoder.mockRestore()
+  }
+  expect(await storage.inspectRawSnapshot()).toEqual(before)
 })

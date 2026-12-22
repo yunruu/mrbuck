@@ -250,6 +250,14 @@ export class VaultService {
     return { vek: this.unlockedVek, meta: this.activeMeta }
   }
 
+  // A lock can clear the original key while storage is awaiting I/O.
+  // A later unlock starts a different session even for the same vault.
+  private assertSession(vek: Uint8Array): void {
+    if (this.unlockedVek !== vek) {
+      throw new VaultError('VAULT_LOCKED', 'Vault session ended. Unlock and reload records.')
+    }
+  }
+
   private resolveKdfParams(override?: Argon2idParams): Argon2idParams {
     const candidate = override ?? this.kdfParamsOverride
     if (candidate) {
@@ -879,6 +887,7 @@ export class VaultService {
     const decrypted: DecryptedRecord[] = []
 
     const existingList = await this.storage.listRecords()
+    this.assertSession(vek)
     const existingVersions = new Map<string, number>()
     for (const env of existingList) {
       existingVersions.set(`${env.collection}:${env.id}`, env.recordVersion)
@@ -907,6 +916,7 @@ export class VaultService {
 
     const updatedMeta: VaultMetadata = { ...meta, updatedAt: nowIso }
     await this.storage.putRecordsAtomic(envelopes, updatedMeta)
+    this.assertSession(vek)
     this.activeMeta = updatedMeta
 
     for (const rec of decrypted) {
@@ -921,6 +931,7 @@ export class VaultService {
   ): Promise<DecryptedRecord<TPayload> | null> {
     const { vek, meta } = this.requireUnlocked()
     const env = await this.storage.getRecord(collection, id)
+    this.assertSession(vek)
     if (!env) return null
     const rec = this.decryptRecordEnvelope<TPayload>(vek, meta.vaultId, env)
     this.decryptedProjectionCache.set(`${collection}:${id}`, rec as DecryptedRecord)
@@ -932,6 +943,7 @@ export class VaultService {
   ): Promise<readonly DecryptedRecord<TPayload>[]> {
     const { vek, meta } = this.requireUnlocked()
     const envelopes = await this.storage.listRecords(collection)
+    this.assertSession(vek)
     const result: DecryptedRecord<TPayload>[] = []
     for (const env of envelopes) {
       const rec = this.decryptRecordEnvelope<TPayload>(vek, meta.vaultId, env)
@@ -1061,6 +1073,7 @@ export class VaultService {
 
     // Prepare updated settings with lastBackupAt in memory first so failed exports never mutate live state
     const currentSettings = await this.getSecuritySettings()
+    this.assertSession(vek)
     const updatedReminder = recordBackupCompleted(currentSettings.backupReminder, nowIso)
     const nextSettings: VaultSecuritySettings = {
       ...currentSettings,
@@ -1068,6 +1081,7 @@ export class VaultService {
     }
 
     const envelopes = await this.storage.listRecords()
+    this.assertSession(vek)
     const plaintextRecords: BackupPlaintextRecord[] = []
     let nextSettingsRecord: BackupPlaintextRecord | null = null
 
@@ -1124,6 +1138,7 @@ export class VaultService {
     const settingsEnvelope = this.encryptRecordEnvelope(vek, meta.vaultId, nextSettingsRecord)
     const updatedMeta: VaultMetadata = { ...meta, updatedAt: nowIso }
     await this.storage.putRecordsAtomic([settingsEnvelope], updatedMeta)
+    this.assertSession(vek)
     this.activeMeta = updatedMeta
     this.decryptedProjectionCache.set(`settings:${SECURITY_SETTINGS_RECORD_ID}`, nextSettingsRecord)
 
