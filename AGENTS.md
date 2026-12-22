@@ -58,7 +58,7 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
-│   ├── adapters/             # Replaceable platform adapters (libsodium, Dexie/memory, WebAuthn PRF, clock)
+│   ├── adapters/             # Platform adapters and storage/ledger-vault.ts for approved ledger batches
 │   └── test-harness/         # Minimal local Vite verification harness for Phase 2 Chrome E2E & Touch ID UAT
 ├── tests/                    # Phase 3 properties and vault integration plus Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
@@ -79,7 +79,7 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 3 — Ledger and categories (`LED-01`, `CAT-01`, `CAT-02`) only** by explicit user approval on 2026-12-22. Phase 2 merged in PR #2. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Currently authorised:** **Phase 3 — Ledger and categories (`LED-01`, `CAT-01`, `CAT-02`) only** by explicit user approval on 2026-12-22. [Verified complete locally](.planning/phases/03-ledger-and-categories/03-VERIFICATION.md). Await separate approval before advancing. Phase 2 merged in PR #2. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
 - **Not authorised:** Phase 4 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:

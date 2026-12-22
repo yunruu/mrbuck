@@ -1,6 +1,6 @@
 # MrBuck requirements
 
-Balanced MVP · Scope approved for planning · All verification pending
+Balanced MVP · Scope approved for planning · See phase verification status below
 
 ## v1 Requirements
 
@@ -18,13 +18,13 @@ Balanced MVP · Scope approved for planning · All verification pending
 
 ### Profile and capture
 - [ ] **PRO-01** Users can skip onboarding questions, enter estimates and edit the profile anytime. Distinguish estimated, inferred and confirmed fields. Offer statement prefills for confirmation.
-- [ ] **LED-01** Users can add and edit past and current income and spending across manual, statement and hybrid accounts. Distinguish predicted recurring entries from recorded entries.
+- [x] **LED-01** Users can add and edit past and current income and spending across manual, statement and hybrid accounts. Distinguish predicted recurring entries from recorded entries.
 - [ ] **IMP-01** Import local CSV, XLSX, text PDF and password-protected text PDF files. Never save the password. Explain unsupported scans and failed extraction.
 - [ ] **IMP-02** Support Singapore DBS/POSB, OCBC and UOB bank and credit card statements through independent adapters. Offer assisted field mapping for unfamiliar layouts and flag ambiguous dates, signs and currencies.
 - [ ] **IMP-03** Show all extracted rows, totals, exceptions and available control totals before saving. Users can correct, exclude, cancel or approve a whole month atomically.
 - [ ] **IMP-04** Flag duplicate imports, overlaps, manual matches, internal transfers and card repayments using evidence and confidence. Users can override and undo matches. Learn from corrections without double-counting movements.
-- [ ] **CAT-01** Users can manage categories, subcategories, merchant aliases and rules, and split a transaction while preserving its exact total.
-- [ ] **CAT-02** Classify using merchant, MCC and payer data when present. Remember confirmed corrections locally, respect one-time exceptions and explicit rules, and request review for ambiguous patterns.
+- [x] **CAT-01** Users can manage categories, subcategories, merchant aliases and rules, and split a transaction while preserving its exact total.
+- [x] **CAT-02** Classify using merchant, MCC and payer data when present. Remember confirmed corrections locally, respect one-time exceptions and explicit rules, and request review for ambiguous patterns.
 
 ### Everyday decisions
 - [ ] **DASH-01** Show spending headroom first, then goals, contextual insights and configurable widgets. Separate detailed views for budget review and inflows/outflows from the main dashboard.
@@ -57,9 +57,9 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | AI-01 | Phase 1 | Pending |
 | SEC-01 | Phase 2 | Automated PASS (physical Touch ID / mobile UAT pending) |
 | SEC-02 | Phase 2 | Automated PASS (physical mobile UAT pending) |
-| LED-01 | Phase 3 | Pending |
-| CAT-01 | Phase 3 | Pending |
-| CAT-02 | Phase 3 | Pending |
+| LED-01 | Phase 3 | [PASS](phases/03-ledger-and-categories/03-VERIFICATION.md) |
+| CAT-01 | Phase 3 | [PASS](phases/03-ledger-and-categories/03-VERIFICATION.md) |
+| CAT-02 | Phase 3 | [PASS](phases/03-ledger-and-categories/03-VERIFICATION.md) |
 | IMP-01 | Phase 4 | Pending |
 | IMP-02 | Phase 4 | Pending |
 | IMP-03 | Phase 4 | Pending |
@@ -80,4 +80,4 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | DASH-02 | Phase 8 | Pending |
 | SEC-03 | Phase 9 | Pending |
 
-Coverage of v1 scope is 25 of 25. Verification is pending.
+Coverage of v1 scope is 25 of 25. Verification is tracked by requirement above.
