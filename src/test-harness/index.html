@@ -50,6 +50,14 @@
         overflow-x: auto;
         font-size: 12px;
       }
+      #statementReview fieldset, #statementReview article, #statementReview details { padding: 1rem; margin-block: .75rem; border: 1px solid #8294ad; border-radius: 8px; }
+      #statementReview article { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:1rem; overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+      #statementReview article[hidden] { display:none }
+      #statementReview label { display:inline-grid; padding: .4rem; gap: .25rem; max-width: 95% }
+      #statementReview select { padding: .5rem; min-width: 0; max-width:100% }
+      #statementReview button { margin: .25rem }
+      #statementReview button:disabled { opacity:.55; cursor:default }
+      #statementReview pre { max-height:16rem }
     </style>
   </head>
   <body>
@@ -87,6 +95,12 @@
       <pre id="statusOutput">Harness ready.</pre>
     </section>
 
+    <section>
+      <h2>3. Statement review</h2>
+      <button id="openStatements">Open monthly review</button>
+      <p role="status" id="statementStatus"></p>
+      <div id="statementReview"></div>
+    </section>
     <script type="module" src="/main.ts"></script>
   </body>
 </html>
