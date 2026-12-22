@@ -18,14 +18,19 @@ function sheet(mode = '') {
   if (mode === 'hidden') table['!rows'] = [{}, {hidden:true}]
   utils.book_append_sheet(book, table)
   if (mode === 'multiple') utils.book_append_sheet(book, table)
-  return new Uint8Array(write(book,{ type:'array', bookType:'xlsx', compression:true }))
+  return new Uint8Array(write(book,{ type:'array', bookType:'xlsx', compression:mode !== 'stored' }))
 }
-test('preserves Excel dates and rejects hidden, formula, multi-sheet and invalid inputs', () => {
-  expect(workbook(sheet())[1]).toEqual(['2026-01-01','A','1.2'])
-  for (const mode of ['formula','hidden','multiple']) expect(() => workbook(sheet(mode))).toThrow()
-  expect(() => workbook(bytes('not xlsx'))).toThrow()
+test('preserves Excel dates and rejects hidden, formula, multi-sheet and invalid inputs', async () => {
+  expect((await workbook(sheet()))[1]).toEqual(['2026-01-01','A','1.2'])
+  for (const mode of ['formula','hidden','multiple']) await expect(workbook(sheet(mode))).rejects.toThrow()
+  await expect(workbook(bytes('not xlsx'))).rejects.toThrow()
   const altered = sheet()
   const directory = new DataView(altered.buffer).getUint32(altered.length-6,true)
   new DataView(altered.buffer).setUint32(directory+24, 100_000_000, true)
-  expect(() => workbook(altered)).toThrow()
+  await expect(workbook(altered)).rejects.toThrow()
+  const corrupt = sheet('stored')
+  const location = Buffer.from(corrupt).indexOf('<v>1.2</v>')
+  expect(location).toBeGreaterThan(0)
+  corrupt[location+3] = 57
+  await expect(workbook(corrupt)).rejects.toThrow()
 })
