@@ -82,3 +82,21 @@ test('ambiguous evidence stays queued while exact confirmed repeats bypass downs
     { type: 'decide', id: 'y', category: 'travel', scope: 'remember' }])
   expect(conflict.suggest(evidence).reason).toBe('review')
 })
+
+test('same-entry exception leaves previous learning and conflicts intact', () => {
+  const once = { type: 'decide', id: 'x', category: 'travel', scope: 'once' } as const
+  const ledger = new Ledger([...confirmed, once])
+  expect(ledger.classification('x').category).toBe('travel')
+  expect(ledger.suggest(evidence)).toEqual({ reason: 'learned', category: 'tea' })
+  const conflict = new Ledger([...confirmed, { ...entry, id: 'y', source: 'other' },
+    { type: 'decide', id: 'y', category: 'travel', scope: 'remember' }, once])
+  expect(conflict.suggest(evidence).reason).toBe('review')
+})
+
+test('partial evidence stays reviewable when a more specific confirmation conflicts', () => {
+  const sparse = { merchant: evidence.merchant }
+  const ledger = new Ledger([...confirmed, { ...entry, id: 'y', source: 'other', signals: sparse },
+    { type: 'decide', id: 'y', category: 'travel', scope: 'remember' }])
+  expect(ledger.suggest(sparse).reason).toBe('review')
+  expect(ledger.suggest(evidence).category).toBe('tea')
+})

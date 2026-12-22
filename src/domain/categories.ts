@@ -119,6 +119,17 @@ export class Catalog {
     return JSON.stringify(this.canonical(value))
   }
 
+  partialKeys(value: Signals): string[] {
+    const { merchant, payer, mcc } = this.canonical(value)
+    const keys = []
+    if (merchant && (payer || mcc)) keys.push(JSON.stringify({ merchant }))
+    if (payer && (merchant || mcc)) keys.push(JSON.stringify({ payer }))
+    if (merchant && payer && mcc) {
+      keys.push(JSON.stringify({ merchant, payer }), JSON.stringify({ merchant, mcc }), JSON.stringify({ payer, mcc }))
+    }
+    return keys
+  }
+
   suggest(value: Signals, learned: ReadonlyMap<string, Set<string>>): Classification {
     const target = this.canonical(signals(value))
     const matches = new Set<string>()

@@ -15,8 +15,8 @@ const split = (a: number, b: number) => [
   { category: 'one', minor: a }, { category: 'two', minor: b },
 ]
 
-test('10,000 edits, signed splits, predictions, currencies and reversals', () => {
-  fc.assert(fc.property(
+test('10,000 edits, signed splits, predictions, currencies and reversals', async () => {
+  await fc.assert(fc.property(
     fc.integer({ min: 1, max: 1_000_000_000 }),
     fc.integer({ min: 1, max: 1_000_000_000 }),
     fc.integer({ min: 1, max: 1_000_000_000 }),
@@ -95,4 +95,29 @@ test('keeps foreign original, flags missing settlement, checks scale and reverse
   const reversed = new Ledger([...paid, { type: 'reverse', original: 'fx', id: 'r', posted: '2021-03-01' }])
   expect(reversed.entry('r').amount.minor).toBe(100)
   expect(reversed.totals().net).toBe(0)
+})
+
+test('replays cannot steal a different source ID or another row’s identity', () => {
+  const first = { ...row('x', -123), source: '1' }
+  const second = { ...row('y', -456), source: '2' }
+  expect(() => new Ledger([...setup, first, second, { ...first, id: 'y' }])).toThrow()
+})
+
+test('editing foreign posting dates preserves original and settled units, repricing requires settlement', () => {
+  const foreign = { ...row('fx', 100), amount: money(100, 'USD', 2), settled: money(135) }
+  const edit = { type: 'edit', id: 'fx', posted: '2023-03-11', amount: foreign.amount } as const
+  expect(new Ledger([...setup, foreign, edit]).totals().income).toBe(135)
+  expect(() => new Ledger([...setup, foreign, { ...edit, amount: money(101, 'USD', 2) }])).toThrow()
+  expect(new Ledger([...setup, foreign, { ...edit, amount: money(101, 'USD', 2), settled: money(136) }])
+    .totals().income).toBe(136)
+})
+
+test('rejects unmatched transfer legs, predicted reversals and invalid currency metadata', () => {
+  const base = [...setup, { type: 'account', id: 'b', mode: 'manual' }, row('x', -100)] as const
+  for (const other of [row('y', 100), row('y', 101, 'b'), { ...row('y', 100, 'b'), status: 'predicted' },
+    { ...row('y', 100, 'b'), amount: money(100, 'USD', 2) }] as const)
+    expect(() => new Ledger([...base, other, { type: 'link', left: 'x', right: 'y' }])).toThrow()
+  expect(() => new Ledger([...base, { ...row('y', 100), status: 'predicted' },
+    { type: 'reverse', id: 'r', original: 'y', posted: '2024-01-01' }])).toThrow()
+  expect(() => new Ledger([...base, { ...row('z', 100), amount: { minor: 100 } } as Change])).toThrow()
 })

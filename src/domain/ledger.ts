@@ -58,6 +58,7 @@ export class Ledger {
   private readonly sources = new Map<string, string>()
   private readonly catalog = new Catalog()
   private readonly decisions = new Map<string, Decision>()
+  private readonly remembered = new Map<string, string>()
   private readonly learned = new Map<string, Set<string>>()
   readonly revision: number
 
@@ -66,12 +67,17 @@ export class Ledger {
     for (const change of changes) this.apply(change)
     this.revision = changes.length
     // Rebuild against current aliases. Conflicting confirmations survive as ambiguity.
-    for (const decision of this.decisions.values()) {
-      if (decision.scope !== 'remember') continue
-      const key = this.catalog.key(this.entry(decision.id).signals)
+    for (const [id, category] of this.remembered) {
+      const key = this.catalog.key(this.entry(id).signals)
       const categories = this.learned.get(key) ?? new Set<string>()
-      categories.add(decision.category)
+      categories.add(category)
       this.learned.set(key, categories)
+    }
+    // A sparse match must not hide contradictory evidence from more specific confirmations.
+    for (const [id, category] of this.remembered) {
+      for (const key of this.catalog.partialKeys(this.entry(id).signals)) {
+        this.learned.get(key)?.add(category)
+      }
     }
   }
 
@@ -142,7 +148,9 @@ export class Ledger {
       const fingerprint = JSON.stringify([data.posted, data.amount, data.settled, evidence])
       const previous = this.sources.get(key)
       if (previous !== undefined) {
-        requireValid(previous === fingerprint, 'Conflicting source evidence')
+        const existing = this.rows.get(id)
+        requireValid(previous === fingerprint && (!existing ||
+          (existing.source === source && existing.account === account)), 'Conflicting source evidence')
         return
       }
       this.sources.set(key, fingerprint)
@@ -184,7 +192,14 @@ export class Ledger {
         break
       case 'edit': {
         const row = this.editable(change.id)
-        const data = posting({ ...change, splits: change.splits ?? row.splits }, this.catalog)
+        let settled = change.settled
+        if (row.settled && settled === undefined) {
+          comparable(row.amount, change.amount)
+          requireValid(row.amount.minor === change.amount.minor, 'Missing replacement settlement')
+          settled = row.settled
+        }
+        const data = posting({ ...change, splits: change.splits === undefined ? row.splits : change.splits,
+          ...(settled && { settled }) }, this.catalog)
         this.rows.set(row.id, Object.freeze({ ...row, ...data }))
         break
       }
@@ -199,6 +214,7 @@ export class Ledger {
         requireValid(actual(row) && (change.scope === 'once' || change.scope === 'remember'), 'Invalid decision')
         requireValid(change.scope === 'once' || row.signals.merchant || row.signals.payer, 'Insufficient evidence')
         this.catalog.reference(change.category)
+        if (change.scope === 'remember') this.remembered.set(row.id, change.category)
         this.decisions.set(row.id, { ...change })
         break
       }
