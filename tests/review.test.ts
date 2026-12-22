@@ -129,3 +129,36 @@ test('correct pairing to an alternate partner, learn only active links and undo'
   history.push({type:'unlink',left:a!.id,right:c!.id})
   expect(confidence()).toBe('medium')
 })
+
+test('matched FX preserves original and settlement, excludes predictions and rejects unexpected receipt fields', () => {
+  const manual:Change[] = [{type:'account',id:'FX',mode:'hybrid'},
+    {type:'add',account:'FX',id:'M',amount:money(-1050),posted:'2026-01-01',status:'recorded'},
+    {type:'add',account:'FX',id:'P',amount:money(-1050),posted:'2026-01-01',status:'predicted'}]
+  const ledger = new Ledger(manual)
+  const source = [{account:'FX',digest:'e'.repeat(64),
+    rows:[['Date','Shop','Currency','Amount','SGD','Ref'],['2026-01-01','Tea','USD','-8','-10.50','R1']],
+    mapping:{header:0,date:0,merchant:1,currency:2,amount:3,settled:4,reference:5}}]
+  const first = preview(ledger,month,source).rows[0]!
+  expect(first.matches.map(match => match.target)).toEqual(['M'])
+  const result = preview(ledger,month,source,new Map([[first.id,{target:'M'}]]))
+  const committed = new Ledger(manual.concat(result.changes))
+  expect(committed.totals().spending).toBe(1050)
+  expect(committed.importReceipts()[0]).toMatchObject({amount:money(-800,'USD'),settled:money(-1050)})
+  const extra = {...committed.importReceipts()[0]!,attachment:'raw'}
+  expect(() => new Ledger([...manual,extra])).toThrow()
+})
+
+test('monthly review measures and reconciles 1,000 unique synthetic rows', () => {
+  const lines = Array.from({length:1000},(_,i) => '15/01/2026,Shop '+i+','+(i+1)+',,SGD')
+  const source = [file('main','a',...lines,'TOTAL,500500,0')]
+  const start = performance.now()
+  const result = preview(new Ledger(),month,source)
+  const reviewed = performance.now()
+  const ledger = new Ledger(result.changes)
+  const repeated = preview(ledger,month,source)
+  const end = performance.now()
+  expect(result.counts.added).toBe(1000)
+  expect(repeated.counts.skipped).toBe(1000)
+  expect(ledger.totals().spending).toBe(50050000)
+  console.log('Review / replay plus repeat ms',Math.round(reviewed-start),Math.round(end-reviewed))
+})
