@@ -22,6 +22,7 @@ test('Chrome parses synthetic files locally, rejects scans and wrong passwords a
     if (!address || typeof address === 'string') throw new Error('Missing server')
     const origin = 'http://localhost:'+address.port
     const page = await browser.newPage()
+    page.setDefaultTimeout(5000)
     const password = 'Synthetic-Private-407'
     const canaries = [password,'PDF_PRIVATE_726','PRIVATE_ROW_259','private-file','Bad-PW-12']
     const leaks:string[] = []
@@ -90,6 +91,9 @@ test('Chrome parses synthetic files locally, rejects scans and wrong passwords a
       await review.getByText('Read locally').click()
     }
     await open()
+    await review.getByText('Approve sample categories',{exact:false}).click()
+    await page.getByText('Approved changes saved.').waitFor({timeout:5000})
+    await open()
     await review.getByLabel('PDF password').fill(password)
     await load(pdf('protected'),'private-file.pdf')
     await review.getByText('1 added',{exact:false}).waitFor({timeout:5000})
@@ -106,6 +110,7 @@ test('Chrome parses synthetic files locally, rejects scans and wrong passwords a
     expect(await review.getByText('Approve entire month').isDisabled()).toBe(true)
     await review.locator('summary').click()
     await review.getByLabel('Signed amount',{exact:true}).fill('-80.02')
+    await review.getByLabel('Splits',{exact:false}).fill('food=-40,travel=-40.02')
     await review.getByText('Update preview').click()
     await review.getByText('Approve entire month').click()
     await page.getByText('Approved changes saved.').waitFor({timeout:5000})
@@ -116,6 +121,19 @@ test('Chrome parses synthetic files locally, rejects scans and wrong passwords a
     await open()
     await load(Buffer.from(csv),'private-file.csv')
     await review.getByText('1 skipped',{exact:false}).waitFor({timeout:5000})
+    await review.getByText('Cancel import').click()
+    await open()
+    await load(Buffer.from('2026-01-10,Cafe,-9.00,SGD\n2026-01-12,Shop,-8.00,SGD'),'private-file.csv')
+    await review.getByText('Confirm mapping').waitFor({timeout:5000})
+    for (const [i,name] of ['date','merchant','amount','currency'].entries()) {
+      await review.getByLabel(name,{exact:true}).selectOption(String(i))
+    }
+    await review.getByText('Confirm mapping').click()
+    await review.getByText('2 added',{exact:false}).waitFor({timeout:5000})
+    await review.locator('summary').first().click()
+    await review.getByLabel('Currency',{exact:true}).first().fill('USD')
+    await review.getByText('Update preview').click()
+    expect(await review.getByText('Approve entire month').isDisabled()).toBe(true)
     await page.click('#btnLock')
     expect(await review.innerText()).toBe('')
     await sweep()
