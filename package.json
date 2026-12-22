@@ -16,9 +16,12 @@
     "@huggingface/transformers": "4.3.2",
     "dexie": "4.4.7",
     "libsodium-wrappers-sumo": "0.8.4",
-    "pdfjs-dist": "6.5.438"
+    "papaparse": "5.7.2",
+    "pdfjs-dist": "6.5.438",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@types/papaparse": "5.5.3",
     "fake-indexeddb": "6.2.9",
     "fast-check": "5.0.1",
     "playwright-core": "1.66.1",

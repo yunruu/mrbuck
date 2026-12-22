@@ -288,6 +288,10 @@ let lastExportedBackupBytes: Uint8Array | null = null
 createController()
   .then((controller) => {
     window.__mrbuckHarness = controller
+    document.getElementById('openStatements')?.addEventListener('click', async () => {
+      const { startStatements } = await import('./statements.ts')
+      await startStatements(controller.vault, document.getElementById('statementReview')!)
+    })
 
     document.getElementById('btnSetup')?.addEventListener('click', async () => {
       try {

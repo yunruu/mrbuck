@@ -21,3 +21,7 @@ The [ONNX repository](https://huggingface.co/onnx-community/Qwen3-0.6B-ONNX/tree
 ## Operating cost
 
 Target $0 for a pilot. [Cloudflare Pages](https://developers.cloudflare.com/pages/platform/limits/) limits each asset to 25 MiB. Use a licensed, pinned public distribution path or verified chunks below this limit. Never include account or merchant values in URLs. [Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) lists 100,000 daily requests. For illustration, 500 pairs × 2 devices × 10 signalling connections per day equals 10,000 connection attempts before retries. This excludes [Durable Objects quotas](https://developers.cloudflare.com/durable-objects/platform/pricing/), STUN availability and distribution traffic. Use [hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/), throttling and retry backoff. Cap unexpected spending and fail to file transfer. No provider or uptime guarantee selected.
+
+## Phase 4 verification update · 22 December 2026
+
+The import adapters use pinned Papa Parse 5.7.2, SheetJS CE 0.20.3 from the official CDN and existing PDF.js 6.5.438. Installation requires direct remote package support on npm 12. Dependencies are bundled locally. See [source and supply-chain checks](../phases/04-statement-ingestion/04-RESEARCH.md) and [measurements](../phases/04-statement-ingestion/04-VERIFICATION.md).

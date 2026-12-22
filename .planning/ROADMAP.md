@@ -4,7 +4,7 @@
 
 Singapore balanced MVP · Horizontal layers · 9 phases · 25 requirements
 
-**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 was explicitly authorised on 22 December 2026. Phase 4 and all later phases remain gated.
+**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 was explicitly authorised on 22 December 2026. Phase 4 alone was explicitly authorised on 22 December 2026 following PR #3. All later phases remain gated.
 
 The order separates platform constraints, persistence, financial rules, ingestion, planning, inference, replication, interface and integration. Phase-specific verification reports contain the measured results. Begin only after explicit implementation approval. Each phase requires a written phase plan, source check, tests, verification evidence and state update. If a gate fails, record the failure and resolve it before dependent work.
 
@@ -13,7 +13,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 - [ ] **Phase 1: Platform feasibility** — establish device and privacy constraints.
 - [x] **Phase 2: Encrypted storage** — persist and recover a vault *(automated PASS; optional physical Touch ID UAT in `02-UAT.md`)*.
 - [x] **Phase 3: Ledger and categories** — enforce financial invariants.
-- [ ] **Phase 4: Statement ingestion** — extract, review and reconcile.
+- [x] **Phase 4: Statement ingestion** — extract, review and reconcile.
 - [ ] **Phase 5: Financial planning** — calculate, simulate and close months.
 - [ ] **Phase 6: Embedded intelligence** — explain and classify locally.
 - [ ] **Phase 7: Device replication** — connect and merge without financial relays.
@@ -66,7 +66,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. Test at least two representative layouts or periods per bank family and account type, covering deposits and cards across three families. Include POSB. Test all four input formats across the suite plus unknown layouts, wrong passwords and image-only PDFs. Publish exact coverage.
 2. Every source transaction is represented or flagged. All committed dates, signs and amounts match reviewed fixtures. Unresolved control differences block confirmation. Cancellation and simulated interruption add zero partial batches.
 3. Repeat and overlap imports, reconcile manual entries and retain legitimate identical purchases. Verify $80 spending and $0 income in the transfer example. Correct a mismatch, undo it and test learned behaviour on a later file.
-**Plans:** TBD
+**Plans:** [5/5 tasks complete](phases/04-statement-ingestion/04-PLAN.md). See [coverage and evidence](phases/04-statement-ingestion/04-VERIFICATION.md) and [review](phases/04-statement-ingestion/04-REVIEW.md).
 
 ### Phase 5: Financial planning
 **Goal:** Calculate proposed plans, goal effects and rollover without model arithmetic.
@@ -125,7 +125,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 | 1. Platform feasibility | 5/5 | Incomplete — Mac UAT passed (4/8); Tests 4–7 postponed to later | — |
 | 2. Encrypted storage | 6/6 | Complete (Automated PASS; optional physical Touch ID UAT in `02-UAT.md`) | 2026-12-22 |
 | 3. Ledger and categories | 5/5 | Complete (automated PASS) | 2026-12-22 |
-| 4. Statement ingestion | 0/TBD | Pending | — |
+| 4. Statement ingestion | 5/5 | Complete ([automated PASS](phases/04-statement-ingestion/04-VERIFICATION.md)) | 2026-12-22 |
 | 5. Financial planning | 0/TBD | Pending | — |
 | 6. Embedded intelligence | 0/TBD | Pending | — |
 | 7. Device replication | 0/TBD | Pending | — |

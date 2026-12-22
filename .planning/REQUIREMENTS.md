@@ -19,10 +19,10 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 ### Profile and capture
 - [ ] **PRO-01** Users can skip onboarding questions, enter estimates and edit the profile anytime. Distinguish estimated, inferred and confirmed fields. Offer statement prefills for confirmation.
 - [x] **LED-01** Users can add and edit past and current income and spending across manual, statement and hybrid accounts. Distinguish predicted recurring entries from recorded entries.
-- [ ] **IMP-01** Import local CSV, XLSX, text PDF and password-protected text PDF files. Never save the password. Explain unsupported scans and failed extraction.
-- [ ] **IMP-02** Support Singapore DBS/POSB, OCBC and UOB bank and credit card statements through independent adapters. Offer assisted field mapping for unfamiliar layouts and flag ambiguous dates, signs and currencies.
-- [ ] **IMP-03** Show all extracted rows, totals, exceptions and available control totals before saving. Users can correct, exclude, cancel or approve a whole month atomically.
-- [ ] **IMP-04** Flag duplicate imports, overlaps, manual matches, internal transfers and card repayments using evidence and confidence. Users can override and undo matches. Learn from corrections without double-counting movements.
+- [x] **IMP-01** Import local CSV, XLSX, text PDF and password-protected text PDF files. Never save the password. Explain unsupported scans and failed extraction.
+- [x] **IMP-02** Support Singapore DBS/POSB, OCBC and UOB bank and credit card statements through independent adapters. Offer assisted field mapping for unfamiliar layouts and flag ambiguous dates, signs and currencies.
+- [x] **IMP-03** Show all extracted rows, totals, exceptions and available control totals before saving. Users can correct, exclude, cancel or approve a whole month atomically.
+- [x] **IMP-04** Flag duplicate imports, overlaps, manual matches, internal transfers and card repayments using evidence and confidence. Users can override and undo matches. Learn from corrections without double-counting movements.
 - [x] **CAT-01** Users can manage categories, subcategories, merchant aliases and rules, and split a transaction while preserving its exact total.
 - [x] **CAT-02** Classify using merchant, MCC and payer data when present. Remember confirmed corrections locally, respect one-time exceptions and explicit rules, and request review for ambiguous patterns.
 
@@ -60,10 +60,10 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | LED-01 | Phase 3 | [PASS](phases/03-ledger-and-categories/03-VERIFICATION.md) |
 | CAT-01 | Phase 3 | [PASS](phases/03-ledger-and-categories/03-VERIFICATION.md) |
 | CAT-02 | Phase 3 | [PASS](phases/03-ledger-and-categories/03-VERIFICATION.md) |
-| IMP-01 | Phase 4 | Pending |
-| IMP-02 | Phase 4 | Pending |
-| IMP-03 | Phase 4 | Pending |
-| IMP-04 | Phase 4 | Pending |
+| IMP-01 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
+| IMP-02 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
+| IMP-03 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
+| IMP-04 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
 | PRO-01 | Phase 5 | Pending |
 | PLAN-01 | Phase 5 | Pending |
 | PLAN-02 | Phase 5 | Pending |

@@ -10,7 +10,14 @@ type Add = Posting & {
 }
 type Decision = { type: 'decide'; id: string; category: string; scope: 'once' | 'remember' }
 
-export type Change = CategoryChange | Add | Decision
+export type Receipt = Readonly<{
+  type:'receipt'; account:string; source:string; entry:string; layout:string; reference:string
+  posted:string; amount:Money; settled?:Money
+}>
+
+export type Change = Receipt | { type:'detach'; account:string; source:string }
+  | { type:'unlink'; left:string; right:string }
+  | CategoryChange | Add | Decision
   | { type: 'account'; id: string; mode: Mode }
   | ({ type: 'edit'; id: string } & Posting)
   | { type: 'reverse'; id: string; original: string; posted: string }
@@ -23,6 +30,9 @@ const allowedFields: Record<Change['type'], readonly string[]> = {
   add: ['type', 'id', 'account', 'status', 'signals', 'source', 'posted', 'amount', 'settled', 'splits'],
   edit: ['type', 'id', 'posted', 'amount', 'settled', 'splits'],
   reverse: ['type', 'id', 'original', 'posted'],
+  receipt: ['type','account','source','entry','layout','reference','posted','amount','settled'],
+  detach: ['type','account','source'],
+  unlink: ['type','left','right'],
   link: ['type', 'left', 'right'],
   decide: ['type', 'id', 'category', 'scope'],
   category: ['type', 'id', 'name', 'parent', 'colour'],
@@ -74,6 +84,7 @@ function posting(input: Posting, catalog: Catalog) {
 export class Ledger {
   private readonly accounts = new Map<string, Mode>()
   private readonly rows = new Map<string, Entry>()
+  private readonly receipts = new Map<string, Receipt>()
   private readonly sources = new Map<string, string>()
   private readonly catalog = new Catalog()
   private readonly decisions = new Map<string, Decision>()
@@ -81,10 +92,23 @@ export class Ledger {
   private readonly learned = new Map<string, Set<string>>()
   readonly revision: number
 
-  constructor(changes: readonly Change[] = []) {
+  constructor(changes: readonly Change[] = [], base?: Ledger) {
+    // Fork immutable entries into independent indexes for speculative review.
+    if (base) {
+      this.accounts = new Map(base.accounts)
+      this.rows = new Map(base.rows)
+      this.sources = new Map(base.sources)
+      this.receipts = new Map(base.receipts)
+      this.remembered = new Map(base.remembered)
+      this.decisions = new Map(base.decisions)
+      for (const [id,c] of base.catalog.categories) this.catalog.categories.set(id,c)
+      for (const [id,r] of base.catalog.rules) this.catalog.rules.set(id,r)
+      for (const [key,alias] of base.catalog.aliases) this.catalog.aliases.set(key,alias)
+      for (const id of base.catalog.referenced) this.catalog.referenced.add(id)
+    }
     requireValid(Array.isArray(changes), 'Invalid changes')
     for (const change of changes) this.apply(change)
-    this.revision = changes.length
+    this.revision = (base?.revision ?? 0) + changes.length
     // Rebuild against current aliases. Conflicting confirmations survive as ambiguity.
     for (const [id, category] of this.remembered) {
       const key = this.catalog.key(this.entry(id).signals)
@@ -106,6 +130,7 @@ export class Ledger {
     return row
   }
 
+  importReceipts(): readonly Receipt[] { return Array.from(this.receipts.values()) }
   entries(): readonly Entry[] { return Array.from(this.rows.values()) }
   accountModes(): ReadonlyMap<string, Mode> { return new Map(this.accounts) }
   category(id: string) { return this.catalog.category(id) }
@@ -173,6 +198,7 @@ export class Ledger {
           (existing.source === source && existing.account === account)), 'Conflicting source evidence')
         return
       }
+      requireValid(!this.receipts.has(key), 'Conflicting matched source')
       this.sources.set(key, fingerprint)
     }
     requireValid(!this.rows.has(id), 'Duplicate entry')
@@ -228,6 +254,34 @@ export class Ledger {
       case 'reverse':
         this.reverse(change)
         break
+      case 'receipt': {
+        const row = this.entry(change.entry)
+        const key = JSON.stringify([label(change.account),label(change.source)])
+        requireValid(row.account === change.account && row.status === 'recorded' && !row.reversalOf
+          && !this.receipts.has(key) && label(change.layout)
+          && (change.reference === '' || label(change.reference)), 'Invalid import receipt')
+        const { posted,amount,settled } = posting(change,this.catalog)
+        const report = settled ?? amount
+        requireValid((!this.sources.has(key) || row.source === change.source) && report.currency === 'SGD'
+          && reporting(row).currency === 'SGD' && report.minor === reporting(row).minor,'Conflicting matched source')
+        this.receipts.set(key,Object.freeze({ ...change,posted,amount,...(settled && {settled}) }))
+        break
+      }
+      case 'detach': {
+        const key = JSON.stringify([label(change.account),label(change.source)])
+        const receipt = this.receipts.get(key)
+        requireValid(receipt && this.entry(receipt.entry).source !== change.source, 'Not a matched receipt')
+        this.receipts.delete(key)
+        break
+      }
+      case 'unlink': {
+        const left = this.entry(change.left)
+        const right = this.entry(change.right)
+        requireValid(left.linked === right.id && right.linked === left.id, 'Not a linked pair')
+        this.rows.set(left.id,Object.freeze({ ...left, linked:null }))
+        this.rows.set(right.id,Object.freeze({ ...right, linked:null }))
+        break
+      }
       case 'link':
         this.link(this.editable(change.left), this.editable(change.right))
         break

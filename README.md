@@ -2,7 +2,7 @@
 
 A Singapore-first budgeting PWA with private, on-device financial guidance.
 
-**Phase 3 ledger and categories verified locally (22 December 2026).** Phase 1 Mac laptop checks passed; remaining Phase 1 mobile/network UAT tests (Tests 4–7) are explicitly postponed to later. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
+**Phase 4 statement ingestion verified locally (22 December 2026).** Phase 1 Mac laptop checks passed; remaining Phase 1 mobile/network UAT tests (Tests 4–7) are explicitly postponed to later. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
 
 ## Planning documents
 
@@ -19,6 +19,17 @@ The authoritative planning files live in this repository’s hidden .planning di
 ## Ledger and categories
 
 Use [the portable domain](src/domain/index.ts) for previews and [LedgerVault](src/adapters/storage/ledger-vault.ts) for approved encrypted batches. Read the [contract and limitations](.planning/phases/03-ledger-and-categories/03-REVIEW.md). Run `npm run check`, `npm test`, `npm run test:browser` and `npm run test:phase1`. The browser suites use a local Chrome installation.
+
+## Statement review
+
+Use Node 26 and npm 12 for the verified setup. Run `npm ci --ignore-scripts --allow-remote=root` to permit the direct, integrity-pinned SheetJS CE archive. Start `npm run harness:phase2` and use the localhost address printed by Vite. Use synthetic data only.
+
+1. Set up or unlock a test vault. Open **Statement review**. On a new vault, optionally approve sample categories and reopen the review.
+2. Select or enter an account, choose January 2026, select `tests/fixtures/text.pdf` and click **Read locally**. Expect an 80.02 SGD debit and matching control. Add another account's file or use a separate review for a second month.
+3. Expand **Correct or classify** to edit fields. Split with `food=-40,travel=-40.02` if sample categories exist. Use **Update preview**. Resolve flags before approval. Cancel discards the draft. Approval writes one encrypted batch.
+4. Reopen and select the same file and account to verify the skip. Use **Undo match** then reimport to revisit an overlap, or undo a transfer and select the corrected pair. For unknown layouts choose a header row (0 for none), map distinct columns and confirm the amount convention. Use a values-only UTF-8 CSV if extraction fails.
+
+For the test password and fixture provenance see [synthetic generator](tests/fixtures/statements.swift). See [exact coverage](.planning/phases/04-statement-ingestion/04-VERIFICATION.md) and [review](.planning/phases/04-statement-ingestion/04-REVIEW.md). Run `npm audit` alongside the regression commands above.
 
 ## Experimental platform lab
 
