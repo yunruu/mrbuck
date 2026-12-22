@@ -1,12 +1,12 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_3_complete_awaiting_phase_4_approval
-stopped_at: Phase 3 complete locally. Await explicit approval before Phase 4.
+status: phase_4_in_progress
+stopped_at: Phase 4 authorised. Review scope and dependencies.
 last_updated: "2026-12-22T03:06:00Z"
 last_activity: 2026-12-22
-last_activity_desc: Verified Phase 3 domain, vault integration, review fixes and full regression suite.
-state_head: 8138b83
+last_activity_desc: Confirmed Phase 3 merge and explicit Phase 4 approval.
+state_head: a008bc0
 progress:
   total_phases: 9
   completed_phases: 2
@@ -22,8 +22,8 @@ milestone_name: MrBuck Singapore MVP
 See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 
 - **Core value:** Help beginners decide what they can spend while meeting goals, using private, reviewed records.
-- **Current focus:** Phase 3 — Ledger and categories complete locally. No subsequent phase authorised.
-- **Active branch:** `yunru/ledger-and-categories` from `origin/main` at `47e7100` (Phase 2 merged via PR #2).
+- **Current focus:** Phase 4 — Statement ingestion only.
+- **Active branch:** `yunru/statement-ingestion` from `origin/main` at `a008bc0` (Phase 3 merged via PR #3).
 
 ## Current Position
 
@@ -31,7 +31,8 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 1 (Platform feasibility):** **INCOMPLETE / POSTPONED** — 5/5 automated plans complete; Mac laptop UAT (Tests 1, 2, 3, 8) passed; mobile & network UAT (Tests 4, 5, 6, 7) explicitly **postponed to later** by user decision on 2026-12-22 (NOT passed and NOT waived). `experiments/phase1/` remains untouched and all 15 Phase 1 tests still pass (`npm run test:phase1`).
   - **Phase 2 (Encrypted storage — `SEC-01`, `SEC-02`):** **COMPLETE (Automated PASS; optional physical Touch ID check in `02-UAT.md`)** — portable `src/ports/` + `src/vault/` domain strictly separated from `src/adapters/` (`libsodium-wrappers-sumo@0.8.4`, `dexie@4.4.7`, WebAuthn PRF, system clock). All 3 Phase 2 acceptance criteria pass automated verification in Node/Vitest and real headless Google Chrome (including CDP WebAuthn PRF present/absent, reload/restart canary sweeps, 10,000-row clean-device recovery across both passphrase & recovery-key routes, zero old pairing identity activation, adversarial non-mutation, reminders, and key-without-copy guidance).
   - **Phase 3 only (LED-01, CAT-01, CAT-02):** Explicit user approval received 2026-12-22 to proceed with ledger and categories. **COMPLETE** on all three [automated criteria](phases/03-ledger-and-categories/03-VERIFICATION.md).
-  - **Phase 4 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
+  - **Phase 4 only (IMP-01 through IMP-04):** Explicit approval received 2026-12-22.
+  - **Phase 5 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
 - **Latest automated baseline (2026-12-22, tested code `8138b83`):**
   - PASS — `npm run check` (strict project, domain without platform types and isolated Phase 1).
   - PASS — `npm test` 39/39 including 10,000 generated cases, approved batch rollback, clean restore and session guards.
@@ -78,5 +79,4 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- PR #2 merged Phase 2 tip `796956a` into `origin/main` at `47e7100`. Phase 3 branch `yunru/ledger-and-categories` is local. No push, PR creation, merge or deployment authorised.
-- Review [PR draft](phases/03-ledger-and-categories/PR.md), [verification](phases/03-ledger-and-categories/03-VERIFICATION.md) and [findings](phases/03-ledger-and-categories/03-REVIEW.md). Wait for separate explicit approval before any Phase 4 work. Preserve all outstanding physical checks.
+- PR #3 contains Phase 3 handover 4e051e9. Continue on the Phase 4 feature branch only. No push, PR creation, merge or deployment authorised.
