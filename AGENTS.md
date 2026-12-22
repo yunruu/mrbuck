@@ -34,7 +34,7 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── tsconfig.json             # Strict TypeScript config for src/ and tests/
 ├── vitest.config.ts          # Unit/integration Vitest config (Node + fake-indexeddb)
 ├── vitest.browser.config.ts  # Real-Chrome Playwright E2E Vitest config
-├── vite.harness.config.ts    # Local Vite config for Phase 2 browser verification harness
+├── vite.harness.config.ts    # Local Vite harness, including browser parser dependencies
 ├── .planning/                # Authoritative repo-native planning & tracking docs
 │   ├── STATE.md              # Live phase position, approval gate, blockers, decisions, handover
 │   ├── ROADMAP.md            # 9 horizontal-layer phases, dependencies, exit criteria
@@ -56,11 +56,14 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
 │   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
+│   │   └── ingestion/        # Portable statement layouts, evidence matching and monthly review
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
 │   ├── adapters/             # Platform adapters and storage/ledger-vault.ts for approved ledger batches
-│   └── test-harness/         # Minimal local Vite verification harness for Phase 2 Chrome E2E & Touch ID UAT
-├── tests/                    # Phase 3 properties and vault integration plus Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
+│   │   └── statements/       # File adapter, parser worker and approval session
+│   └── test-harness/         # Local vault and statement review controls, Chrome E2E and Touch ID UAT
+├── tests/                    # Vault, ledger, layout, monthly approval, property and Chrome regressions
+│   └── fixtures/             # Synthetic PDFs and reproducible Swift generator
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
     └── phase1/               # Phase 1 offline platform feasibility PWA & probes
         ├── README.md         # Local setup, headless benchmark commands, physical device runbook
@@ -79,7 +82,7 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 4 — Statement ingestion (IMP-01 through IMP-04) only** by explicit user approval on 2026-12-22. Phase 3 merged in PR #3. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Currently authorised:** **Phase 4 — Statement ingestion (IMP-01 through IMP-04) only** by explicit user approval on 2026-12-22. [Phase 4 verified locally](.planning/phases/04-statement-ingestion/04-REPORT.md). Await explicit approval before advancing. Phase 3 merged in PR #3. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
 - **Not authorised:** Phase 5 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
