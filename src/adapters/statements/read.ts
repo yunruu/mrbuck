@@ -27,7 +27,9 @@ export async function readStatement(file: File, password = '', signal?: AbortSig
     signal?.addEventListener('abort', cancel, { once:true })
     worker.onerror = event => { event.preventDefault(); finish('invalid') }
     worker.onmessageerror = () => finish('invalid')
-    worker.onmessage = event => finish(event.data)
+    worker.onmessage = event => {
+      if (event.data?.type === 'statement-result') finish(event.data.result)
+    }
     worker.postMessage({ format, data, password: format === 'pdf' ? password : '' }, [data])
   })
 }

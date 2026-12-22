@@ -3,6 +3,7 @@ import { bounded, csv, workbook } from './tabular.ts'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
 
+const respond = (result:unknown) => self.postMessage({type:'statement-result',result})
 class EmptyPage extends Error {}
 
 async function pdf(bytes: Uint8Array, password: string) {
@@ -46,9 +47,9 @@ self.onmessage = async ({ data: { data, password, format } }) => {
     const digest = Array.from(hash, n => n.toString(16).padStart(2,'0')).join('')
     const rows = format === 'csv' ? csv(bytes) : format === 'xlsx' ? workbook(bytes) : await pdf(bytes,password)
     if (!rows.length) throw new Error()
-    self.postMessage({ digest, rows })
+    respond({ digest, rows })
   } catch (error) {
-    self.postMessage(error instanceof EmptyPage ? 'scan' :
+    respond(error instanceof EmptyPage ? 'scan' :
       error instanceof Error && error.name === 'PasswordException' ? 'password' : 'invalid')
   }
 }
