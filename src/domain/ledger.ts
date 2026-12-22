@@ -1,5 +1,5 @@
 import { Catalog, signals, type CategoryChange, type Classification, type Signals } from './categories.ts'
-import { checkedAmount, comparable, label, localDate, money, negate, requireValid, type Money } from './values.ts'
+import { checkedAmount, comparable, fields, label, localDate, money, negate, requireValid, type Money } from './values.ts'
 
 type Mode = 'manual' | 'statement' | 'hybrid'
 type Split = Readonly<{ category: string; minor: number }>
@@ -15,6 +15,23 @@ export type Change = CategoryChange | Add | Decision
   | ({ type: 'edit'; id: string } & Posting)
   | { type: 'reverse'; id: string; original: string; posted: string }
   | { type: 'link'; left: string; right: string }
+
+// Changes are persisted verbatim. Reject extra fields even when they would be
+// ignored by the projection, so raw attachments cannot enter the vault journal.
+const allowedFields: Record<Change['type'], readonly string[]> = {
+  account: ['type', 'id', 'mode'],
+  add: ['type', 'id', 'account', 'status', 'signals', 'source', 'posted', 'amount', 'settled', 'splits'],
+  edit: ['type', 'id', 'posted', 'amount', 'settled', 'splits'],
+  reverse: ['type', 'id', 'original', 'posted'],
+  link: ['type', 'left', 'right'],
+  decide: ['type', 'id', 'category', 'scope'],
+  category: ['type', 'id', 'name', 'parent', 'colour'],
+  removeCategory: ['type', 'id'],
+  alias: ['type', 'merchant', 'canonical'],
+  removeAlias: ['type', 'merchant'],
+  rule: ['type', 'id', 'match', 'category'],
+  removeRule: ['type', 'id'],
+}
 
 export type Entry = Readonly<{
   id: string; account: string; status: Add['status']; posted: string
@@ -42,7 +59,9 @@ function posting(input: Posting, catalog: Catalog) {
   const parts = input.splits === undefined ? [] : input.splits
   requireValid(Array.isArray(parts) && parts.length !== 1, 'Invalid split count')
   let sum = 0n
-  const splits = Array.from(parts, ({ category, minor }: Split) => {
+  const splits = Array.from(parts, (part: Split) => {
+    fields(part, ['category', 'minor'])
+    const { category, minor } = part
     requireValid(Number.isSafeInteger(minor) && Math.sign(minor) === Math.sign(total), 'Invalid split')
     sum += BigInt(minor)
     return Object.freeze({ category: catalog.reference(category), minor })
@@ -138,6 +157,7 @@ export class Ledger {
 
   private add(change: Add): void {
     const { account, status, id } = change
+    label(id)
     requireValid(this.accounts.has(account) && (status === 'recorded' || status === 'predicted'), 'Invalid entry')
     const data = posting(change, this.catalog)
     const evidence = signals(change.signals === undefined ? {} : change.signals)
@@ -155,7 +175,7 @@ export class Ledger {
       }
       this.sources.set(key, fingerprint)
     }
-    requireValid(!this.rows.has(label(id)), 'Duplicate entry')
+    requireValid(!this.rows.has(id), 'Duplicate entry')
     this.rows.set(id, Object.freeze({ id, account, status, ...data, signals: evidence, source,
       linked: null, reversalOf: null, reversedBy: null }))
   }
@@ -182,6 +202,8 @@ export class Ledger {
   }
 
   private apply(change: Change): void {
+    requireValid(change && typeof change.type === 'string' && Object.hasOwn(allowedFields, change.type), 'Unknown change')
+    fields(change, allowedFields[change.type])
     switch (change.type) {
       case 'account':
         requireValid(['manual', 'statement', 'hybrid'].includes(change.mode), 'Invalid mode')

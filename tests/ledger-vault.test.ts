@@ -158,3 +158,15 @@ test('oversized backup plaintext fails before reminder update', async () => {
   }
   expect(await storage.inspectRawSnapshot()).toEqual(before)
 })
+
+test('unknown command and nested fields cannot smuggle raw files or executable content into history', async () => {
+  const { storage, adapter } = await create()
+  const snapshot = await storage.inspectRawSnapshot()
+  const extra = { raw: 'CANARY_PRIVATE_RAW_ATTACHMENT' }
+  for (const entry of [{ ...purchase, ...extra }, { ...purchase, amount: { ...money(-101), ...extra } },
+    { ...purchase, signals: { ...signals, ...extra } }, { ...purchase, splits: [
+      { category, minor: -50, ...extra }, { category, minor: -51 }] }]) {
+    await expect(adapter.commit(0, [...setup, entry], true)).rejects.toThrow()
+  }
+  expect(await storage.inspectRawSnapshot()).toEqual(snapshot)
+})

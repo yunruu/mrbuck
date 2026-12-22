@@ -1,4 +1,4 @@
-import { label, requireValid } from './values.ts'
+import { fields, label, requireValid } from './values.ts'
 
 export type Signals = Readonly<{ merchant?: string; payer?: string; mcc?: string }>
 export type Category = Readonly<{ id: string; name: string; parent: string | null; colour: string }>
@@ -16,8 +16,7 @@ export type CategoryChange =
   | { type: 'removeRule'; id: string }
 
 export function signals(value: Signals): Signals {
-  requireValid(value && typeof value === 'object' && !Array.isArray(value)
-    && Object.keys(value).every(key => ['merchant', 'payer', 'mcc'].includes(key)), 'Invalid signals')
+  fields(value, ['merchant', 'payer', 'mcc'])
   const { merchant, mcc, payer } = value
   if (mcc !== undefined) requireValid(typeof mcc === 'string' && /^\d{4}$/.test(mcc), 'Invalid MCC')
   return Object.freeze({

@@ -2,6 +2,12 @@ export function requireValid(condition: unknown, message: string): asserts condi
   if (!condition) throw new RangeError(message)
 }
 
+export function fields(value: object, allowed: readonly string[]): void {
+  requireValid(value && typeof value === 'object' && !Array.isArray(value)
+    && Object.getPrototypeOf(value) === Object.prototype
+    && Object.keys(value).every(key => allowed.includes(key)), 'Invalid record fields')
+}
+
 export function label(value: string): string {
   requireValid(typeof value === 'string' && value.length <= 512 && value.trim(), 'Invalid label')
   return value
@@ -18,6 +24,7 @@ export function money(minor: number, currency = 'SGD', scale = 2): Money {
 }
 
 export function checkedAmount(value: Money): Money {
+  fields(value, ['currency', 'scale', 'minor'])
   requireValid(value && value.currency !== undefined && value.scale !== undefined
     && value.minor !== 0, 'Invalid amount')
   return money(value.minor, value.currency, value.scale)
