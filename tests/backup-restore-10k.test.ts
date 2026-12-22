@@ -412,5 +412,129 @@ describe('Phase 2 10,000-row clean-device recovery and adversarial resilience ma
     existingVault.lock()
     await existingVault.unlockWithRecoveryKey(existingSetup.recoveryKey)
     expect(existingVault.isUnlocked()).toBe(true)
+
+    // 10. Discarding a staged recovery restore scrubs key bytes and blocks accidental reuse
+    const stagedToDiscard = await existingVault.stageBackupRestore(validBackupBytes, {
+      kind: 'recovery-key',
+      recoveryKey: incomingSetup.recoveryKey,
+    })
+    existingVault.discardStagedRestore(stagedToDiscard)
+    expect(stagedToDiscard.suppliedRecoveryKeyBytes?.every((b) => b === 0)).toBe(true)
+    await expect(
+      existingVault.commitStagedRestore(stagedToDiscard, { newPassphrase: 'discarded-reuse-123' }),
+    ).rejects.toMatchObject({ code: 'INVALID_RECOVERY_KEY' })
+    await assertLiveVaultUnchanged()
+  })
+
+  it('rejects crafted backups containing forbidden pairing keys or out-of-range inactivity timeouts without touching live vault', async () => {
+    const clock = new FakeClock('2026-12-22T04:00:00.000Z')
+    const { vault: liveVault, storage: liveStorage } = newDexieVault(clock, 'mrbuck-crafted-guard')
+    const setup = await liveVault.setupVault({ passphrase: 'crafted-guard-passphrase' })
+    await liveVault.putRecord('transaction', 'tx-guard', { merchant: 'Kopi stall', amountMinor: -250 })
+    const before = await liveStorage.inspectRawSnapshot()
+
+    // Craft an authenticated backup stream that injects forbidden `pairedPeers` inside the encrypted payload
+    const backup = await liveVault.exportEncryptedBackup()
+    // Build a helper to encrypt arbitrary inner JSON under liveVault's recovery public key
+    const meta = await liveStorage.getVaultMeta()
+    const craftBackupWithInner = (innerObj: Record<string, unknown>): Uint8Array => {
+      const backupKey = crypto.randomBytes(32)
+      const push = crypto.createSecretStreamPush(backupKey)
+      const headerCore = {
+        formatVersion: 1 as const,
+        backupId: crypto.randomUuid(),
+        vaultId: meta!.vaultId,
+        schemaVersion: 1,
+        createdAt: clock.nowIso(),
+        chunkSize: 65536,
+        streamHeaderB64: crypto.toBase64(push.header),
+      }
+      const enc = new TextEncoder()
+      const passAad = enc.encode(
+        `mrbuck:backup-wrapper:v1|${headerCore.formatVersion}|${headerCore.backupId}|${headerCore.vaultId}|${headerCore.schemaVersion}|${headerCore.createdAt}|${headerCore.chunkSize}|${headerCore.streamHeaderB64}|passphrase`,
+      )
+      const recAad = enc.encode(
+        `mrbuck:backup-wrapper:v1|${headerCore.formatVersion}|${headerCore.backupId}|${headerCore.vaultId}|${headerCore.schemaVersion}|${headerCore.createdAt}|${headerCore.chunkSize}|${headerCore.streamHeaderB64}|recovery`,
+      )
+      const passSealed = crypto.sealWithAad(backupKey, crypto.fromBase64(meta!.backupPassphrasePublicKeyB64), passAad)
+      const recSealed = crypto.sealWithAad(backupKey, crypto.fromBase64(meta!.backupRecoveryPublicKeyB64), recAad)
+      const header = {
+        ...headerCore,
+        wrappers: {
+          passphrase: {
+            kdf: meta!.backupPassphraseKdf,
+            saltB64: meta!.backupPassphraseSaltB64,
+            ephemeralPublicKeyB64: crypto.toBase64(passSealed.ephemeralPublicKey),
+            nonceB64: crypto.toBase64(passSealed.nonce),
+            ciphertextB64: crypto.toBase64(passSealed.ciphertext),
+          },
+          recovery: {
+            ephemeralPublicKeyB64: crypto.toBase64(recSealed.ephemeralPublicKey),
+            nonceB64: crypto.toBase64(recSealed.nonce),
+            ciphertextB64: crypto.toBase64(recSealed.ciphertext),
+          },
+        },
+      }
+      const headerBytes = enc.encode(JSON.stringify(header))
+      const lenBuf = new Uint8Array(4)
+      new DataView(lenBuf.buffer).setUint32(0, headerBytes.length, false)
+      const prefix = new Uint8Array(BACKUP_MAGIC.length + 4 + headerBytes.length)
+      prefix.set(BACKUP_MAGIC, 0)
+      prefix.set(lenBuf, BACKUP_MAGIC.length)
+      prefix.set(headerBytes, BACKUP_MAGIC.length + 4)
+      const headerDigest = crypto.blake2b(prefix, 32)
+      const chunk0AadIn = new Uint8Array(headerDigest.length + 4)
+      chunk0AadIn.set(headerDigest, 0)
+      const chunk0Aad = crypto.blake2b(chunk0AadIn, 32)
+      const frame = push.push(enc.encode(JSON.stringify(innerObj)), chunk0Aad, true)
+      const frameLen = new Uint8Array(4)
+      new DataView(frameLen.buffer).setUint32(0, frame.length, false)
+      const out = new Uint8Array(prefix.length + 4 + frame.length)
+      out.set(prefix, 0)
+      out.set(frameLen, prefix.length)
+      out.set(frame, prefix.length + 4)
+      push.dispose()
+      return out
+    }
+
+    // Extract a valid manifest base by staging the real backup
+    const validStaged = await liveVault.stageBackupRestore(backup.bytes, {
+      kind: 'recovery-key',
+      recoveryKey: setup.recoveryKey,
+    })
+    const validInner = validStaged.payload
+    liveVault.discardStagedRestore(validStaged)
+
+    // Crafted A: injects forbidden `pairedPeers`
+    const craftedPairing = craftBackupWithInner({
+      ...validInner,
+      pairedPeers: [{ peerDeviceId: 'evil-peer' }],
+    })
+    await expect(
+      liveVault.stageBackupRestore(craftedPairing, {
+        kind: 'recovery-key',
+        recoveryKey: setup.recoveryKey,
+      }),
+    ).rejects.toMatchObject({ code: 'BACKUP_PAIRING_FORBIDDEN' })
+
+    // Crafted B: injects out-of-range inactivityTimeoutMs (disables auto-lock)
+    const craftedTimeout = craftBackupWithInner({
+      ...validInner,
+      inactivityTimeoutMs: 999_999_999_999,
+    })
+    await expect(
+      liveVault.stageBackupRestore(craftedTimeout, {
+        kind: 'recovery-key',
+        recoveryKey: setup.recoveryKey,
+      }),
+    ).rejects.toMatchObject({ code: 'BACKUP_CORRUPT' })
+
+    // Live vault completely unchanged (note: before was captured prior to exportEncryptedBackup's lastBackupAt bump,
+    // so compare against post-export snapshot)
+    const afterExportSnap = await liveStorage.inspectRawSnapshot()
+    expect(afterExportSnap.records.length).toBe(before.records.length)
+    expect((await liveVault.getRecord<{ merchant: string }>('transaction', 'tx-guard'))?.payload.merchant).toBe(
+      'Kopi stall',
+    )
   })
 })

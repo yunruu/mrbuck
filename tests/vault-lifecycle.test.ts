@@ -334,4 +334,57 @@ describe('Phase 2 vault lifecycle, Dexie IndexedDB storage, inactivity lock, bio
       code: 'RECOVERY_NO_SURVIVING_COPY',
     })
   })
+
+  it('keeps device-local private identity encrypted, atomically rolls back inactivity timeout on quota error, removes biometric cleanly, and never mutates lastBackupAt on failed export', async () => {
+    const clock = new FakeClock('2026-12-22T03:00:00.000Z')
+    const bio = new MockBiometricPrfPort({ available: true, prfSupported: true })
+    const { vault, storage } = createVault({ clock, biometric: bio })
+
+    const setup = await vault.setupVault({
+      passphrase: 'audit-regression-passphrase',
+      inactivityTimeoutMs: 60_000,
+      enableBiometricIfSupported: true,
+    })
+    expect(setup.biometricEnrolled).toBe(true)
+
+    // 1. Device-local identity stores encrypted seed (never plaintext private key)
+    const raw = await storage.inspectRawSnapshot()
+    expect(raw.deviceLocal).not.toBeNull()
+    expect('localIdentitySecretSeedB64' in (raw.deviceLocal as unknown as Record<string, unknown>)).toBe(false)
+    expect(raw.deviceLocal?.encryptedIdentitySeedCiphertextB64.length).toBeGreaterThan(20)
+    expect(raw.deviceLocal?.encryptedIdentitySeedNonceB64.length).toBeGreaterThan(20)
+
+    // 2. Removing biometric unlock removes wrapper while passphrase & recovery key remain active
+    await vault.removeBiometricUnlock()
+    expect(await vault.hasBiometricWrapper()).toBe(false)
+    vault.lock()
+    await expect(vault.unlockWithBiometric()).rejects.toMatchObject({ code: 'BIOMETRIC_UNAVAILABLE' })
+    await vault.unlockWithPassphrase('audit-regression-passphrase')
+    expect(vault.isUnlocked()).toBe(true)
+
+    // 3. Atomic inactivity timeout update rolls back both settings record AND vaultMeta on QuotaExceededError
+    storage.setFaultHook((op) => {
+      if (op === 'putRecords') {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      }
+    })
+    await expect(vault.updateInactivityTimeout(90_000)).rejects.toMatchObject({
+      code: 'STORAGE_QUOTA_EXCEEDED',
+    })
+    storage.setFaultHook(null)
+    expect((await storage.getVaultMeta())?.inactivityTimeoutMs).toBe(60_000)
+    expect((await vault.getSecuritySettings()).inactivityTimeoutMs).toBe(60_000)
+
+    // Successful update persists atomically
+    await vault.updateInactivityTimeout(90_000)
+    expect((await storage.getVaultMeta())?.inactivityTimeoutMs).toBe(90_000)
+    expect((await vault.getSecuritySettings()).inactivityTimeoutMs).toBe(90_000)
+
+    // 4. Failed backup export (invalid chunkSize) does NOT falsely mutate lastBackupAt
+    expect((await vault.getSecuritySettings()).backupReminder.lastBackupAt).toBeNull()
+    await expect(vault.exportEncryptedBackup({ chunkSize: 128 })).rejects.toMatchObject({
+      code: 'BACKUP_CORRUPT',
+    })
+    expect((await vault.getSecuritySettings()).backupReminder.lastBackupAt).toBeNull()
+  })
 })

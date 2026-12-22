@@ -114,7 +114,8 @@ export interface DeviceLocalIdentity {
   readonly deviceId: string
   readonly createdAt: string
   readonly localIdentityPublicKeyB64: string
-  readonly localIdentitySecretSeedB64: string
+  readonly encryptedIdentitySeedNonceB64: string
+  readonly encryptedIdentitySeedCiphertextB64: string
   readonly pairedPeers: readonly PairedPeerTrust[]
 }
 

@@ -8,6 +8,8 @@ import type {
 } from './types.ts'
 import {
   BACKUP_FORMAT_VERSION,
+  MAX_INACTIVITY_TIMEOUT_MS,
+  MIN_INACTIVITY_TIMEOUT_MS,
   VAULT_COLLECTIONS,
   VaultError,
 } from './types.ts'
@@ -30,6 +32,7 @@ const FORBIDDEN_PAIRING_KEYS = new Set([
   'deviceLocal',
   'pairedPeers',
   'localIdentitySecretSeedB64',
+  'encryptedIdentitySeedCiphertextB64',
   'pairingCredentials',
   'pairingIdentity',
   'peerPrivateKey',
@@ -406,8 +409,13 @@ function validateInnerPayload(
     throw new VaultError('BACKUP_CORRUPT', 'Backup manifest failed integrity verification.')
   }
 
-  if (typeof obj.inactivityTimeoutMs !== 'number' || !Number.isFinite(obj.inactivityTimeoutMs)) {
-    throw new VaultError('BACKUP_CORRUPT', 'Backup security metadata is invalid.')
+  if (
+    typeof obj.inactivityTimeoutMs !== 'number' ||
+    !Number.isInteger(obj.inactivityTimeoutMs) ||
+    obj.inactivityTimeoutMs < MIN_INACTIVITY_TIMEOUT_MS ||
+    obj.inactivityTimeoutMs > MAX_INACTIVITY_TIMEOUT_MS
+  ) {
+    throw new VaultError('BACKUP_CORRUPT', 'Backup inactivity timeout is out of safe bounds.')
   }
   if (typeof obj.backupRecoveryPublicKeyB64 !== 'string') {
     throw new VaultError('BACKUP_CORRUPT', 'Backup recovery public key is missing.')

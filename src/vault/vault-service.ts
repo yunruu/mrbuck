@@ -259,19 +259,26 @@ export class VaultService {
     return calibrateArgon2id(this.crypto).params
   }
 
-  private createFreshDeviceLocalIdentity(): DeviceLocalIdentity {
+  private createFreshDeviceLocalIdentity(vaultId: string, vek: Uint8Array): DeviceLocalIdentity {
+    const deviceId = this.crypto.randomUuid()
     const seed = this.crypto.randomBytes(32)
     const kp = this.crypto.deriveX25519KeyPair(seed)
-    const identity: DeviceLocalIdentity = {
-      deviceId: this.crypto.randomUuid(),
-      createdAt: this.clock.nowIso(),
-      localIdentityPublicKeyB64: this.crypto.toBase64(kp.publicKey),
-      localIdentitySecretSeedB64: this.crypto.toBase64(seed),
-      pairedPeers: [],
+    const nonce = this.crypto.randomBytes(24)
+    const aad = UTF8_ENCODER.encode(`mrbuck:device-local:v1|${vaultId}|${deviceId}`)
+    try {
+      const encryptedSeed = this.crypto.aeadEncrypt(seed, aad, nonce, vek)
+      return {
+        deviceId,
+        createdAt: this.clock.nowIso(),
+        localIdentityPublicKeyB64: this.crypto.toBase64(kp.publicKey),
+        encryptedIdentitySeedNonceB64: this.crypto.toBase64(nonce),
+        encryptedIdentitySeedCiphertextB64: this.crypto.toBase64(encryptedSeed),
+        pairedPeers: [],
+      }
+    } finally {
+      this.crypto.memzero(seed)
+      this.crypto.memzero(kp.privateKey)
     }
-    this.crypto.memzero(seed)
-    this.crypto.memzero(kp.privateKey)
-    return identity
   }
 
   private buildPassphraseArtifacts(
@@ -520,7 +527,7 @@ export class VaultService {
         payload: settingsPayload as unknown as Record<string, unknown>,
       })
 
-      const deviceLocal = this.createFreshDeviceLocalIdentity()
+      const deviceLocal = this.createFreshDeviceLocalIdentity(vaultId, vek)
 
       await this.storage.replaceVaultAtomic({
         meta,
@@ -989,25 +996,34 @@ export class VaultService {
   }
 
   async updateInactivityTimeout(timeoutMs: number): Promise<void> {
-    const { meta } = this.requireUnlocked()
+    const { vek, meta } = this.requireUnlocked()
     assertValidInactivityTimeout(timeoutMs)
     const current = await this.getSecuritySettings()
+    const existingSettingsEnv = await this.storage.getRecord('settings', SECURITY_SETTINGS_RECORD_ID)
+    const nextVersion = (existingSettingsEnv?.recordVersion ?? 0) + 1
+    const nowIso = this.clock.nowIso()
     const nextSettings: VaultSecuritySettings = {
       ...current,
       inactivityTimeoutMs: timeoutMs,
     }
-    await this.putRecord(
-      'settings',
-      SECURITY_SETTINGS_RECORD_ID,
-      nextSettings as unknown as Record<string, unknown>,
-    )
-    const updatedMeta: VaultMetadata = {
-      ...this.activeMeta!,
-      inactivityTimeoutMs: timeoutMs,
-      updatedAt: this.clock.nowIso(),
+    const settingsRecord: BackupPlaintextRecord = {
+      collection: 'settings',
+      id: SECURITY_SETTINGS_RECORD_ID,
+      schemaVersion: meta.schemaVersion,
+      recordVersion: nextVersion,
+      updatedAt: nowIso,
+      payload: nextSettings as unknown as Record<string, unknown>,
     }
-    await this.storage.saveVaultMeta(updatedMeta)
+    const settingsEnvelope = this.encryptRecordEnvelope(vek, meta.vaultId, settingsRecord)
+    const updatedMeta: VaultMetadata = {
+      ...meta,
+      inactivityTimeoutMs: timeoutMs,
+      updatedAt: nowIso,
+    }
+    // Single atomic transaction updates both encrypted settings record and vaultMeta together
+    await this.storage.putRecordsAtomic([settingsEnvelope], updatedMeta)
     this.activeMeta = updatedMeta
+    this.decryptedProjectionCache.set(`settings:${SECURITY_SETTINGS_RECORD_ID}`, settingsRecord)
     this.armInactivityTimer(timeoutMs)
   }
 
@@ -1020,8 +1036,9 @@ export class VaultService {
    * Used in Phase 2 verification to prove backups never export or activate old pairing identities.
    */
   async addLocalPairedPeerTrust(peer: PairedPeerTrust): Promise<DeviceLocalIdentity> {
-    this.requireUnlocked()
-    const existing = (await this.storage.getDeviceLocal()) ?? this.createFreshDeviceLocalIdentity()
+    const { vek, meta } = this.requireUnlocked()
+    const existing =
+      (await this.storage.getDeviceLocal()) ?? this.createFreshDeviceLocalIdentity(meta.vaultId, vek)
     const updated: DeviceLocalIdentity = {
       ...existing,
       pairedPeers: [...existing.pairedPeers, structuredClone(peer)],
@@ -1042,46 +1059,73 @@ export class VaultService {
     const { vek, meta } = this.requireUnlocked()
     const nowIso = this.clock.nowIso()
 
-    // Update lastBackupAt in encrypted settings prior to snapshotting so the backup itself reflects it
+    // Prepare updated settings with lastBackupAt in memory first so failed exports never mutate live state
     const currentSettings = await this.getSecuritySettings()
     const updatedReminder = recordBackupCompleted(currentSettings.backupReminder, nowIso)
     const nextSettings: VaultSecuritySettings = {
       ...currentSettings,
       backupReminder: updatedReminder,
     }
-    await this.putRecord(
-      'settings',
-      SECURITY_SETTINGS_RECORD_ID,
-      nextSettings as unknown as Record<string, unknown>,
-    )
 
-    const currentMeta = this.activeMeta ?? meta
     const envelopes = await this.storage.listRecords()
     const plaintextRecords: BackupPlaintextRecord[] = []
+    let nextSettingsRecord: BackupPlaintextRecord | null = null
+
     for (const env of envelopes) {
-      const dec = this.decryptRecordEnvelope(vek, currentMeta.vaultId, env)
-      plaintextRecords.push({
-        collection: dec.collection,
-        id: dec.id,
-        schemaVersion: dec.schemaVersion,
-        recordVersion: dec.recordVersion,
-        updatedAt: dec.updatedAt,
-        payload: dec.payload,
-      })
+      const dec = this.decryptRecordEnvelope(vek, meta.vaultId, env)
+      if (dec.collection === 'settings' && dec.id === SECURITY_SETTINGS_RECORD_ID) {
+        nextSettingsRecord = {
+          collection: 'settings',
+          id: SECURITY_SETTINGS_RECORD_ID,
+          schemaVersion: meta.schemaVersion,
+          recordVersion: dec.recordVersion + 1,
+          updatedAt: nowIso,
+          payload: nextSettings as unknown as Record<string, unknown>,
+        }
+        plaintextRecords.push(nextSettingsRecord)
+      } else {
+        plaintextRecords.push({
+          collection: dec.collection,
+          id: dec.id,
+          schemaVersion: dec.schemaVersion,
+          recordVersion: dec.recordVersion,
+          updatedAt: dec.updatedAt,
+          payload: dec.payload,
+        })
+      }
+    }
+
+    if (!nextSettingsRecord) {
+      nextSettingsRecord = {
+        collection: 'settings',
+        id: SECURITY_SETTINGS_RECORD_ID,
+        schemaVersion: meta.schemaVersion,
+        recordVersion: 1,
+        updatedAt: nowIso,
+        payload: nextSettings as unknown as Record<string, unknown>,
+      }
+      plaintextRecords.push(nextSettingsRecord)
     }
 
     const encoded = encodeEncryptedBackup(this.crypto, {
-      vaultId: currentMeta.vaultId,
-      schemaVersion: currentMeta.schemaVersion,
+      vaultId: meta.vaultId,
+      schemaVersion: meta.schemaVersion,
       createdAt: nowIso,
-      inactivityTimeoutMs: currentMeta.inactivityTimeoutMs,
-      backupPassphrasePublicKeyB64: currentMeta.backupPassphrasePublicKeyB64,
-      backupPassphraseKdf: currentMeta.backupPassphraseKdf,
-      backupPassphraseSaltB64: currentMeta.backupPassphraseSaltB64,
-      backupRecoveryPublicKeyB64: currentMeta.backupRecoveryPublicKeyB64,
+      inactivityTimeoutMs: meta.inactivityTimeoutMs,
+      backupPassphrasePublicKeyB64: meta.backupPassphrasePublicKeyB64,
+      backupPassphraseKdf: meta.backupPassphraseKdf,
+      backupPassphraseSaltB64: meta.backupPassphraseSaltB64,
+      backupRecoveryPublicKeyB64: meta.backupRecoveryPublicKeyB64,
       records: plaintextRecords,
       ...(options?.chunkSize !== undefined ? { chunkSize: options.chunkSize } : {}),
     })
+
+    // Persist updated lastBackupAt only after backup encoding succeeds
+    const settingsEnvelope = this.encryptRecordEnvelope(vek, meta.vaultId, nextSettingsRecord)
+    const updatedMeta: VaultMetadata = { ...meta, updatedAt: nowIso }
+    await this.storage.putRecordsAtomic([settingsEnvelope], updatedMeta)
+    this.activeMeta = updatedMeta
+    this.decryptedProjectionCache.set(`settings:${SECURITY_SETTINGS_RECORD_ID}`, nextSettingsRecord)
 
     return {
       bytes: encoded.bytes,
@@ -1160,6 +1204,16 @@ export class VaultService {
   }
 
   /**
+   * Discards a staged restore (for example when the user cancels at the preview step),
+   * immediately scrubbing any transient recovery key bytes from memory.
+   */
+  discardStagedRestore(staged: StagedBackupRestore): void {
+    if (staged.suppliedRecoveryKeyBytes) {
+      this.crypto.memzero(staged.suppliedRecoveryKeyBytes)
+    }
+  }
+
+  /**
    * Phase 2 of restore (`SEC-02`): atomically commits a verified staged restore into storage.
    * Mints a fresh local device identity with zero active pairing identities.
    * If storage fails (e.g., QuotaExceededError or interrupted write), the prior vault stays intact.
@@ -1169,6 +1223,7 @@ export class VaultService {
     options?: CommitRestoreOptions,
   ): Promise<CommitRestoreResult> {
     await this.init()
+    assertValidInactivityTimeout(staged.payload.inactivityTimeoutMs)
 
     const passphraseToUse =
       options?.newPassphrase ??
@@ -1191,16 +1246,15 @@ export class VaultService {
     let backupRecoveryPublicKeyB64: string
 
     if (staged.usedCredentialKind === 'recovery-key') {
-      if (!staged.suppliedRecoveryKeyBytes) {
+      const recBytes = staged.suppliedRecoveryKeyBytes
+      if (!recBytes || recBytes.every((b) => b === 0)) {
         this.crypto.memzero(targetVek)
-        throw new VaultError('INVALID_RECOVERY_KEY', 'Missing staged recovery key material.')
+        throw new VaultError(
+          'INVALID_RECOVERY_KEY',
+          'Staged recovery restore has already been consumed or discarded; stage the backup again.',
+        )
       }
-      const recArtifacts = this.buildRecoveryArtifacts(
-        vaultId,
-        staged.suppliedRecoveryKeyBytes,
-        targetVek,
-        nowIso,
-      )
+      const recArtifacts = this.buildRecoveryArtifacts(vaultId, recBytes, targetVek, nowIso)
       recoveryWrapper = recArtifacts.wrapper
       backupRecoveryPublicKeyB64 = recArtifacts.backupRecoveryPublicKeyB64
     } else {
@@ -1247,7 +1301,7 @@ export class VaultService {
       }
 
       // Always mint a brand-new local device identity with ZERO paired peers!
-      const freshDeviceLocal = this.createFreshDeviceLocalIdentity()
+      const freshDeviceLocal = this.createFreshDeviceLocalIdentity(vaultId, targetVek)
 
       await this.storage.replaceVaultAtomic({
         meta: newMeta,

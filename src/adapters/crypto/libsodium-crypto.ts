@@ -106,8 +106,12 @@ export class LibsodiumCryptoEngine implements CryptoEngine {
     outputLength: number,
   ): Uint8Array {
     this.assertReady()
-    // Two-step BLAKE2b extract-then-expand (keyed BLAKE2b PRF)
-    const prk = sodium.crypto_generichash(32, inputKeyMaterial, salt.length >= 16 ? salt.slice(0, 64) : null)
+    // Two-step BLAKE2b extract-then-expand (keyed BLAKE2b PRF); normalise any salt length into a 32-byte key.
+    const extractKey =
+      salt.length >= 16 && salt.length <= 64
+        ? salt
+        : sodium.crypto_generichash(32, salt, null)
+    const prk = sodium.crypto_generichash(32, inputKeyMaterial, extractKey)
     const infoBytes = UTF8_ENCODER.encode(info)
     const expandInput = new Uint8Array(salt.length + 1 + infoBytes.length)
     expandInput.set(salt, 0)
@@ -116,6 +120,7 @@ export class LibsodiumCryptoEngine implements CryptoEngine {
     try {
       return sodium.crypto_generichash(outputLength, expandInput, prk)
     } finally {
+      if (extractKey !== salt) sodium.memzero(extractKey)
       sodium.memzero(prk)
       sodium.memzero(expandInput)
     }
