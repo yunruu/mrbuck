@@ -12,6 +12,7 @@ type Decision = { type: 'decide'; id: string; category: string; scope: 'once' | 
 
 export type Receipt = Readonly<{
   type:'receipt'; account:string; source:string; entry:string; layout:string; reference:string
+  posted:string; amount:Money; settled?:Money
 }>
 
 export type Change = Receipt | { type:'detach'; account:string; source:string }
@@ -29,7 +30,7 @@ const allowedFields: Record<Change['type'], readonly string[]> = {
   add: ['type', 'id', 'account', 'status', 'signals', 'source', 'posted', 'amount', 'settled', 'splits'],
   edit: ['type', 'id', 'posted', 'amount', 'settled', 'splits'],
   reverse: ['type', 'id', 'original', 'posted'],
-  receipt: ['type','account','source','entry','layout','reference'],
+  receipt: ['type','account','source','entry','layout','reference','posted','amount','settled'],
   detach: ['type','account','source'],
   unlink: ['type','left','right'],
   link: ['type', 'left', 'right'],
@@ -91,10 +92,23 @@ export class Ledger {
   private readonly learned = new Map<string, Set<string>>()
   readonly revision: number
 
-  constructor(changes: readonly Change[] = []) {
+  constructor(changes: readonly Change[] = [], base?: Ledger) {
+    // Fork immutable entries into independent indexes for speculative review.
+    if (base) {
+      this.accounts = new Map(base.accounts)
+      this.rows = new Map(base.rows)
+      this.sources = new Map(base.sources)
+      this.receipts = new Map(base.receipts)
+      this.remembered = new Map(base.remembered)
+      this.decisions = new Map(base.decisions)
+      for (const [id,c] of base.catalog.categories) this.catalog.categories.set(id,c)
+      for (const [id,r] of base.catalog.rules) this.catalog.rules.set(id,r)
+      for (const [key,alias] of base.catalog.aliases) this.catalog.aliases.set(key,alias)
+      for (const id of base.catalog.referenced) this.catalog.referenced.add(id)
+    }
     requireValid(Array.isArray(changes), 'Invalid changes')
     for (const change of changes) this.apply(change)
-    this.revision = changes.length
+    this.revision = (base?.revision ?? 0) + changes.length
     // Rebuild against current aliases. Conflicting confirmations survive as ambiguity.
     for (const [id, category] of this.remembered) {
       const key = this.catalog.key(this.entry(id).signals)
@@ -184,6 +198,7 @@ export class Ledger {
           (existing.source === source && existing.account === account)), 'Conflicting source evidence')
         return
       }
+      requireValid(!this.receipts.has(key), 'Conflicting matched source')
       this.sources.set(key, fingerprint)
     }
     requireValid(!this.rows.has(id), 'Duplicate entry')
@@ -245,7 +260,11 @@ export class Ledger {
         requireValid(row.account === change.account && row.status === 'recorded' && !row.reversalOf
           && !this.receipts.has(key) && label(change.layout)
           && (change.reference === '' || label(change.reference)), 'Invalid import receipt')
-        this.receipts.set(key,Object.freeze({ ...change }))
+        const { posted,amount,settled } = posting(change,this.catalog)
+        const report = settled ?? amount
+        requireValid((!this.sources.has(key) || row.source === change.source) && report.currency === 'SGD'
+          && reporting(row).currency === 'SGD' && report.minor === reporting(row).minor,'Conflicting matched source')
+        this.receipts.set(key,Object.freeze({ ...change,posted,amount,...(settled && {settled}) }))
         break
       }
       case 'detach': {

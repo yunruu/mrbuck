@@ -1,4 +1,4 @@
-import type { Change, Ledger } from '../ledger.ts'
+import { Ledger, type Receipt, type Change } from '../ledger.ts'
 import { checkedAmount, localDate, money, requireValid, type Money } from '../values.ts'
 import { extract, type Candidate, type Mapping } from './layouts.ts'
 import { matcher, type Evidence, type Match } from './matches.ts'
@@ -41,7 +41,8 @@ function corrected(input:Candidate, choice:Choice, month:string) {
   return { ...row, issues:[...issues] }
 }
 
-function prepare(ledger:Ledger, file:Statement, month:string, choices:ReadonlyMap<string,Choice>) {
+function prepare(ledger:Ledger, file:Statement, month:string, choices:ReadonlyMap<string,Choice>,
+  accepted:ReadonlyMap<string,Receipt>) {
   requireValid(file.account.trim() && file.account.length <= 256 && /^[a-f0-9]{64}$/.test(file.digest),'Invalid statement')
   const { rows:input, controls, version } = extract(file.rows,file.mapping)
   let debit = 0n
@@ -51,7 +52,9 @@ function prepare(ledger:Ledger, file:Statement, month:string, choices:ReadonlyMa
     const source = file.digest+':'+item.index
     const id = JSON.stringify([file.account,source])
     const choice = choices.get(id) ?? {}
-    const row = corrected(item,choice,month)
+    // Control totals cover the full file, including rows approved in another month.
+    const prior = accepted.get(id)
+    const row = corrected(item,prior ?? choice,month)
     const amount = row.settled ?? row.amount
     if (amount?.currency !== 'SGD' || row.issues.some(v => ['amount','sign','currency','settlement'].includes(v))) {
       incomplete = true
@@ -78,7 +81,8 @@ export function preview(ledger:Ledger, month:string, files:readonly Statement[],
   choices:ReadonlyMap<string,Choice> = new Map()) {
   localDate(month+'-01')
   requireValid(files.length > 0 && files.reduce((n,f) => n+f.rows.length,0) <= 5000,'Invalid selection size')
-  const reports = files.map(file => prepare(ledger,file,month,choices))
+  const accepted = new Map(ledger.importReceipts().map(r => [JSON.stringify([r.account,r.source]),r]))
+  const reports = files.map(file => prepare(ledger,file,month,choices,accepted))
   const rows = reports.flatMap(r => r.rows)
   const ids = new Set(rows.map(r => r.id))
   requireValid(ids.size === rows.length,'Duplicate file for account')
@@ -137,7 +141,7 @@ export function preview(ledger:Ledger, month:string, files:readonly Statement[],
     if (!posted || !amount) throw new RangeError('Incomplete posting')
     if (row.matches.length && !choice.keep && !paired.has(id) && !matches.has(id)) row.issues.push('resolve match')
     const entry = matches.get(id) ?? id
-    provenance.push({ type:'receipt',entry,account,source,layout:row.version,reference })
+    provenance.push({ type:'receipt',entry,account,source,layout:row.version,reference,posted,amount,...(settled && {settled}) })
     if (entry !== id) {
       if (choice.category || choice.splits || choice.alias) row.issues.push('review classification on retained entry')
       counts.matched++
@@ -154,8 +158,23 @@ export function preview(ledger:Ledger, month:string, files:readonly Statement[],
       scope:choice.remember ? 'remember':'once' })
     counts.added++
   }
-  const ready = reports.every(r => r.balanced) &&
+  let ready = reports.every(r => r.balanced) &&
     rows.every(r => r.repeat || r.choice.exclude || !r.issues.length)
-  return { revision:ledger.revision, rows, reports, counts, ready,
-    changes:ready ? changes.concat(provenance,links) : [] }
+  const batch = changes.concat(provenance,links)
+  let problem = ''
+  if (ready) {
+    try {
+      const projected = new Ledger(batch,ledger)
+      for (const row of rows) {
+        if (row.choice.exclude) continue
+        const entry = receipts.get(row.id) ?? matches.get(row.id) ?? row.id
+        row.classification = projected.classification(entry)
+      }
+    } catch (error) {
+      ready = false
+      problem = error instanceof RangeError ? error.message : 'Invalid batch'
+    }
+  }
+  return { revision:ledger.revision, rows, reports, counts, ready, problem,
+    changes:ready ? batch : [] }
 }
