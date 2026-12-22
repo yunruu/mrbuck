@@ -27,6 +27,7 @@ function family(brands:string[], deposits:string, cards:string): Adapter {
       mapping:{ ...common, debit:2, credit:3, currency:4 } }
     if (header === cards) return { version:brand+'-card-v1',
       mapping:{ ...common, amount:2, direction:'card', currency:3 } }
+    return undefined
   }
 }
 
