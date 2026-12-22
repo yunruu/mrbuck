@@ -30,7 +30,11 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── AGENTS.md                 # Authoritative agent workflow, constraints, and folder map
 ├── CLAUDE.md / GEMINI.md     # Agent entrypoints referencing @AGENTS.md
 ├── README.md                 # Repo overview and links to planning + Phase 1 lab
-├── package.json              # Scripts (check, test, prepare:assets, serve) & pinned deps
+├── package.json              # Scripts (check, test, test:browser, test:phase1, harness:phase2) & pinned deps
+├── tsconfig.json             # Strict TypeScript config for src/ and tests/
+├── vitest.config.ts          # Unit/integration Vitest config (Node + fake-indexeddb)
+├── vitest.browser.config.ts  # Real-Chrome Playwright E2E Vitest config
+├── vite.harness.config.ts    # Local Vite config for Phase 2 browser verification harness
 ├── .planning/                # Authoritative repo-native planning & tracking docs
 │   ├── STATE.md              # Live phase position, approval gate, blockers, decisions, handover
 │   ├── ROADMAP.md            # 9 horizontal-layer phases, dependencies, exit criteria
@@ -40,11 +44,21 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │   ├── ARCHITECTURE.md       # Trust boundaries, components, record model, verification strategy
 │   ├── research/             # Stack decision record (STACK.md), FEATURES, ARCHITECTURE, PITFALLS, SUMMARY
 │   └── phases/               # Per-phase plans, summaries, reviews, UAT, verification, evidence
-│       └── 01-platform-feasibility/
-│           ├── 01-CONTEXT.md, 01-RESEARCH.md, 01-DISCUSSION-LOG.md
-│           ├── 01-01..05-PLAN.md & 01-01..05-SUMMARY.md
-│           ├── 01-VALIDATION.md, 01-REVIEW.md, 01-VERIFICATION.md, 01-UAT.md
-│           ├── EVIDENCE.md, measurements.json, PR.md
+│       ├── 01-platform-feasibility/
+│       │   ├── 01-CONTEXT.md, 01-RESEARCH.md, 01-DISCUSSION-LOG.md
+│       │   ├── 01-01..05-PLAN.md & 01-01..05-SUMMARY.md
+│       │   ├── 01-VALIDATION.md, 01-REVIEW.md, 01-VERIFICATION.md, 01-UAT.md
+│       │   ├── EVIDENCE.md, measurements.json, PR.md
+│       └── 02-encrypted-storage/
+│           ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
+│           └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
+├── src/                      # Production application code (strictly isolated from experiments/)
+│   ├── index.ts              # Public Phase 2 exports
+│   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
+│   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
+│   ├── adapters/             # Replaceable platform adapters (libsodium, Dexie/memory, WebAuthn PRF, clock)
+│   └── test-harness/         # Minimal local Vite verification harness for Phase 2 Chrome E2E & Touch ID UAT
+├── tests/                    # Automated Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
     └── phase1/               # Phase 1 offline platform feasibility PWA & probes
         ├── README.md         # Local setup, headless benchmark commands, physical device runbook
@@ -63,7 +77,7 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 2 — Encrypted storage (`SEC-01`, `SEC-02`)** (authorised by explicit user decision on 2026-12-22 while keeping incomplete Phase 1 UAT Tests 4–7 explicitly postponed to revisit later — see [`.planning/STATE.md`](.planning/STATE.md)).
+- **Currently authorised:** **Phase 2 — Encrypted storage (`SEC-01`, `SEC-02`)** — automated implementation, security audit, and real-Chrome verification complete on `phase-2-encrypted-storage` (awaiting user review, optional physical Touch ID UAT in `02-UAT.md`, and explicit approval before Phase 3). Incomplete Phase 1 UAT Tests 4–7 remain explicitly postponed to revisit later — see [`.planning/STATE.md`](.planning/STATE.md).
 - **Not authorised:** Phase 3 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:

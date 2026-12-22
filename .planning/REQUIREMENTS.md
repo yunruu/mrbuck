@@ -55,8 +55,8 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | Requirement | Phase | Status |
 |---|---|---|
 | AI-01 | Phase 1 | Pending |
-| SEC-01 | Phase 2 | Pending |
-| SEC-02 | Phase 2 | Pending |
+| SEC-01 | Phase 2 | Automated PASS (physical Touch ID / mobile UAT pending) |
+| SEC-02 | Phase 2 | Automated PASS (physical mobile UAT pending) |
 | LED-01 | Phase 3 | Pending |
 | CAT-01 | Phase 3 | Pending |
 | CAT-02 | Phase 3 | Pending |
