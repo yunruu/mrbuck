@@ -77,3 +77,55 @@ test('controls, correction, unresolved exclusions, duplicates in selection and p
   expect(preview(ledger,'2026-02',[file('a','b',tea)]).ready).toBe(false)
   expect(() => preview(ledger,month,wrong.concat(wrong))).toThrow()
 })
+
+test('corrected controls survive later months, and unmatched source collisions fail both ways', () => {
+  const source = [file('main','a',tea,tea.replace('/01/','/02/'),'Total Debits,170')]
+  const blank = new Ledger()
+  const [jan,feb] = preview(blank,month,source).rows
+  const choices = new Map([[jan!.id,{amount:money(-9000)}],[feb!.id,{exclude:true}]])
+  const saved = preview(blank,month,source,choices)
+  const next = preview(new Ledger(saved.changes),'2026-02',source)
+  expect(next.ready).toBe(true)
+  expect(next.counts).toEqual({added:1,matched:0,skipped:1})
+  expect(new Ledger(saved.changes.concat(next.changes)).totals().spending).toBe(17000)
+  const manual:Change[] = [{type:'account',mode:'hybrid',id:'main'},
+    {type:'add',account:'main',id:'M',posted:'2026-01-15',amount:money(-8000),status:'recorded'}]
+  const matched = preview(new Ledger(manual),month,[file('main','a',tea)],new Map([[jan!.id,{target:'M'}]]))
+  expect(matched.ready).toBe(true)
+  const conflict:Change = {type:'add',account:'main',source:jan!.source,id:'B',posted:'2026-01-15',
+    amount:money(-99999),status:'recorded'}
+  expect(() => new Ledger([...manual,...matched.changes,conflict])).toThrow()
+  expect(() => new Ledger([...manual,conflict,...matched.changes])).toThrow()
+})
+
+test('preview validates splits, preserves one-offs and shows same-batch learning', () => {
+  const ledger = new Ledger([...base,{type:'category',id:'other',name:'Other'}])
+  const source = [file('a','c',tea,tea.replace('15/','25/'),tea.replace('15/','30/'))]
+  const [first,second,third] = preview(ledger,month,source).rows
+  const splits = [{category:'food',minor:-5000}]
+  expect(preview(ledger,month,source,new Map([[first!.id,{splits}]])).ready).toBe(false)
+  splits.push({category:'other',minor:-3000})
+  const result = preview(ledger,month,source,new Map([
+    [first!.id,{category:'food',remember:true,alias:'Cafe'}],
+    [second!.id,{splits}],[third!.id,{category:'other'}]]))
+  expect(result.ready).toBe(true)
+  expect(result.rows[1]?.classification).toEqual({category:'food',reason:'learned'})
+  const saved = new Ledger([...base,{type:'category',id:'other',name:'Other'},...result.changes])
+  expect(saved.entry(second!.id).splits).toEqual(splits)
+  expect(saved.classification(third!.id).reason).toBe('once')
+  expect(saved.suggest({merchant:'Tea'}).category).toBe('food')
+})
+
+test('correct pairing to an alternate partner, learn only active links and undo', () => {
+  const initial = [file('a','1','10/01/2026,Transfer,100,,SGD'),
+    file('b','2','10/01/2026,Savings,,100,SGD'), file('c','3','10/01/2026,Reserve,,100,SGD')]
+  const [a,b,c] = preview(new Ledger(),month,initial).rows
+  const history = preview(new Ledger(),month,initial,new Map([[a!.id,{target:b!.id}],[c!.id,{keep:true}]])).changes
+  const later = [file('a','4','10/02/2026,Transfer,100,,SGD'),file('c','5','10/02/2026,Reserve,,100,SGD')]
+  const confidence = () => preview(new Ledger(history),'2026-02',later).rows[0]?.matches[0]?.confidence
+  expect(confidence()).toBe('medium')
+  history.push({type:'unlink',left:a!.id,right:b!.id},{type:'link',left:a!.id,right:c!.id})
+  expect(confidence()).toBe('high')
+  history.push({type:'unlink',left:a!.id,right:c!.id})
+  expect(confidence()).toBe('medium')
+})
