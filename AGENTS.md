@@ -49,16 +49,18 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │       │   ├── 01-01..05-PLAN.md & 01-01..05-SUMMARY.md
 │       │   ├── 01-VALIDATION.md, 01-REVIEW.md, 01-VERIFICATION.md, 01-UAT.md
 │       │   ├── EVIDENCE.md, measurements.json, PR.md
-│       └── 02-encrypted-storage/
-│           ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
-│           └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
+│       ├── 02-encrypted-storage/
+│       │   ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
+│       │   └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
+│       └── 03-ledger-and-categories/ # Scope, research, plan, verification and review
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
+│   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
 │   ├── adapters/             # Replaceable platform adapters (libsodium, Dexie/memory, WebAuthn PRF, clock)
 │   └── test-harness/         # Minimal local Vite verification harness for Phase 2 Chrome E2E & Touch ID UAT
-├── tests/                    # Automated Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
+├── tests/                    # Phase 3 properties and vault integration plus Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
     └── phase1/               # Phase 1 offline platform feasibility PWA & probes
         ├── README.md         # Local setup, headless benchmark commands, physical device runbook

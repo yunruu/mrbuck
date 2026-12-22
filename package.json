@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && tsc -p experiments/phase1",
+    "check": "tsc --noEmit && tsc -p tsconfig.domain.json && tsc -p experiments/phase1",
     "check:phase1": "tsc -p experiments/phase1",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
