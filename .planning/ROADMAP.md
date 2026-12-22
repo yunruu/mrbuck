@@ -11,7 +11,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 ## Phases
 
 - [ ] **Phase 1: Platform feasibility** — establish device and privacy constraints.
-- [ ] **Phase 2: Encrypted storage** — persist and recover a vault.
+- [x] **Phase 2: Encrypted storage** — persist and recover a vault *(automated PASS; optional physical Touch ID UAT in `02-UAT.md`)*.
 - [ ] **Phase 3: Ledger and categories** — enforce financial invariants.
 - [ ] **Phase 4: Statement ingestion** — extract, review and reconcile.
 - [ ] **Phase 5: Financial planning** — calculate, simulate and close months.
@@ -46,7 +46,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. Inspect locked storage, browser caches and logs after restart. Find zero plaintext synthetic financial markers. Test timeout, passphrase fallback and biometric capability present and absent.
 2. Restore a 10,000-row synthetic vault on a clean device using each recovery route. Match every record, rule, preference and balance. No old pairing identity is activated.
 3. Wrong credentials, truncation, corruption and quota failure leave the existing vault unchanged in every case. Verify configured reminders and that a key without a surviving copy gives clear guidance.
-**Plans:** TBD
+**Plans:** 6 tasks (`02-01`..`02-06`) complete in `.planning/phases/02-encrypted-storage/02-PLAN.md` (verified in `02-VERIFICATION.md` & `02-REVIEW.md`).
 
 ### Phase 3: Ledger and categories
 **Goal:** Provide deterministic money and classification services independent of the UI.
@@ -123,7 +123,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 | Phase | Plans complete | Status | Completed |
 |---|---|---|---|
 | 1. Platform feasibility | 5/5 | Incomplete — Mac UAT passed (4/8); Tests 4–7 postponed to later | — |
-| 2. Encrypted storage | 0/TBD | Authorised to proceed first (2026-12-22) | — |
+| 2. Encrypted storage | 6/6 | Complete (Automated PASS; optional physical Touch ID UAT in `02-UAT.md`; awaiting Phase 3 approval) | 2026-12-22 |
 | 3. Ledger and categories | 0/TBD | Pending | — |
 | 4. Statement ingestion | 0/TBD | Pending | — |
 | 5. Financial planning | 0/TBD | Pending | — |

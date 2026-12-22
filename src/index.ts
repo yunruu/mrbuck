@@ -1,0 +1,18 @@
+export * from './ports/clock.ts'
+export * from './ports/crypto.ts'
+export * from './ports/storage.ts'
+export * from './ports/biometric.ts'
+
+export * from './vault/types.ts'
+export * from './vault/recovery-key.ts'
+export * from './vault/kdf-policy.ts'
+export * from './vault/backup-format.ts'
+export * from './vault/reminders.ts'
+export * from './vault/guidance.ts'
+export * from './vault/vault-service.ts'
+
+export { LibsodiumCryptoEngine } from './adapters/crypto/libsodium-crypto.ts'
+export { DexieVaultStorage, isQuotaExceededError } from './adapters/storage/dexie-vault-storage.ts'
+export { MemoryVaultStorage } from './adapters/storage/memory-vault-storage.ts'
+export { WebAuthnPrfAdapter } from './adapters/biometric/webauthn-prf-adapter.ts'
+export { SystemClock } from './adapters/runtime/browser-clock.ts'
