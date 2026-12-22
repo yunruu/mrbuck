@@ -49,16 +49,18 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │       │   ├── 01-01..05-PLAN.md & 01-01..05-SUMMARY.md
 │       │   ├── 01-VALIDATION.md, 01-REVIEW.md, 01-VERIFICATION.md, 01-UAT.md
 │       │   ├── EVIDENCE.md, measurements.json, PR.md
-│       └── 02-encrypted-storage/
-│           ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
-│           └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
+│       ├── 02-encrypted-storage/
+│       │   ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
+│       │   └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
+│       └── 03-ledger-and-categories/ # Scope, research, plan, verification and review
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
+│   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
-│   ├── adapters/             # Replaceable platform adapters (libsodium, Dexie/memory, WebAuthn PRF, clock)
+│   ├── adapters/             # Platform adapters and storage/ledger-vault.ts for approved ledger batches
 │   └── test-harness/         # Minimal local Vite verification harness for Phase 2 Chrome E2E & Touch ID UAT
-├── tests/                    # Automated Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
+├── tests/                    # Phase 3 properties and vault integration plus Phase 2 unit, 10k-row recovery, adversarial, and Chrome E2E tests
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
     └── phase1/               # Phase 1 offline platform feasibility PWA & probes
         ├── README.md         # Local setup, headless benchmark commands, physical device runbook
@@ -77,8 +79,8 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 2 — Encrypted storage (`SEC-01`, `SEC-02`)** — automated implementation, security audit, and real-Chrome verification complete on `phase-2-encrypted-storage` (awaiting user review, optional physical Touch ID UAT in `02-UAT.md`, and explicit approval before Phase 3). Incomplete Phase 1 UAT Tests 4–7 remain explicitly postponed to revisit later — see [`.planning/STATE.md`](.planning/STATE.md).
-- **Not authorised:** Phase 3 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Currently authorised:** **Phase 3 — Ledger and categories (`LED-01`, `CAT-01`, `CAT-02`) only** by explicit user approval on 2026-12-22. [Verified complete locally](.planning/phases/03-ledger-and-categories/03-VERIFICATION.md). Await separate approval before advancing. Phase 2 merged in PR #2. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Not authorised:** Phase 4 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
@@ -155,7 +157,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 ## 8. Git Workflow
 
-- Check `git status` before making changes; continue on the active feature branch (currently `codex/phase-1-platform-feasibility`) or create a descriptive feature branch when starting a newly authorised phase.
+- Check `git status` before making changes; continue on the active feature branch (currently `yunru/ledger-and-categories`) or create a descriptive feature branch when starting a newly authorised phase.
 - Never develop directly on `main` unless explicitly instructed.
 - Make small, meaningful, atomic commits using Conventional Commits where appropriate; separate unrelated implementation, fixes, tests, and documentation changes.
 - Verify staged changes before committing. Never commit credentials, private data, generated model weights, dependency directories, or unnecessary build artifacts.

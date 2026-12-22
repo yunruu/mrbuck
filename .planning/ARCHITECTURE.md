@@ -57,3 +57,11 @@ Use synthetic fixtures, exact ledger assertions, property tests for money conser
 ## Presentation and category preferences
 
 Use named theme tokens for the shell and a separate category palette for analytics. Store a validated colour value against the stable category ID in the encrypted vault. Derive chart, legend, split and review colours from that record. Never aggregate by colour or depend on a unique colour per category. Resolve edits through the same sync, migration and backup paths as category names. Apply colour edits to historical views without changing historical financial entries. Provide a default when importing an older category without a colour.
+
+## Phase 3 implementation contract
+
+The [ledger projection](../src/domain/ledger.ts) replays typed, validated changes. Account IDs, entry IDs and source references come from the caller. A source is unique per account. Matching original evidence makes repeated adds harmless to actuals. A conflicting source fails validation. Entries without source references remain distinct. Positive amounts represent income and negative amounts represent spending. A reversal offsets the original direction. Linked opposite legs and predicted entries are excluded from actuals. A settled foreign posting keeps both amounts. Splits inherit the reporting amount’s currency and scale. Empty allocations mean unsplit.
+
+Categories use stable IDs with at most one parent level. Omitting a colour preserves the previous value or supplies #C6B5FF. Explicit null resets to that fallback. Alias resolution is single-hop. Explicit row decisions win, then matching rules, then exact normalized confirmed evidence. Conflicting categories require review. One-time decisions never update learned evidence.
+
+[LedgerVault](../src/adapters/storage/ledger-vault.ts) persists one versioned journal under a fixed transaction envelope ID using VaultService. Pass a reviewed batch, explicit approval and the current revision. The revision counts journal changes, including repeated inputs. Only one independent writer may be active. Discard projections on lock. On interrupted writes read the durable revision after unlocking. Vault change timestamps describe the last batch and remain separate from posting dates. See [trade-offs](phases/03-ledger-and-categories/03-RESEARCH.md).

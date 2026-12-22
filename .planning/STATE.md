@@ -1,17 +1,17 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_2_complete_awaiting_phase_3_approval
-stopped_at: Phase 2 (Encrypted storage) automated verification and security audit passed; awaiting user approval to proceed to Phase 3 (optional physical Touch ID UAT documented in 02-UAT.md; Phase 1 Tests 4–7 remain explicitly postponed to later)
-last_updated: "2026-12-22T02:02:00Z"
+status: phase_3_complete_awaiting_phase_4_approval
+stopped_at: Phase 3 complete locally. Await explicit approval before Phase 4.
+last_updated: "2026-12-22T03:06:00Z"
 last_activity: 2026-12-22
-last_activity_desc: Completed Phase 2 encrypted storage (SEC-01, SEC-02) on branch phase-2-encrypted-storage with full automated Vitest + real-Chrome Playwright verification, 10k-row clean-device recovery, security audit fixes, and zero regressions in Phase 1.
-state_head: 28a098f
+last_activity_desc: Verified Phase 3 domain, vault integration, review fixes and full regression suite.
+state_head: 8138b83
 progress:
   total_phases: 9
-  completed_phases: 1
-  total_plans: 11
-  completed_plans: 11
+  completed_phases: 2
+  total_plans: 16
+  completed_plans: 16
 milestone_name: MrBuck Singapore MVP
 ---
 
@@ -22,27 +22,27 @@ milestone_name: MrBuck Singapore MVP
 See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 
 - **Core value:** Help beginners decide what they can spend while meeting goals, using private, reviewed records.
-- **Current focus:** **Phase 2 — Encrypted storage (`SEC-01`, `SEC-02`)** complete (all automated acceptance criteria PASS across Vitest + real Chrome E2E; independent security audit findings resolved); awaiting explicit user approval to proceed to **Phase 3 — Ledger and categories**.
-- **Active branch:** `phase-2-encrypted-storage` (branched from `origin/main` at `f184845` after PR #1 merged Phase 1 to `main`; not yet pushed or merged).
+- **Current focus:** Phase 3 — Ledger and categories complete locally. No subsequent phase authorised.
+- **Active branch:** `yunru/ledger-and-categories` from `origin/main` at `47e7100` (Phase 2 merged via PR #2).
 
 ## Current Position
 
 - **Authorised phases:**
   - **Phase 1 (Platform feasibility):** **INCOMPLETE / POSTPONED** — 5/5 automated plans complete; Mac laptop UAT (Tests 1, 2, 3, 8) passed; mobile & network UAT (Tests 4, 5, 6, 7) explicitly **postponed to later** by user decision on 2026-12-22 (NOT passed and NOT waived). `experiments/phase1/` remains untouched and all 15 Phase 1 tests still pass (`npm run test:phase1`).
   - **Phase 2 (Encrypted storage — `SEC-01`, `SEC-02`):** **COMPLETE (Automated PASS; optional physical Touch ID check in `02-UAT.md`)** — portable `src/ports/` + `src/vault/` domain strictly separated from `src/adapters/` (`libsodium-wrappers-sumo@0.8.4`, `dexie@4.4.7`, WebAuthn PRF, system clock). All 3 Phase 2 acceptance criteria pass automated verification in Node/Vitest and real headless Google Chrome (including CDP WebAuthn PRF present/absent, reload/restart canary sweeps, 10,000-row clean-device recovery across both passphrase & recovery-key routes, zero old pairing identity activation, adversarial non-mutation, reminders, and key-without-copy guidance).
-  - **Phase 3 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
-- **Latest automated baseline (2026-12-22, commit `28a098f`):**
-  - `npm run check`: **PASS** (strict TypeScript on `src/`, `tests/`, and `experiments/phase1/`)
-  - `npm test`: **PASS** (16/16 Vitest unit, integration, 10k-row recovery, and adversarial tests in `1.80 s`)
-  - `npm run test:browser`: **PASS** (2/2 real headless Google Chrome E2E suites in `18.72 s` — zero plaintext canaries after restart, 5s inactivity lock, CDP WebAuthn PRF present & absent + passphrase fallback, 10,000-row real IndexedDB restore across both routes, quota/truncation rollback, 0 external network requests)
-  - `npm run test:phase1`: **PASS** (15/15 Phase 1 tests including isolated Chromium 159 platform probes)
-  - `npm audit`: **PASS** (0 vulnerabilities across 88 packages)
-  - `npx vite build --config vite.harness.config.ts`: **PASS** (`688.65 kB` raw / `237.37 kB` gzipped)
+  - **Phase 3 only (LED-01, CAT-01, CAT-02):** Explicit user approval received 2026-12-22 to proceed with ledger and categories. **COMPLETE** on all three [automated criteria](phases/03-ledger-and-categories/03-VERIFICATION.md).
+  - **Phase 4 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
+- **Latest automated baseline (2026-12-22, tested code `8138b83`):**
+  - PASS — `npm run check` (strict project, domain without platform types and isolated Phase 1).
+  - PASS — `npm test` 39/39 including 10,000 generated cases, approved batch rollback, clean restore and session guards.
+  - PASS — `npm run test:browser` 3/3 in real headless Chrome including ledger reload, storage, console and request monitoring.
+  - PASS — `npm run test:phase1` 15/15. Phase 1 files remain unchanged.
+  - PASS — `npm audit` zero vulnerabilities. [Measurements and evidence boundaries](phases/03-ledger-and-categories/03-VERIFICATION.md).
 - **Latest physical evidence:**
   - **Phase 1 (user-reported, 2026-12-21–22):** Mac Chrome 158 and Mac Safari 27.2 passed UAT Tests 1, 2, 3, 8; Tests 4–7 explicitly postponed to later.
   - **Phase 2:** Optional physical Touch ID hardware check on Mac Safari/Chrome (`npm run harness:phase2`, documented in `.planning/phases/02-encrypted-storage/02-UAT.md`) has not yet been run by the user.
 
-Progress: `[#---------] 11%` (Phase 2 complete on automated criteria; Phase 1 Tests 4–7 explicitly postponed; Phase 3 gated on user approval)
+Progress: 2/9 phases complete (22%). Phase 1 is incomplete. Phases 2 and 3 passed their automated gates.
 
 ## Postponed Phase 1 Tests & Carry-Forward Risks
 
@@ -60,11 +60,14 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Outstanding Decisions
 
-- **Phase 3 authorisation gate:** Awaiting explicit user approval (`"Phase 2 is complete. Do you approve proceeding to Phase 3?"`) before discussing, researching, planning, or implementing Phase 3 (Ledger and categories — `LED-01`, `CAT-01`, `CAT-02`).
 - **Production default quantisation (`D-02` — Phase 1 carry-forward):** Final platform support and default AI model selection (`q4f16` vs `q8`) await physical iPhone 17 and midrange Android comparisons.
 - **Dependency/redistribution review before Phase 6:** Audit `onnx-community/Qwen3-0.6B-ONNX` conversion redistribution terms and pinned `onnxruntime-web` dev build prior to production adoption (Phase 2 added only ISC/Apache-2.0/MIT dependencies with 0 audit vulnerabilities).
 
 ## Accumulated Context
+
+- **Phase 3 decisions:** Portable ES2023-only domain in `src/domain/`. Store signed minor units with currency and scale, local posted dates and exact splits. Keep transfer and reversal evidence. Explicit row decisions precede rules and exact confirmed patterns. Contradictions require review.
+- **Vault integration:** `src/adapters/storage/ledger-vault.ts` stores a versioned approved journal as one encrypted transaction record. Use one active writer, reload on session loss and release projections on lock. Writes scale with history size. Whole-vault backup restore ceiling remains 64 MiB. See [review](phases/03-ledger-and-categories/03-REVIEW.md).
+
 
 - **Phase 2 key decisions implemented:**
   - Cryptographic engine: `libsodium-wrappers-sumo@0.8.4` behind portable `CryptoEngine` port (`Argon2id13` with OWASP >=19 MiB / ops>=2 floor & <=256 MiB anti-DoS ceiling, `XChaCha20-Poly1305-IETF` AEAD with 24-byte random nonces & record/wrapper AAD, `crypto_secretstream_xchacha20poly1305` for `MRBKBAK1` streaming backups, deterministic X25519 public-key sealing for passphrase/recovery backup & recovery-key wrappers so raw passphrases and recovery keys are never persisted).
@@ -75,10 +78,5 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- **Last session:** 2026-12-22T02:02:00Z
-- **Stopped at:** Phase 2 (`02-encrypted-storage`) implementation, independent security audit, regression fixes, and full automated verification (Vitest + real headless Google Chrome E2E + Phase 1 regression + Vite build + `npm audit`) are complete on branch `phase-2-encrypted-storage` (not pushed or merged).
-- **Next step on resume:**
-  1. Wait for user review of Phase 2 PR draft, optional physical Touch ID UAT (`.planning/phases/02-encrypted-storage/02-UAT.md`), and explicit approval to proceed to Phase 3 (or merge/push authorisation).
-  2. Do **not** start Phase 3 until explicit user approval is recorded here.
-  3. Keep postponed Phase 1 UAT Tests 4–7 visible until completed before Phase 6/7/release.
-- **Resume files:** `.planning/STATE.md`, `.planning/phases/02-encrypted-storage/02-VERIFICATION.md`, `.planning/phases/02-encrypted-storage/02-REVIEW.md`, `.planning/phases/02-encrypted-storage/02-UAT.md`, `.planning/ROADMAP.md`
+- PR #2 merged Phase 2 tip `796956a` into `origin/main` at `47e7100`. Phase 3 branch `yunru/ledger-and-categories` is local. No push, PR creation, merge or deployment authorised.
+- Review [PR draft](phases/03-ledger-and-categories/PR.md), [verification](phases/03-ledger-and-categories/03-VERIFICATION.md) and [findings](phases/03-ledger-and-categories/03-REVIEW.md). Wait for separate explicit approval before any Phase 4 work. Preserve all outstanding physical checks.

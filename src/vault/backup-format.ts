@@ -219,6 +219,10 @@ export function encodeEncryptedBackup(
   }
 
   const plaintextBytes = UTF8_ENCODER.encode(JSON.stringify(innerPayload))
+  if (plaintextBytes.length > MAX_BACKUP_PLAINTEXT_BYTES) {
+    crypto.memzero(plaintextBytes)
+    throw new VaultError('INVALID_RECORD', 'Vault exceeds the backup restore size limit.')
+  }
   const backupKey = crypto.randomBytes(32)
   const pushSession = crypto.createSecretStreamPush(backupKey)
 

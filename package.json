@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && tsc -p experiments/phase1",
+    "check": "tsc --noEmit && tsc -p tsconfig.domain.json && tsc -p experiments/phase1",
     "check:phase1": "tsc -p experiments/phase1",
     "test": "vitest run",
     "test:browser": "vitest run --config vitest.browser.config.ts",
@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "fake-indexeddb": "6.2.9",
+    "fast-check": "5.0.1",
     "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "vite": "8.4.5",
