@@ -44,12 +44,12 @@ function amount(value?:number) {
 function mapper(container:HTMLElement, rows:string[][], apply:(map:Mapping) => void) {
   container.replaceChildren(el('h3','Unfamiliar layout · map fields'))
   const sample = el('pre',rows.map((r,i) => (i+1)+' · '+r.join(' | ')).join('\n'))
-  const header = field(container,'Header row','number','1')
+  const header = field(container,'Header row (0 for none)','number','0')
   const fields = el('div')
   const error = el('p')
   function render() {
     fields.replaceChildren()
-    const columns = rows[Number(header.value)-1] ?? []
+    const columns = rows[Math.max(0,Number(header.value)-1)] ?? []
     const options = [['','Unmapped'],...columns.map((s,i) => [String(i),(i+1)+' · '+s])]
     const inputs = ['date','merchant','amount','debit','credit','currency','settled','reference','payer','mcc']
       .map(key => [key,select(fields,key,options)] as const)

@@ -101,7 +101,13 @@ export function extract(grid:Grid, mapping?:Mapping) {
   const layout = mapping ? { version:'mapped-v1', mapping } : detect(grid)
   requireValid(layout,'Choose the header and map date, merchant, currency and amount columns')
   const map = layout.mapping
-  const width = grid[map.header]?.length ?? 0
+  const header = grid[map.header]
+  const width = (map.header === -1 ? grid[0] : header)?.length ?? 0
+  if (mapping && header) {
+    const date = header[map.date]?.trim()
+    requireValid(date && !/\d/.test(date) && header.every(cell => !/^[+-]?\d[\d,.]*$/.test(cell.trim())),
+      'Select a text header or use no header')
+  }
   const columns = [map.date,map.merchant,map.amount,map.debit,map.credit,map.currency,
     map.reference,map.settled,map.mcc,map.payer].filter(n => n !== undefined)
   requireValid(Number.isInteger(map.header) && width && Number.isInteger(map.date) && Number.isInteger(map.merchant)
@@ -112,11 +118,14 @@ export function extract(grid:Grid, mapping?:Mapping) {
   const controls: { debit?:number; credit?:number } = {}
   const rows:Candidate[] = []
   grid.forEach((line,index) => {
-    const first = line[0]?.trim().toUpperCase()
-    if (first === 'TOTAL' || first === 'TOTAL DEBIT' || first === 'TOTAL CREDIT') {
-      const values = line.slice(1).filter(s => s.trim()).map(s => minor(s.trim()))
-      const keys = first === 'TOTAL' ? ['debit','credit'] as const :
-        first === 'TOTAL DEBIT' ? ['debit'] as const : ['credit'] as const
+    const cells = line.map(s => s.trim()).filter(Boolean)
+    const first = cells[0]?.toUpperCase() ?? ''
+    if (/^(?:GRAND\s+)?TOTALS?\b|^(?:DEBITS?|CREDITS?)\s+TOTALS?\b/.test(first)) {
+      const control = /^(?:GRAND\s+)?TOTALS?(?:\s+(DEBITS?|CREDITS?|WITHDRAWALS?|DEPOSITS?))?\s*:?\s*([\d.,]+)?$/.exec(first)
+      requireValid(control,'Unrecognized statement control')
+      const values = [...(control[2] ? [control[2]] : []),...cells.slice(1)].map(minor)
+      const keys = !control[1] ? ['debit','credit'] as const :
+        /^(DEBIT|WITHDRAWAL)/.test(control[1]) ? ['debit'] as const : ['credit'] as const
       requireValid(values.length === keys.length && values.every(n => n >= 0),'Invalid statement controls')
       keys.forEach((key,i) => {
         requireValid(controls[key] === undefined,'Repeated control')
