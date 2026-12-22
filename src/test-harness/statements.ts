@@ -3,6 +3,7 @@ import { money } from '../domain/values.ts'
 import type { Choice, Statement, preview } from '../domain/ingestion/review.ts'
 import { readStatement, messages } from '../adapters/statements/read.ts'
 import { openReview } from '../adapters/statements/session.ts'
+import { LedgerVault } from '../adapters/storage/ledger-vault.ts'
 import type { VaultService } from '../vault/vault-service.ts'
 
 type Review = ReturnType<typeof preview>
@@ -29,6 +30,7 @@ function field(parent:HTMLElement, title:string, type='text', value='') {
 function select(parent:HTMLElement,title:string,options:string[][],value='') {
   const label = el('label',title+' ')
   const input = el('select')
+  input.setAttribute('aria-label',title)
   for (const [key,text] of options) input.add(new Option(text,key))
   input.value = value
   label.append(input)
@@ -90,6 +92,7 @@ function editor(card:HTMLElement,row:Review['rows'][number],result:Review,
   const merchant = field(details,'Merchant','text',choice.merchant)
   const signed = field(details,'Signed amount','text',choice.amount ? amount(choice.amount.minor) : '')
   const unit = field(details,'Currency','text',choice.amount?.currency ?? row.amount?.currency ?? 'SGD')
+  const originalUnit = unit.value
   const settlement = field(details,'Signed SGD settlement','text',choice.settled ? amount(choice.settled.minor) : '')
   const alias = field(details,'Merchant alias','text',choice.alias)
   const category = select(details,'Category',[['','Use suggestion'],...ledger.categories().map(c => [c.id,c.name+' ('+c.id+')'])],choice.category)
@@ -105,7 +108,10 @@ function editor(card:HTMLElement,row:Review['rows'][number],result:Review,
     if (action.value.startsWith('match:')) edit.target = action.value.slice(6)
     if (date.value) edit.posted = date.value
     if (merchant.value) edit.merchant = merchant.value
-    if (signed.value) edit.amount = money(minor(signed.value),unit.value.toUpperCase())
+    if (signed.value || unit.value !== originalUnit) {
+      const entered = signed.value || amount(row.amount?.minor)
+      edit.amount = money(minor(entered),unit.value.toUpperCase())
+    }
     if (settlement.value) edit.settled = money(minor(settlement.value))
     if (alias.value) edit.alias = alias.value
     if (category.value) { edit.category = category.value; edit.remember = remember.checked }
@@ -161,6 +167,12 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
   function offerUndo(title:string,change:Parameters<typeof session.undo>[0]) {
     undo.append(button(title,() => save(() => session.undo(change,true))))
   }
+  if (!ledger.categories().length) {
+    undo.append(button('Approve sample categories · Food and Travel', () => save(() =>
+      new LedgerVault(vault).commit(ledger.revision,[
+        {type:'category',id:'food',name:'Food'}, {type:'category',id:'travel',name:'Travel'},
+      ],true))))
+  }
   for (const entry of ledger.entries()) {
     if (entry.linked && entry.id < entry.linked) {
       const peer = ledger.entry(entry.linked)
@@ -172,6 +184,26 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
     const entry = ledger.entry(r.entry)
     if (entry.source !== r.source) offerUndo('Undo match · '+r.account+' '+entry.posted+' '+entry.signals.merchant+
       ' · '+r.source.slice(0,8)+' row '+r.source.split(':')[1], {type:'detach',account:r.account,source:r.source})
+  }
+  const legs = ledger.entries().filter(r => !r.linked && !r.reversalOf && !r.reversedBy &&
+    !r.splits.length && r.status === 'recorded' && (r.settled ?? r.amount).currency === 'SGD')
+  if (legs.length > 1) {
+    const pair = el('details')
+    pair.append(el('summary','Correct an existing transfer or repayment'))
+    const options = [['','Choose entry'],...legs.map(r => [r.id,[r.account,r.posted,r.signals.merchant,
+      amount((r.settled ?? r.amount).minor),r.id.slice(-8)].join(' · ')])]
+    const left = select(pair,'First entry',options)
+    const right = select(pair,'Opposite entry',options)
+    pair.append(button('Approve transfer link',() => {
+      const a = legs.find(r => r.id === left.value)
+      const b = legs.find(r => r.id === right.value)
+      if (!a || !b || a.account === b.account || (a.settled ?? a.amount).minor !== -(b.settled ?? b.amount).minor) {
+        status.textContent = 'Choose opposite amounts in different accounts.'
+        return
+      }
+      void save(() => new LedgerVault(vault).commit(ledger.revision,[{type:'link',left:a.id,right:b.id}],true))
+    }))
+    undo.append(pair)
   }
   let collect = () => {}
   function render() {
@@ -204,7 +236,8 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
     })
     uncertain.onchange = () => cards.forEach(({card,flag}) => { card.hidden = uncertain.checked && !flag })
     collect = () => { for (const [id,read] of edits) choices.set(id,read()) }
-    status.textContent = result.ready ? 'Review the proposed changes before approving.' : 'Resolve flagged issues and control differences.'
+    status.textContent = result.ready ? 'Review the proposed changes before approving.' :
+      result.problem || 'Resolve flagged issues and control differences.'
     approve.disabled = !result.changes.length
   }
   const update = button('Update preview',() => {
@@ -228,6 +261,7 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
       controls.disabled = false
       view.inert = false
       update.disabled = false
+      undo.hidden = !!files.length
       month.disabled = !!files.length
       mapping.replaceChildren()
     }
@@ -255,5 +289,6 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
   invalidate()
   status.textContent = 'Review one month across accounts. Add each file separately.'
   controls.append(accounts,load)
+  update.disabled = true
   root.append(controls,mapping,undo,view,update,approve,cancel)
 }
