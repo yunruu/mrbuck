@@ -45,7 +45,7 @@ self.onmessage = async ({ data: { data, password, format } }) => {
     const bytes = new Uint8Array(data)
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
     const digest = Array.from(hash, n => n.toString(16).padStart(2,'0')).join('')
-    const rows = format === 'csv' ? csv(bytes) : format === 'xlsx' ? workbook(bytes) : await pdf(bytes,password)
+    const rows = format === 'csv' ? csv(bytes) : format === 'xlsx' ? await workbook(bytes) : await pdf(bytes,password)
     if (!rows.length) throw new Error()
     respond({ digest, rows })
   } catch (error) {

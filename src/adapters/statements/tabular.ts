@@ -27,23 +27,60 @@ export function csv(bytes: Uint8Array): string[][] {
   return bounded(parsed.data)
 }
 
-// Reject ZIP64, encrypted entries, inconsistent headers and large advertised expansion.
-function checkArchive(bytes: Uint8Array) {
+// SheetJS may accept corrupt members. Verify actual expansion and ZIP CRC before parsing.
+const crcTable = Uint32Array.from({length:256}, (_,index) => {
+  let value = index
+  for (let i=0; i<8; i++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0)
+  return value
+})
+
+async function verifyMember(data:Uint8Array, method:number, expected:number, checksum:number) {
+  const stream = new Blob([data.slice()]).stream()
+  const reader = (method === 8 ? stream.pipeThrough(new DecompressionStream('deflate-raw')) : stream).getReader()
+  let actual = 0
+  let crc = -1
+  try {
+    while (true) {
+      const {done,value} = await reader.read()
+      if (done) break
+      actual += value.length
+      check(actual <= expected)
+      for (const byte of value) crc = crcTable[(crc ^ byte) & 255]! ^ (crc >>> 8)
+    }
+    check(actual === expected && ((crc ^ -1) >>> 0) === checksum)
+  } finally {
+    await reader.cancel()
+  }
+}
+
+async function checkArchive(bytes: Uint8Array) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const word = (i: number) => view.getUint16(i, true)
   const size = (i: number) => view.getUint32(i, true)
   const end = bytes.length - 22
   check(size(0) === 0x04034b50 && size(end) === 0x06054b50 && word(end+10) <= 256)
   let offset = size(end+16)
+  const names = new Set<string>()
+  const directory = offset
   let expanded = 0
   let sheet = false
   for (let i = 0; i < word(end+10); i++) {
     const local = size(offset+42)
     check(size(offset) === 0x02014b50 && size(local) === 0x04034b50)
-    check(!(word(offset+8) & 1) && [0,8].includes(word(offset+10)))
+    const flags = word(offset+8)
+    const method = word(offset+10)
+    check(!(flags & 1) && [0,8].includes(method) && flags === word(local+6) && method === word(local+8))
+    if (!(flags & 8)) check(size(local+14) === size(offset+16) && size(local+18) === size(offset+20)
+      && size(local+22) === size(offset+24))
     expanded += size(offset+24)
     check(expanded <= 16*1024*1024 && size(local+22) <= size(offset+24))
     const name = new TextDecoder().decode(bytes.subarray(offset+46, offset+46+word(offset+28)))
+    const start = local+30+word(local+26)+word(local+28)
+    const stop = start+size(offset+20)
+    check(stop <= directory && !names.has(name)
+      && name === new TextDecoder().decode(bytes.subarray(local+30,local+30+word(local+26))))
+    names.add(name)
+    await verifyMember(bytes.subarray(start,stop),method,size(offset+24),size(offset+16))
     check(!/vbaProject|externalLinks|\.\.\//i.test(name))
     if (/^xl\/worksheets\/sheet\d+\.xml$/.test(name)) sheet = true
     offset += 46 + word(offset+28) + word(offset+30) + word(offset+32)
@@ -62,8 +99,8 @@ function cellText(cell: CellObject | undefined, date1904: boolean): string {
   return String(cell.v ?? '')
 }
 
-export function workbook(bytes: Uint8Array): string[][] {
-  checkArchive(bytes)
+export async function workbook(bytes: Uint8Array): Promise<string[][]> {
+  await checkArchive(bytes)
   const book = read(bytes, { type:'array', cellFormula:true, cellNF:true, cellStyles:true,
     cellHTML:false, cellText:false, WTF:true, sheetStubs:true })
   const [name] = book.SheetNames
