@@ -1,3 +1,5 @@
+import { assistance } from './advice.ts'
+import { describe, explanationRequest } from '../domain/advice.ts'
 import type { VaultService } from '../vault/vault-service.ts'
 import { LedgerVault } from '../adapters/storage/ledger-vault.ts'
 import { openPlanning } from '../adapters/storage/planning-vault.ts'
@@ -212,6 +214,7 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
   status.textContent=''
   root.append(node('p','Loading…'))
   const life = new AbortController()
+  const ai=assistance(life.signal)
   let session:Session
   try {
     session = await openPlanning(vault,month,()=>{life.abort(); root.replaceChildren()})
@@ -276,11 +279,16 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
     form.prepend(reuse)
   }
   function refresh() {
+    ai.reset()
     session.discard()
     save.disabled=true
     try {
       const proposal = session.propose(read())
       summary(result,proposal.plan,info)
+      const request=explanationRequest(proposal.plan)
+      if (request) ai.offer(result,'Explain this plan locally',[request],([topic],output)=>{
+        if (topic) output.textContent=describe(proposal.plan,topic) ?? ''
+      })
       if (proposal.plan.extra > proposal.plan.allocatedExtra) {
         result.append(button('Preview allocating all extra income',()=>{
           const extra = inputs.querySelector<HTMLInputElement>('input[aria-label="Extra income to allocate"]')!
@@ -308,6 +316,7 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
       [['','Review records'],['confirmed','Records confirmed'],['inactive','No activity']])] as const)
     box.oninput=()=>{session.discard();save.disabled=true}
     box.append(button('Preview close',()=>{
+      ai.reset()
       save.disabled=true
       try {
         const c=session.close(reviewers.map(([account,field])=>({account,status:field.value as Review['status']})))
