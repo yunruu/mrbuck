@@ -34,3 +34,9 @@ For the test password and fixture provenance see [synthetic generator](tests/fix
 ## Experimental platform lab
 
 See the [local runbook](experiments/phase1/README.md) and [measured evidence](.planning/phases/01-platform-feasibility/EVIDENCE.md). This Phase 1 harness uses synthetic examples only. Physical acceptance is incomplete.
+
+## Financial planning · physical verification pending
+
+Run `npm run harness:phase2` on localhost. Use synthetic data and set up or unlock the vault. Add ledger categories if needed, choose a planning month and open the planner. Questions can be skipped. Enter recurring income and commitments, inspect statement suggestions and compare goal priorities, dates or reservations. Reset returns to the approved version. Review headroom and missing information before approving. Reopen the planner after changes or imports. Review each account and preview rollover before approving close.
+
+See [test results](.planning/phases/05-financial-planning/05-VERIFICATION.md) and [device benchmark instructions](.planning/phases/05-financial-planning/05-UAT.md).

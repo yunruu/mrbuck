@@ -17,7 +17,7 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 - [ ] **AI-03** Calculate money deterministically. Validate AI output and show proposed changes and their effects for explicit approval before applying them.
 
 ### Profile and capture
-- [ ] **PRO-01** Users can skip onboarding questions, enter estimates and edit the profile anytime. Distinguish estimated, inferred and confirmed fields. Offer statement prefills for confirmation.
+- [x] **PRO-01** Users can skip onboarding questions, enter estimates and edit the profile anytime. Distinguish estimated, inferred and confirmed fields. Offer statement prefills for confirmation.
 - [x] **LED-01** Users can add and edit past and current income and spending across manual, statement and hybrid accounts. Distinguish predicted recurring entries from recorded entries.
 - [x] **IMP-01** Import local CSV, XLSX, text PDF and password-protected text PDF files. Never save the password. Explain unsupported scans and failed extraction.
 - [x] **IMP-02** Support Singapore DBS/POSB, OCBC and UOB bank and credit card statements through independent adapters. Offer assisted field mapping for unfamiliar layouts and flag ambiguous dates, signs and currencies.
@@ -29,10 +29,10 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 ### Everyday decisions
 - [ ] **DASH-01** Show spending headroom first, then goals, contextual insights and configurable widgets. Separate detailed views for budget review and inflows/outflows from the main dashboard.
 - [ ] **DASH-02** Show per-account freshness and coverage. Let users import, confirm records or no activity, defer or dismiss a reminder, and identify provisional figures when data is incomplete.
-- [ ] **PLAN-01** Handle multiple fixed and variable incomes. Suggest an editable conservative baseline, separate windfalls and require approval for proposed extra-income allocations.
-- [ ] **PLAN-02** Propose a personalised budget on onboarding and reassess after imports or financial changes. Explain differences and preserve prior versions. Reject stale approvals.
+- [x] **PLAN-01** Handle multiple fixed and variable incomes. Suggest an editable conservative baseline, separate windfalls and require approval for proposed extra-income allocations.
+- [x] **PLAN-02** Propose a personalised budget on onboarding and reassess after imports or financial changes. Explain differences and preserve prior versions. Reject stale approvals.
 - [ ] **GOAL-01** Allocate savings across competing goals with targets, priorities, deadlines and overrides. Show shortfalls and alternatives. Users can visually simulate changes across goals and discard or approve a scenario.
-- [ ] **CLOSE-01** Configure rollover per category. Require record review before finalising incomplete months. Show surplus and overspending proposals for approval and prevent duplicate closing entries.
+- [x] **CLOSE-01** Configure rollover per category. Require record review before finalising incomplete months. Show surplus and overspending proposals for approval and prevent duplicate closing entries.
 
 ### Device continuity
 - [ ] **SYNC-01** Pair through QR and approval once. Reconnect automatically when both apps are active, unlocked and reachable. Allow signalling and STUN only for connection setup. Show last sync, paired devices and revocation.
@@ -64,11 +64,11 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | IMP-02 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
 | IMP-03 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
 | IMP-04 | Phase 4 | [PASS](phases/04-statement-ingestion/04-VERIFICATION.md) |
-| PRO-01 | Phase 5 | Pending |
-| PLAN-01 | Phase 5 | Pending |
-| PLAN-02 | Phase 5 | Pending |
-| GOAL-01 | Phase 5 | Pending |
-| CLOSE-01 | Phase 5 | Pending |
+| PRO-01 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
+| PLAN-01 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
+| PLAN-02 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
+| GOAL-01 | Phase 5 | [BLOCKED · physical timing](phases/05-financial-planning/05-VERIFICATION.md) |
+| CLOSE-01 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
 | AI-02 | Phase 6 | Pending |
 | AI-03 | Phase 6 | Pending |
 | SYNC-01 | Phase 7 | Pending |

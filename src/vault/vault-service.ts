@@ -851,9 +851,8 @@ export class VaultService {
   }
 
   private activateUnlockedSession(vek: Uint8Array, meta: VaultMetadata): void {
-    if (this.unlockedVek !== null) {
-      this.crypto.memzero(this.unlockedVek)
-    }
+    // A restored or re-unlocked vault invalidates every prior review session.
+    if (this.unlockedVek !== null) this.lock()
     this.unlockedVek = vek
     this.activeMeta = meta
     this.decryptedProjectionCache.clear()

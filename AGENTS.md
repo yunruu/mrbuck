@@ -52,16 +52,19 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │       ├── 02-encrypted-storage/
 │       │   ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
 │       │   └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
-│       └── 03-ledger-and-categories/ # Scope, research, plan, verification and review
+│       ├── 03-ledger-and-categories/
+│       ├── 04-statement-ingestion/
+│       └── 05-financial-planning/ # Approval, research, plan, evidence and review
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
 │   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
+│   │   ├── planning/         # Monthly proposals, goal scenarios and close history
 │   │   └── ingestion/        # Portable statement layouts, evidence matching and monthly review
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
-│   ├── adapters/             # Platform adapters and storage/ledger-vault.ts for approved ledger batches
+│   ├── adapters/             # Platform adapters and storage/ for ledger and planning journals
 │   │   └── statements/       # File adapter, parser worker and approval session
-│   └── test-harness/         # Local vault and statement review controls, Chrome E2E and Touch ID UAT
+│   └── test-harness/         # Vault, statements, planner and synthetic goal benchmark
 ├── tests/                    # Vault, ledger, layout, monthly approval, property and Chrome regressions
 │   └── fixtures/             # Synthetic PDFs and reproducible Swift generator
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
@@ -82,8 +85,8 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 4 — Statement ingestion (IMP-01 through IMP-04) only** by explicit user approval on 2026-12-22. [Phase 4 verified locally](.planning/phases/04-statement-ingestion/04-REPORT.md). Await explicit approval before advancing. Phase 3 merged in PR #3. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
-- **Not authorised:** Phase 5 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Currently authorised:** **Phase 5 — Financial planning (PRO-01, PLAN-01, PLAN-02, GOAL-01, CLOSE-01) only** by explicit user approval on 2026-12-23 after PR #4 merged. Physical goal timing explicitly postponed on 2026-12-23. Phase 5 remains incomplete. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Not authorised:** Phase 6 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
@@ -160,13 +163,42 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 ## 8. Git Workflow
 
-- Check `git status` before making changes; continue on the active feature branch (currently `yunru/statement-ingestion`) or create a descriptive feature branch when starting a newly authorised phase.
+- Check `git status` before making changes; continue on the active feature branch (currently `yunru/financial-planning`) or create a descriptive feature branch when starting a newly authorised phase.
 - Never develop directly on `main` unless explicitly instructed.
 - Make small, meaningful, atomic commits using Conventional Commits where appropriate; separate unrelated implementation, fixes, tests, and documentation changes.
 - Verify staged changes before committing. Never commit credentials, private data, generated model weights, dependency directories, or unnecessary build artifacts.
 - Never discard unrelated changes.
 - **Do not push, merge, deploy, or create a remote pull request unless explicitly authorised.**
 - At the end of development, provide a suggested PR title and complete Markdown PR description.
+
+### Feature branch tracking and publication
+
+Use `origin/main` as the starting point and PR base only. Never track it from a feature branch. For a new phase, fetch origin, verify the required merge and check for an existing local or remote feature branch. If one exists, inspect its history and resume it without overwriting work.
+
+For a new branch, set `branch` to the approved feature name (for example, `branch=yunru/financial-planning`) and run the following commands. Stop on any failure.
+
+```sh
+git switch --no-track -c "$branch" origin/main
+git config --local "branch.$branch.remote" origin
+git config --local "branch.$branch.merge" "refs/heads/$branch"
+git config --local "branch.$branch.pushRemote" origin
+git for-each-ref --format='%(refname:short) %(upstream) %(push)' "refs/heads/$branch"
+```
+
+Before coding and again before publishing, verify the active branch with `git branch --show-current`. Both upstream and push destination must be `refs/remotes/origin/<same-feature-name>`. If the remote branch is absent, Git may show `[gone]` until first publication. Check the live remote before assuming it is new.
+
+Only after explicit push approval, verify the origin push URL and record the live `main` tip. Use the exact same-name refspec below. Stop if the dry run shows any additional destination, a non-fast-forward update or a different branch. Never force a feature publication or use a bare push.
+
+```sh
+git remote get-url --push --all origin
+git ls-remote --heads origin refs/heads/main "refs/heads/$branch"
+git push --dry-run --porcelain --no-follow-tags origin "refs/heads/$branch:refs/heads/$branch"
+git push --set-upstream --no-follow-tags origin "refs/heads/$branch:refs/heads/$branch"
+git ls-remote --heads origin refs/heads/main "refs/heads/$branch"
+git status --short --branch
+```
+
+Verify the remote feature tip equals local HEAD, tracking resolves to the same feature branch and the live `main` tip is unchanged. Report any unexpected change without rewriting remote history.
 
 ## 9. Tooling Efficiency, Communication & Autonomy
 

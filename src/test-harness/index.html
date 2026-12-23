@@ -58,6 +58,15 @@
       #statementReview button { margin: .25rem }
       #statementReview button:disabled { opacity:.55; cursor:default }
       #statementReview pre { max-height:16rem }
+      #planning { overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
+      #planning details { padding:12px; margin:12px 0; border:1px solid #ccdae7; border-radius:8px }
+      #planning summary { font-weight:600; cursor:pointer }
+      #planning label { display:inline-grid; margin:4px; gap:5px; font-size:14px }
+      #planning button { margin:4px }
+      #planning button:disabled { opacity:.5 }
+      #planning table { width:100%; text-align:right }
+      #planning td:first-child, #planning th:first-child { text-align:left; text-transform:capitalize }
+      #planning td { border-bottom:1px solid #dae6f0; padding:5px }
     </style>
   </head>
   <body>
@@ -100,6 +109,18 @@
       <button id="openStatements">Open monthly review</button>
       <p role="status" id="statementStatus"></p>
       <div id="statementReview"></div>
+    </section>
+    <section>
+      <h2>4. Financial planning</h2>
+      <fieldset id="planningSetup">
+        <legend>Optional setup before planning</legend>
+        <label>New category <input autocomplete="off" id="planningCategory"></label>
+        <button id="addPlanningCategory">Approve new ledger category</button>
+      </fieldset>
+      <label>Planning month <input type="month" id="planMonth"></label>
+      <button id="openPlan">Open planner</button>
+      <p role="status" id="planStatus"></p>
+      <div id="planning"></div>
     </section>
     <script type="module" src="/main.ts"></script>
   </body>
