@@ -84,8 +84,8 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- PR #4 includes fc3c0c7. The new branch tracks origin/yunru/financial-planning only. No push, merge, deployment or remote PR authorised.
+- PR #4 includes fc3c0c7. The user authorised publishing the local commits to origin/yunru/financial-planning only. PR creation, merge and deployment remain unauthorised.
 
 - Phase 5 implementation and automated reviews passed. [Physical timing](phases/05-financial-planning/05-UAT.md) postponed by explicit user request. GOAL-01 remains BLOCKED. Keep Phase 5 incomplete and all later work gated. See [verification](phases/05-financial-planning/05-VERIFICATION.md), [review](phases/05-financial-planning/05-REVIEW.md) and [local draft](phases/05-financial-planning/PR.md).
-- Upstream and push target configured for the same-name feature branch. The remote branch has not been published, so Git may show gone. Never set the upstream to origin/main. No remote action authorised.
+- Upstream and push target are origin/yunru/financial-planning. The PR base is origin/main at 9c8ecbe before publication. Follow the feature branch checks in AGENTS.md §8 for future branches.
 - After physical evidence, recheck all gates before producing the full report, final PR description and continuation prompt. The user requested this exact completion question, including the repeated number, only when verified: “Phase 5 is complete. Do you approve proceeding to Phase 5?” This cannot authorise a later phase.

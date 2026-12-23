@@ -171,6 +171,35 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 - **Do not push, merge, deploy, or create a remote pull request unless explicitly authorised.**
 - At the end of development, provide a suggested PR title and complete Markdown PR description.
 
+### Feature branch tracking and publication
+
+Use `origin/main` as the starting point and PR base only. Never track it from a feature branch. For a new phase, fetch origin, verify the required merge and check for an existing local or remote feature branch. If one exists, inspect its history and resume it without overwriting work.
+
+For a new branch, set `branch` to the approved feature name (for example, `branch=yunru/financial-planning`) and run the following commands. Stop on any failure.
+
+```sh
+git switch --no-track -c "$branch" origin/main
+git config --local "branch.$branch.remote" origin
+git config --local "branch.$branch.merge" "refs/heads/$branch"
+git config --local "branch.$branch.pushRemote" origin
+git for-each-ref --format='%(refname:short) %(upstream) %(push)' "refs/heads/$branch"
+```
+
+Before coding and again before publishing, verify the active branch with `git branch --show-current`. Both upstream and push destination must be `refs/remotes/origin/<same-feature-name>`. If the remote branch is absent, Git may show `[gone]` until first publication. Check the live remote before assuming it is new.
+
+Only after explicit push approval, verify the origin push URL and record the live `main` tip. Use the exact same-name refspec below. Stop if the dry run shows any additional destination, a non-fast-forward update or a different branch. Never force a feature publication or use a bare push.
+
+```sh
+git remote get-url --push --all origin
+git ls-remote --heads origin refs/heads/main "refs/heads/$branch"
+git push --dry-run --porcelain --no-follow-tags origin "refs/heads/$branch:refs/heads/$branch"
+git push --set-upstream --no-follow-tags origin "refs/heads/$branch:refs/heads/$branch"
+git ls-remote --heads origin refs/heads/main "refs/heads/$branch"
+git status --short --branch
+```
+
+Verify the remote feature tip equals local HEAD, tracking resolves to the same feature branch and the live `main` tip is unchanged. Report any unexpected change without rewriting remote history.
+
 ## 9. Tooling Efficiency, Communication & Autonomy
 
 - **Efficiency:** Use RTK for concise terminal output, context-mode for large files/logs/research where available, CodeGraph before broad code searches when `.codegraph/` exists, browser automation for applicable verification, and specialised subagents for independent research/review/verification. Avoid redundant reads and repeated tests.
