@@ -66,9 +66,55 @@ test('encrypted approval, discard, races, reassessment, close and audited reopen
     vault.lock()
     await vault.unlockWithPassphrase(passphrase)
     await expect(session.approve(true)).rejects.toThrow()
+    const swapped = await open()
+    swapped.propose({...profile,override:300000})
     const staged = await vault.stageBackupRestore(bytes,{kind:'passphrase',passphrase})
     await vault.commitStagedRestore(staged,{})
+    await expect(swapped.approve(true)).rejects.toThrow()
+    const invalid = await open()
+    invalid.propose({...profile,override:300000})
+    await expect(invalid.approve('yes' as never)).rejects.toThrow()
     expect((await open()).view().history.length).toBe(4)
+  } finally {
+    vault.lock()
+    await storage.deleteDatabase()
+    await storage.close()
+  }
+})
+
+test('confirmed prefill survives reload and rollover is independent of category order',async () => {
+  const storage = new DexieVaultStorage('synthetic-plan-order')
+  const crypto = new LibsodiumCryptoEngine()
+  await crypto.init()
+  const vault = new VaultService({storage,crypto,clock:new FakeClock(),
+    kdfParamsOverride:TEST_FAST_KDF_PARAMS,kdfPolicy:{allowTestFloor:true}})
+  try {
+    await vault.setupVault({passphrase:'synthetic-month-funding'})
+    await new LedgerVault(vault).commit(0,[
+      {type:'account',id:'a',mode:'hybrid'},
+      {type:'category',id:'food',name:'Food'},{type:'category',id:'travel',name:'Travel'},
+      {type:'add',status:'recorded',id:'salary',source:'statement',posted:'2027-01-01',account:'a',amount:money(400000)},
+      {type:'add',status:'recorded',id:'gift',posted:'2027-01-01',account:'a',amount:money(1000)}],true)
+    const plan = await openPlanning(vault,month)
+    expect(plan.view().manualCredits.map(c=>c.id)).toEqual(['gift'])
+    const budgets = ['food','travel'].map(id=>({id,amount:1000,roll:true}))
+    plan.propose({incomes:[{id:'Job',entry:'salary',kind:'fixed',status:'confirmed',amount:400000}],
+      budgets,windfalls:['gift']})
+    await plan.approve(true)
+    const jan = await openPlanning(vault,month)
+    expect(jan.view().current?.profile.incomes?.[0]?.entry).toBe('salary')
+    jan.close([{account:'a',status:'confirmed'}])
+    await jan.approve(true)
+    const feb = await openPlanning(vault,'2027-02')
+    feb.propose({override:400000,budgets:budgets.reverse()})
+    await feb.approve(true)
+    const close = await openPlanning(vault,'2027-02')
+    expect(close.view().reassess).toBe(false)
+    expect(close.close([{account:'a',status:'inactive'}]).rolled).toBe(4000)
+    await close.approve(true)
+    const earlier = await openPlanning(vault,month)
+    expect(()=>earlier.reopen()).toThrow(/following/)
+    earlier.cancel()
   } finally {
     vault.lock()
     await storage.deleteDatabase()

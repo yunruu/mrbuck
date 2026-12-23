@@ -51,3 +51,32 @@ test('review every account and separate reserved rollover from coverable surplus
   log.push({type:'reopen',month})
   expect(carryFor(log,'2027-02')).toEqual([])
 })
+
+test('approved statement evidence is exact and carries confirmed provenance', () => {
+  const confirmed:Profile = {
+    incomes:[{id:'Job',kind:'fixed',status:'confirmed',entry:'salary',amount:400000}],
+    commitments:[{id:'rent',status:'confirmed',entry:'paid',amount:160000}],windfalls:['bonus']}
+  expect(propose(ledger,month,confirmed).headroom).toBe(180000)
+  expect(() => propose(ledger,month,{...confirmed,
+    incomes:[{...confirmed.incomes![0]!,amount:400001}]})).toThrow()
+})
+
+test('unfunded envelopes cannot create rollover and offsetting unknown rows require review',()=>{
+  const reviews = [{account:'bank',status:'confirmed' as const}]
+  for (const amount of [0,-20000]) {
+    const book = new Ledger([...base,...(amount ? posting('debit',amount,'dining') : [])])
+    const plan = propose(book,month,{override:10000,budgets:[{id:'dining',amount:50000,roll:true}]})
+    expect(() => closing(book,plan,reviews)).toThrow()
+  }
+  const book = new Ledger([...base,{type:'add',id:'old',account:'bank',posted:'2026-12-01',
+    status:'recorded',amount:money(-2000)},{type:'reverse',id:'refund',original:'old',posted:'2027-01-01'},
+    ...posting('new',-2000)])
+  const plan = propose(book,month,{override:10000})
+  expect(plan.spent).toBe(0)
+  expect(() => closing(book,plan,reviews)).toThrow()
+})
+
+test('commitment cannot use an income field to bypass statement direction',()=>{
+  const wrong = {id:'rent',kind:'fixed',amount:400000,entry:'salary',status:'confirmed' as const}
+  expect(()=>propose(ledger,month,{commitments:[wrong]})).toThrow()
+})
