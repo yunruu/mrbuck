@@ -18,9 +18,10 @@ const actual = (row:Entry,month:string) => row.status === 'recorded' && !row.lin
 
 export function prefills(ledger:Ledger,month:string) {
   period(month)
+  const matched = new Set(ledger.importReceipts().map(receipt=>receipt.entry))
   return ledger.entries().flatMap(row => {
     const value = row.settled ?? row.amount
-    if (!actual(row,month) || !row.source || row.reversalOf || row.reversedBy || value.currency !== 'SGD') return []
+    if (!actual(row,month) || (!row.source && !matched.has(row.id)) || row.reversalOf || row.reversedBy || value.currency !== 'SGD') return []
     return [{id:row.id,amount:Math.abs(value.minor),status:'inferred' as const,
       description:row.signals.payer ?? row.signals.merchant ?? row.account,
       posted:row.posted,category:ledger.classification(row.id).category,income:value.minor>0}]
@@ -37,11 +38,14 @@ function observations(ledger:Ledger,month:string,windfalls:string[]) {
   let income = 0
   let windfall = 0
   let pending = 0
+  let unresolved = 0
   let uncategorised = 0
   const exceptional = new Set(windfalls)
   for (const row of ledger.entries()) {
     if (row.posted.startsWith(month+'-') && row.status === 'recorded') active.add(row.account)
     if (!actual(row,month)) continue
+    const peer = row.reversalOf ?? row.reversedBy
+    if (peer && ledger.entry(peer).posted.startsWith(month+'-')) continue
     const amount = row.settled ?? row.amount
     if (amount.currency !== 'SGD') { pending++; continue }
     const original = row.reversalOf ? ledger.entry(row.reversalOf) : row
@@ -55,12 +59,15 @@ function observations(ledger:Ledger,month:string,windfalls:string[]) {
     const parts = row.splits.length ? row.splits :
       [{category:ledger.classification(row.id).category,minor:amount.minor}]
     for (const part of parts) {
-      if (!part.category) uncategorised = sum([uncategorised,-part.minor])
+      if (!part.category) {
+        unresolved++
+        uncategorised = sum([uncategorised,-part.minor])
+      }
       else expenses.set(part.category,sum([expenses.get(part.category) ?? 0,-part.minor]))
     }
   }
   requireValid(!exceptional.size,'Review exceptional income for this month')
-  return {income,windfall,pending,uncategorised,expenses,active}
+  return {income,windfall,pending,unresolved,uncategorised,expenses,active}
 }
 
 function lowerQuartile(month:string,history:NonNullable<Profile['history']>) {
@@ -91,8 +98,8 @@ export function propose(ledger:Ledger,month:string,profile:Profile,carry:Amount[
   const facts = [...incomes,...commitments]
   const sources = prefills(ledger,month)
   unique(facts.flatMap(f => f.entry === undefined ? [] : [f.entry]))
-  for (const fact of facts) {
-    const credit = 'kind' in fact
+  for (const [i,fact] of facts.entries()) {
+    const credit = i<incomes.length
     fields(fact,credit ? ['id','amount','status','entry','kind'] : ['id','amount','status','entry'])
     natural(fact.amount)
     requireValid(fact.status==='estimated' || fact.status==='confirmed','Confirm inferred values first')
@@ -137,17 +144,19 @@ export function propose(ledger:Ledger,month:string,profile:Profile,carry:Amount[
   const flexible = sum([observed.uncategorised,...categories.map(c => Math.max(c.planned,c.spent-c.incoming))])
   const capacity = sum([baseline ?? 0,extra,-committed,-flexible])
   const allocation = allocate(month,Math.max(0,capacity),goals)
+  const fundingGap = Math.max(0,sum([committed,...categories.map(c=>c.planned),allocation.allocated,
+    -(baseline ?? 0),-extra]))
   const headroom = baseline===null ? null : sum([baseline,extra,-committed,-allocation.allocated,-spent,covered])
   const accounts = Array.from(ledger.accountModes().keys(),account => ({account,activity:observed.active.has(account)}))
   const missing = [...(baseline===null ? ['income estimate or complete recurring history'] : []),
     ...(profile.commitments===undefined ? ['commitments'] : []),...(profile.goals===undefined ? ['goals'] : []),
-    ...(observed.pending ? ['SGD settlements'] : []),...(observed.uncategorised ? ['category review'] : [])]
+    ...(observed.pending ? ['SGD settlements'] : []),...(observed.unresolved ? ['category review'] : [])]
   return {month,ledgerRevision:ledger.revision,currency:'SGD',scale:2,months,quartile,estimate,suggested,baseline,
     basis:override!==undefined ? 'manual' : baseline===null ? 'missing' :
       quartile!==null && baseline===quartile ? 'lower quartile' : 'entered recurring income',
     commitments:committed,upcoming,spent,headroom,allocation,categories,accounts,missing,
     provisional:!!missing.length || facts.some(f => f.status==='estimated') || accounts.some(a => !a.activity),
     income:observed.income,windfall:observed.windfall,extra:extraAvailable,allocatedExtra:extra,
-    shortfall:Math.max(0,-capacity),pending:observed.pending,uncategorised:observed.uncategorised}
+    fundingGap,shortfall:Math.max(0,-capacity),pending:observed.pending,unresolved:observed.unresolved,uncategorised:observed.uncategorised}
 }
 export type Plan = ReturnType<typeof propose>

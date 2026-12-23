@@ -5,7 +5,7 @@ import type { Plan, Profile } from './budget.ts'
 
 export type Review = {account:string;status:'confirmed'|'inactive'}
 export function closing(ledger:Ledger,plan:Plan,reviews:Review[]) {
-  requireValid(plan.ledgerRevision===ledger.revision && !plan.pending && !plan.uncategorised &&
+  requireValid(plan.ledgerRevision===ledger.revision && !plan.pending && !plan.unresolved && !plan.fundingGap &&
     plan.baseline!==null && !plan.allocation.deficit,'Resolve missing or stale records before closing')
   const accounts = ledger.accountModes()
   requireValid(reviews.length===accounts.size && accounts.size && new Set(reviews.map(r=>r.account)).size===reviews.length,
