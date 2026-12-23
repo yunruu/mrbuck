@@ -1,17 +1,17 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_5_in_progress
-stopped_at: Phase 5 authorised. Begin scope review.
-last_updated: "2026-12-22T03:45:38Z"
-last_activity: 2026-12-22
-last_activity_desc: Verified statement ingestion, independent review fixes, privacy and regressions.
-state_head: 226e21e
+status: phase_5_physical_timing_postponed
+stopped_at: Phase 5 incomplete. Physical goal benchmark explicitly postponed.
+last_updated: "2026-12-23T02:29:52Z"
+last_activity: 2026-12-23
+last_activity_desc: Implemented planning and verified review fixes. Physical timing remains open.
+state_head: c077c3f
 progress:
   total_phases: 9
   completed_phases: 3
-  total_plans: 21
-  completed_plans: 21
+  total_plans: 26
+  completed_plans: 25
 milestone_name: MrBuck Singapore MVP
 ---
 
@@ -34,12 +34,12 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 4 only (IMP-01 through IMP-04):** Explicit approval received 2026-12-22. **COMPLETE** on all [three automated gates](phases/04-statement-ingestion/04-VERIFICATION.md).
   - **Phase 5 only:** Explicit user approval received 2026-12-23 for PRO-01, PLAN-01, PLAN-02, GOAL-01 and CLOSE-01.
   - **Phase 6 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
-- **Latest automated baseline (2026-12-22, tested code `226e21e`):**
+- **Latest automated baseline (2026-12-23, tested code `c077c3f`):**
   - PASS — `npm run check` (strict project, domain without platform types and isolated Phase 1).
-  - PASS — `npm test` 69/69 including 10,000 generated cases, approved batch rollback, clean restore and session guards.
-  - PASS — `npm run test:browser` 4/4 in real headless Chrome including four file formats, statement review, ledger reload, storage, console and request monitoring.
+  - PASS — `npm test` 79/79 including 1,000 goal scenarios, 10,000 generated cases, approved batch rollback, clean restore and session guards.
+  - PASS — `npm run test:browser` 5/5 in real headless Chrome including private scenario reset, four file formats, statement review, ledger reload, storage, console and request monitoring.
   - PASS — `npm run test:phase1` 15/15. Phase 1 files remain unchanged.
-  - PASS — `npm audit` zero vulnerabilities. [Measurements and evidence boundaries](phases/04-statement-ingestion/04-VERIFICATION.md).
+  - PASS — `npm audit` zero vulnerabilities. [Measurements and evidence boundaries](phases/05-financial-planning/05-VERIFICATION.md).
 - **Latest physical evidence:**
   - **Phase 1 (user-reported, 2026-12-21–22):** Mac Chrome 158 and Mac Safari 27.2 passed UAT Tests 1, 2, 3, 8; Tests 4–7 explicitly postponed to later.
   - **Phase 2:** Optional physical Touch ID hardware check on Mac Safari/Chrome (`npm run harness:phase2`, documented in `.planning/phases/02-encrypted-storage/02-UAT.md`) has not yet been run by the user.
@@ -85,3 +85,7 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
 - PR #4 includes fc3c0c7. The new branch tracks origin/yunru/financial-planning only. No push, merge, deployment or remote PR authorised.
+
+- Phase 5 implementation and automated reviews passed. [Physical timing](phases/05-financial-planning/05-UAT.md) postponed by explicit user request. GOAL-01 remains BLOCKED. Keep Phase 5 incomplete and all later work gated. See [verification](phases/05-financial-planning/05-VERIFICATION.md), [review](phases/05-financial-planning/05-REVIEW.md) and [local draft](phases/05-financial-planning/PR.md).
+- Upstream and push target configured for the same-name feature branch. The remote branch has not been published, so Git may show gone. Never set the upstream to origin/main. No remote action authorised.
+- After physical evidence, recheck all gates before producing the full report, final PR description and continuation prompt. The user requested this exact completion question, including the repeated number, only when verified: “Phase 5 is complete. Do you approve proceeding to Phase 5?” This cannot authorise a later phase.

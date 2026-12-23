@@ -4,7 +4,7 @@
 
 Singapore balanced MVP · Horizontal layers · 9 phases · 25 requirements
 
-**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 was explicitly authorised on 22 December 2026. Phase 4 alone was explicitly authorised on 22 December 2026 following PR #3. All later phases remain gated.
+**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 was explicitly authorised on 22 December 2026. Phase 4 alone was explicitly authorised on 22 December 2026 following PR #3. Phase 5 explicitly authorised on 23 December 2026. Physical timing postponed by user. All later phases remain gated.
 
 The order separates platform constraints, persistence, financial rules, ingestion, planning, inference, replication, interface and integration. Phase-specific verification reports contain the measured results. Begin only after explicit implementation approval. Each phase requires a written phase plan, source check, tests, verification evidence and state update. If a gate fails, record the failure and resolve it before dependent work.
 
@@ -76,7 +76,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. Cover skipped questions, estimates, confirmed prefills, fixed and irregular income, windfalls and changed circumstances. Zero unapproved mutations across reject, cancel and stale-version tests.
 2. For 1,000 generated scenarios, respect available funds and manual reservations or report infeasibility. Recalculate 20 goals within 100 ms at the 95th percentile on each supported device, with zero inference calls.
 3. Reproduce the PRD’s $1,000 headroom and $30 rollover gap examples exactly. Reclosing the same month produces no duplicate. Missing periods require confirmation and reopening preserves the audit trail.
-**Plans:** TBD
+**Plans:** [4/5 tasks complete](phases/05-financial-planning/05-PLAN.md). [Automated checks passed](phases/05-financial-planning/05-VERIFICATION.md). Physical timing BLOCKED by explicit postponement.
 
 ### Phase 6: Embedded intelligence
 **Goal:** Deliver useful local suggestions with bounded resource use.
@@ -126,7 +126,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 | 2. Encrypted storage | 6/6 | Complete (Automated PASS; optional physical Touch ID UAT in `02-UAT.md`) | 2026-12-22 |
 | 3. Ledger and categories | 5/5 | Complete (automated PASS) | 2026-12-22 |
 | 4. Statement ingestion | 5/5 | Complete ([automated PASS](phases/04-statement-ingestion/04-VERIFICATION.md)) | 2026-12-22 |
-| 5. Financial planning | 0/TBD | Pending | — |
+| 5. Financial planning | 4/5 | Incomplete · device timing postponed | — |
 | 6. Embedded intelligence | 0/TBD | Pending | — |
 | 7. Device replication | 0/TBD | Pending | — |
 | 8. Interface and brand | 0/TBD | Pending | — |
