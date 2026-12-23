@@ -57,6 +57,8 @@ test('local interactive plan stays private across discard, approval, reload and 
     await panel.getByLabel('Goal name').fill('Home')
     await panel.getByLabel('Target',{exact:true}).fill('800')
     expect(await panel.innerText()).toContain('$3200.00')
+    await panel.getByText('Explain this plan locally').click()
+    await panel.getByText('Local AI unavailable.',{exact:false}).waitFor()
     await panel.getByText('Approve proposal').click()
     await page.getByText('Saved. Reopen',{exact:false}).waitFor()
     await open()
