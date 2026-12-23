@@ -1,8 +1,8 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_5_physical_timing_postponed
-stopped_at: Phase 5 incomplete. Physical goal benchmark explicitly postponed.
+status: phase_6_in_progress
+stopped_at: Phase 6 authorised with prior physical gates still open.
 last_updated: "2026-12-23T02:29:52Z"
 last_activity: 2026-12-23
 last_activity_desc: Implemented planning and verified review fixes. Physical timing remains open.
@@ -22,8 +22,8 @@ milestone_name: MrBuck Singapore MVP
 See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 
 - **Core value:** Help beginners decide what they can spend while meeting goals, using private, reviewed records.
-- **Current focus:** Phase 5 financial planning only.
-- **Active branch:** `yunru/financial-planning` from `origin/main` at `9c8ecbe` (Phase 4 merged via PR #4).
+- **Current focus:** Phase 6 embedded intelligence only.
+- **Active branch:** `yunru/embedded-intelligence` from `origin/main` at `c5daca8` (Phase 5 merged via PR #5).
 
 ## Current Position
 
@@ -33,7 +33,8 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 3 only (LED-01, CAT-01, CAT-02):** Explicit user approval received 2026-12-22 to proceed with ledger and categories. **COMPLETE** on all three [automated criteria](phases/03-ledger-and-categories/03-VERIFICATION.md).
   - **Phase 4 only (IMP-01 through IMP-04):** Explicit approval received 2026-12-22. **COMPLETE** on all [three automated gates](phases/04-statement-ingestion/04-VERIFICATION.md).
   - **Phase 5 only:** Explicit user approval received 2026-12-23 for PRO-01, PLAN-01, PLAN-02, GOAL-01 and CLOSE-01.
-  - **Phase 6 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
+  - **Phase 6 only (AI-02 and AI-03):** User explicitly approved proceeding on 2026-12-23 despite outstanding Phase 1 and Phase 5 physical checks. These remain incomplete.
+  - **Phase 7 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
 - **Latest automated baseline (2026-12-23, tested code `c077c3f`):**
   - PASS — `npm run check` (strict project, domain without platform types and isolated Phase 1).
   - PASS — `npm test` 79/79 including 1,000 goal scenarios, 10,000 generated cases, approved batch rollback, clean restore and session guards.
@@ -84,8 +85,5 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- PR #4 includes fc3c0c7. The user authorised publishing the local commits to origin/yunru/financial-planning only. PR creation, merge and deployment remain unauthorised.
-
-- Phase 5 implementation and automated reviews passed. [Physical timing](phases/05-financial-planning/05-UAT.md) postponed by explicit user request. GOAL-01 remains BLOCKED. Keep Phase 5 incomplete and all later work gated. See [verification](phases/05-financial-planning/05-VERIFICATION.md), [review](phases/05-financial-planning/05-REVIEW.md) and [local draft](phases/05-financial-planning/PR.md).
-- Upstream and push target are origin/yunru/financial-planning. The PR base is origin/main at 9c8ecbe before publication. Follow the feature branch checks in AGENTS.md §8 for future branches.
-- After physical evidence, recheck all gates before producing the full report, final PR description and continuation prompt. The user requested this exact completion question, including the repeated number, only when verified: “Phase 5 is complete. Do you approve proceeding to Phase 5?” This cannot authorise a later phase.
+- PR #5 contains 9729cba. Phase 5 remains incomplete pending physical tests. No waiver. See [Phase 5 evidence](phases/05-financial-planning/05-VERIFICATION.md).
+- Work on yunru/embedded-intelligence only. No push, merge, deployment or PR creation authorised. Preserve the pre-existing uncommitted Phase 5 PR.md edit.

@@ -85,8 +85,8 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 5 — Financial planning (PRO-01, PLAN-01, PLAN-02, GOAL-01, CLOSE-01) only** by explicit user approval on 2026-12-23 after PR #4 merged. Physical goal timing explicitly postponed on 2026-12-23. Phase 5 remains incomplete. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
-- **Not authorised:** Phase 6 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Currently authorised:** **Phase 6 — Embedded intelligence (AI-02 and AI-03) only** by explicit user approval on 2026-12-23 after PR #5 merged. Physical goal timing explicitly postponed on 2026-12-23. Phase 5 remains incomplete. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Not authorised:** Phase 7 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
@@ -163,7 +163,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 ## 8. Git Workflow
 
-- Check `git status` before making changes; continue on the active feature branch (currently `yunru/financial-planning`) or create a descriptive feature branch when starting a newly authorised phase.
+- Check `git status` before making changes; continue on the active feature branch (currently `yunru/embedded-intelligence`) or create a descriptive feature branch when starting a newly authorised phase.
 - Never develop directly on `main` unless explicitly instructed.
 - Make small, meaningful, atomic commits using Conventional Commits where appropriate; separate unrelated implementation, fixes, tests, and documentation changes.
 - Verify staged changes before committing. Never commit credentials, private data, generated model weights, dependency directories, or unnecessary build artifacts.
@@ -175,7 +175,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 Use `origin/main` as the starting point and PR base only. Never track it from a feature branch. For a new phase, fetch origin, verify the required merge and check for an existing local or remote feature branch. If one exists, inspect its history and resume it without overwriting work.
 
-For a new branch, set `branch` to the approved feature name (for example, `branch=yunru/financial-planning`) and run the following commands. Stop on any failure.
+For a new branch, set `branch` to the approved feature name (for example, `branch=yunru/embedded-intelligence`) and run the following commands. Stop on any failure.
 
 ```sh
 git switch --no-track -c "$branch" origin/main
