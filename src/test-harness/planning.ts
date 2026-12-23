@@ -1,4 +1,5 @@
 import type { VaultService } from '../vault/vault-service.ts'
+import { LedgerVault } from '../adapters/storage/ledger-vault.ts'
 import { openPlanning } from '../adapters/storage/planning-vault.ts'
 import type { Plan, Profile } from '../domain/planning/budget.ts'
 import type { Review } from '../domain/planning/history.ts'
@@ -111,20 +112,25 @@ function editor(root:HTMLElement,info:View,p:Profile,month:string) {
     return () => ({id:id.value,amount:minor(amount.value),roll:roll.checked})
   })
   const exceptional = new Map<string,HTMLInputElement>()
+  for (const credit of info.manualCredits) {
+    const line = node('div','Manual · '+credit.account+' · '+credit.posted+' · '+display(credit.amount))
+    exceptional.set(credit.id,check(line,'Windfall',p.windfalls?.includes(credit.id)))
+    income.append(line)
+  }
   for (const s of info.suggestions) {
     const line = node('div','Inferred · '+s.posted+' · '+s.description+' · '+display(s.amount))
     if (s.income) {
       exceptional.set(s.id,check(line,'Windfall',p.windfalls?.includes(s.id)))
       line.append(button('Confirm as income',()=>{
         incomes.add({id:s.description,kind:'fixed',amount:s.amount,status:'confirmed',entry:s.id})
-        root.dispatchEvent(new Event('input'))
+        root.dispatchEvent(new Event('input',{bubbles:true}))
       }))
     } else if (s.category) {
       const id = s.category
       line.append(button('Confirm as commitment',()=>{
         commitments.add({id,amount:s.amount,status:'confirmed',entry:s.id})
         expenses.open=true
-        root.dispatchEvent(new Event('input'))
+        root.dispatchEvent(new Event('input',{bubbles:true}))
       }))
     }
     income.append(line)
@@ -181,12 +187,15 @@ function summary(parent:HTMLElement,plan:Plan,info:View) {
     line.insertCell().textContent = display(plan[key])
   }
   parent.append(table,node('p','Goal contributions '+display(plan.allocation.allocated)+' · Unassigned '+display(plan.allocation.remaining)))
+  if (plan.fundingGap) parent.append(node('strong','Reduce unfunded commitments or budgets by '+
+    display(plan.fundingGap)+' before closing.'))
   if (plan.allocation.deficit) parent.append(node('strong','Infeasible reservations. Reduce by '+display(plan.allocation.deficit)))
   for (const g of plan.allocation.rows) {
     const old = previous?.allocation.rows.find(r=>r.id===g.id)
     const progress = node('progress')
     progress.max=Math.max(1,g.target)
-    progress.value=g.saved
+    progress.value=g.target-g.shortfall
+    progress.setAttribute('aria-label',g.id+' projected funding by deadline')
     parent.append(node('p',g.id+' · saved '+display(g.saved)+' of '+display(g.target)+' · '+
       (old ? display(old.monthly)+' → ' : '')+display(g.monthly)+'/month · need '+display(g.need)+
       ' · projected '+(g.projected ?? 'unfunded')+' · deadline gap '+display(g.shortfall)+
@@ -213,6 +222,11 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
   }
   if (life.signal.aborted) return
   window.addEventListener('pagehide',()=>session.cancel(),{signal:life.signal})
+  const monthInput = document.getElementById('planMonth') as HTMLInputElement
+  const opener = document.getElementById('openPlan') as HTMLButtonElement
+  const categorySetup = document.getElementById('planningSetup') as HTMLFieldSetElement
+  categorySetup.disabled=opener.disabled=monthInput.disabled=true
+  life.signal.addEventListener('abort',()=>{categorySetup.disabled=opener.disabled=monthInput.disabled=false})
   const info = session.view()
   const form = node('div')
   const result = node('div')
@@ -233,19 +247,47 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
   if (info.closed) {
     if (info.current) summary(result,info.current.plan,info)
     form.append(button('Preview reopening',()=>{
-      session.reopen()
-      message.textContent='Reopen month and withdraw its rollover. History will be retained.'
-      save.disabled=false
+      save.disabled=true
+      try {
+        session.reopen()
+        message.textContent='Reopen month and withdraw its rollover. History will be retained.'
+        save.disabled=false
+      } catch { message.textContent='Reopen the following month first to protect its carry.' }
     }))
     return
   }
-  const read = editor(form,info,info.current?.profile ?? {},month)
+  const inputs = node('div')
+  form.append(inputs)
+  let read = editor(inputs,info,info.current?.profile ?? {},month)
+  if (!info.current && info.previous) {
+    const prior = info.previous
+    const reuse = button('Review prior recurring amounts and goals',()=>{
+      const draft:Profile = {incomes:(prior.incomes ?? []).map(i=>({
+        id:i.id,kind:i.kind,status:'estimated',amount:i.amount})),
+        history:prior.history ?? [],budgets:prior.budgets ?? [],
+        ...(prior.commitments && {commitments:prior.commitments.map(c=>({
+          id:c.id,status:'estimated',amount:c.amount}))}),
+        ...(prior.goals && {goals:prior.goals})}
+      inputs.replaceChildren()
+      read=editor(inputs,info,draft,month)
+      reuse.remove()
+      refresh()
+    })
+    form.prepend(reuse)
+  }
   function refresh() {
     session.discard()
     save.disabled=true
     try {
       const proposal = session.propose(read())
       summary(result,proposal.plan,info)
+      if (proposal.plan.extra > proposal.plan.allocatedExtra) {
+        result.append(button('Preview allocating all extra income',()=>{
+          const extra = inputs.querySelector<HTMLInputElement>('input[aria-label="Extra income to allocate"]')!
+          extra.value=decimal(proposal.plan.extra)
+          refresh()
+        }))
+      }
       message.textContent=proposal.changed ? 'Review changes · '+(info.current ? proposal.differences.join(', ') || 'profile' : 'New profile') :
         'Matches the approved version.'
       save.disabled=!proposal.approvable
@@ -278,4 +320,27 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
     }))
   }
   refresh()
+}
+
+export async function addPlanningCategory(vault:VaultService) {
+  const status = document.getElementById('planStatus')!
+  const field = document.getElementById('planningCategory') as HTMLInputElement
+  const name = field.value.trim()
+  field.value=''
+  if (!name || !vault.isUnlocked()) {
+    status.textContent='Unlock the vault and enter a category name.'
+    return
+  }
+  try {
+    const book = new LedgerVault(vault)
+    const ledger = await book.read()
+    if (ledger.categories().some(c=>c.name===name)) {
+      status.textContent='Category already exists.'
+      return
+    }
+    await book.commit(ledger.revision,[{type:'category',id:crypto.randomUUID(),name}],true)
+    status.textContent='Category saved. Open the planner to use it.'
+  } catch {
+    status.textContent='Could not add category. Check the name and unlock state.'
+  }
 }

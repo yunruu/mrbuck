@@ -112,6 +112,11 @@
     </section>
     <section>
       <h2>4. Financial planning</h2>
+      <fieldset id="planningSetup">
+        <legend>Optional setup before planning</legend>
+        <label>New category <input autocomplete="off" id="planningCategory"></label>
+        <button id="addPlanningCategory">Approve new ledger category</button>
+      </fieldset>
       <label>Planning month <input type="month" id="planMonth"></label>
       <button id="openPlan">Open planner</button>
       <p role="status" id="planStatus"></p>

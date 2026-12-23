@@ -288,6 +288,16 @@ let lastExportedBackupBytes: Uint8Array | null = null
 createController()
   .then((controller) => {
     window.__mrbuckHarness = controller
+    const category = document.getElementById('planningCategory') as HTMLInputElement
+    controller.vault.onLock(()=>{ category.value='' })
+    category.addEventListener('input',()=>{
+      if (!controller.vault.isUnlocked()) category.value=''
+      else controller.vault.touch()
+    })
+    document.getElementById('addPlanningCategory')?.addEventListener('click',async ()=>{
+      const {addPlanningCategory} = await import('./planning.ts')
+      await addPlanningCategory(controller.vault)
+    })
     document.getElementById('openPlan')?.addEventListener('click', async () => {
       const { startPlanning } = await import('./planning.ts')
       await startPlanning(controller.vault, document.getElementById('planning')!,
