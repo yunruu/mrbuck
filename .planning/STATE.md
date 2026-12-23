@@ -60,6 +60,10 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 - **Unverified mobile PWA constraints:** Physical iPhone 17 and midrange Android Argon2id memory calibration (`64 MiB` vs `32 MiB`/`19 MiB` fallback), real Touch ID/Face ID WebAuthn PRF, storage eviction, and WebGPU/WASM inference remain unverified — revisit Phase 1 Tests 4–5 + Phase 2 mobile biometric/Argon2id check before Phase 6 (Embedded intelligence) or release, and Phase 1 Tests 6–7 before Phase 7 (Device replication) or release.
 - **Physical Mac Touch ID check:** Real Chrome CDP WebAuthn PRF passed (`hasPrf: true` & `hasPrf: false`), and a 2-minute physical Touch ID UAT checklist is ready in `.planning/phases/02-encrypted-storage/02-UAT.md`.
 
+## Postponed Phase 5 evidence
+
+- **BLOCKED / postponed on 2026-12-23 at explicit user request.** Collect 20-goal p95 on each supported physical device later. No waiver or phase advancement. Continue automated testing.
+
 ## Outstanding Decisions
 
 - **Production default quantisation (`D-02` — Phase 1 carry-forward):** Final platform support and default AI model selection (`q4f16` vs `q8`) await physical iPhone 17 and midrange Android comparisons.
