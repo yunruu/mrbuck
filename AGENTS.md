@@ -58,12 +58,13 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
 │   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
+│   │   ├── planning/         # Monthly proposals, goal scenarios and close history
 │   │   └── ingestion/        # Portable statement layouts, evidence matching and monthly review
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
-│   ├── adapters/             # Platform adapters and storage/ledger-vault.ts for approved ledger batches
+│   ├── adapters/             # Platform adapters and storage/ for ledger and planning journals
 │   │   └── statements/       # File adapter, parser worker and approval session
-│   └── test-harness/         # Local vault and statement review controls, Chrome E2E and Touch ID UAT
+│   └── test-harness/         # Vault, statements, planner and synthetic goal benchmark
 ├── tests/                    # Vault, ledger, layout, monthly approval, property and Chrome regressions
 │   └── fixtures/             # Synthetic PDFs and reproducible Swift generator
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
@@ -84,7 +85,7 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 5 — Financial planning (PRO-01, PLAN-01, PLAN-02, GOAL-01, CLOSE-01) only** by explicit user approval on 2026-12-23 after PR #4 merged. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Currently authorised:** **Phase 5 — Financial planning (PRO-01, PLAN-01, PLAN-02, GOAL-01, CLOSE-01) only** by explicit user approval on 2026-12-23 after PR #4 merged. Physical goal timing explicitly postponed on 2026-12-23. Phase 5 remains incomplete. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
 - **Not authorised:** Phase 6 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
