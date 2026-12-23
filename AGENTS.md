@@ -52,7 +52,9 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │       ├── 02-encrypted-storage/
 │       │   ├── 02-CONTEXT.md, 02-RESEARCH.md, 02-PLAN.md
 │       │   └── 02-REVIEW.md, 02-VERIFICATION.md, 02-UAT.md
-│       └── 03-ledger-and-categories/ # Scope, research, plan, verification and review
+│       ├── 03-ledger-and-categories/
+│       ├── 04-statement-ingestion/
+│       └── 05-financial-planning/ # Approval, research, plan, evidence and review
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
 │   ├── domain/               # Portable ledger and categories, checked with tsconfig.domain.json
@@ -82,8 +84,8 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 4 — Statement ingestion (IMP-01 through IMP-04) only** by explicit user approval on 2026-12-22. [Phase 4 verified locally](.planning/phases/04-statement-ingestion/04-REPORT.md). Await explicit approval before advancing. Phase 3 merged in PR #3. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
-- **Not authorised:** Phase 5 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Currently authorised:** **Phase 5 — Financial planning (PRO-01, PLAN-01, PLAN-02, GOAL-01, CLOSE-01) only** by explicit user approval on 2026-12-23 after PR #4 merged. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
+- **Not authorised:** Phase 6 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
@@ -160,7 +162,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 ## 8. Git Workflow
 
-- Check `git status` before making changes; continue on the active feature branch (currently `yunru/statement-ingestion`) or create a descriptive feature branch when starting a newly authorised phase.
+- Check `git status` before making changes; continue on the active feature branch (currently `yunru/financial-planning`) or create a descriptive feature branch when starting a newly authorised phase.
 - Never develop directly on `main` unless explicitly instructed.
 - Make small, meaningful, atomic commits using Conventional Commits where appropriate; separate unrelated implementation, fixes, tests, and documentation changes.
 - Verify staged changes before committing. Never commit credentials, private data, generated model weights, dependency directories, or unnecessary build artifacts.

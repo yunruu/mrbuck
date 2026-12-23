@@ -1,8 +1,8 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_4_complete_awaiting_approval
-stopped_at: Phase 4 complete locally. Await explicit approval before advancing.
+status: phase_5_in_progress
+stopped_at: Phase 5 authorised. Begin scope review.
 last_updated: "2026-12-22T03:45:38Z"
 last_activity: 2026-12-22
 last_activity_desc: Verified statement ingestion, independent review fixes, privacy and regressions.
@@ -22,8 +22,8 @@ milestone_name: MrBuck Singapore MVP
 See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 
 - **Core value:** Help beginners decide what they can spend while meeting goals, using private, reviewed records.
-- **Current focus:** Phase 4 complete locally. No later phase authorised.
-- **Active branch:** `yunru/statement-ingestion` from `origin/main` at `a008bc0` (Phase 3 merged via PR #3).
+- **Current focus:** Phase 5 financial planning only.
+- **Active branch:** `yunru/financial-planning` from `origin/main` at `9c8ecbe` (Phase 4 merged via PR #4).
 
 ## Current Position
 
@@ -32,7 +32,8 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 2 (Encrypted storage — `SEC-01`, `SEC-02`):** **COMPLETE (Automated PASS; optional physical Touch ID check in `02-UAT.md`)** — portable `src/ports/` + `src/vault/` domain strictly separated from `src/adapters/` (`libsodium-wrappers-sumo@0.8.4`, `dexie@4.4.7`, WebAuthn PRF, system clock). All 3 Phase 2 acceptance criteria pass automated verification in Node/Vitest and real headless Google Chrome (including CDP WebAuthn PRF present/absent, reload/restart canary sweeps, 10,000-row clean-device recovery across both passphrase & recovery-key routes, zero old pairing identity activation, adversarial non-mutation, reminders, and key-without-copy guidance).
   - **Phase 3 only (LED-01, CAT-01, CAT-02):** Explicit user approval received 2026-12-22 to proceed with ledger and categories. **COMPLETE** on all three [automated criteria](phases/03-ledger-and-categories/03-VERIFICATION.md).
   - **Phase 4 only (IMP-01 through IMP-04):** Explicit approval received 2026-12-22. **COMPLETE** on all [three automated gates](phases/04-statement-ingestion/04-VERIFICATION.md).
-  - **Phase 5 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
+  - **Phase 5 only:** Explicit user approval received 2026-12-23 for PRO-01, PLAN-01, PLAN-02, GOAL-01 and CLOSE-01.
+  - **Phase 6 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
 - **Latest automated baseline (2026-12-22, tested code `226e21e`):**
   - PASS — `npm run check` (strict project, domain without platform types and isolated Phase 1).
   - PASS — `npm test` 69/69 including 10,000 generated cases, approved batch rollback, clean restore and session guards.
@@ -79,7 +80,4 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- PR #3 contains Phase 3 handover 4e051e9. The local Phase 4 branch starts at merge a008bc0. No push, PR creation, merge or deployment authorised.
-- [Completion report](phases/04-statement-ingestion/04-REPORT.md), [verification](phases/04-statement-ingestion/04-VERIFICATION.md), [review](phases/04-statement-ingestion/04-REVIEW.md) and [local PR draft](phases/04-statement-ingestion/PR.md). Use [synthetic examples](../README.md#statement-review) only. No remote action taken.
-- Keep parser workers local, source ownership unique across direct and matched rows, reviewed receipts encrypted, controls reconciled and journal changes explicitly approved. Existing single writer and backup limits remain. Physical-device evidence remains open as listed above.
-- Stop at this gate. Any saved continuation prompt is an inactive template. Only a subsequent explicit user message can approve further work.
+- PR #4 includes fc3c0c7. The new branch tracks origin/yunru/financial-planning only. No push, merge, deployment or remote PR authorised.
