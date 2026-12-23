@@ -3,8 +3,8 @@ import { infer } from '../adapters/intelligence/session.ts'
 
 function selected() {
   return ['aiConfig','aiWeights'].flatMap(id=>{
-    const input=document.getElementById(id) as HTMLInputElement
-    return Array.from(input.files ?? [])
+    const input=document.getElementById(id) as HTMLInputElement|null
+    return Array.from(input?.files ?? [])
   })
 }
 
@@ -48,9 +48,11 @@ export function assistance(lifetime:AbortSignal) {
         status.textContent=answers.some(Boolean) ? 'Local suggestions only. No changes saved.' :
           'No reliable suggestion. Continue manually.'
         show(answers,output)
-      } catch {
+      } catch (error) {
         status.textContent=control.signal.aborted ? 'Cancelled. Continue manually.' :
-          'Local AI unavailable. Check WebGPU and the six model files or continue manually.'
+          (error as Error).message==='Invalid or busy local session'
+            ? 'Another local suggestion is already running. Wait or cancel it first.'
+            : 'Local AI unavailable. Check WebGPU and the six model files or continue manually.'
       } finally {
         if (job===control) job=undefined
         start.disabled=false

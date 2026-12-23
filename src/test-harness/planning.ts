@@ -236,6 +236,7 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
   const message = node('p')
   message.setAttribute('role','status')
   const save = button('Approve proposal',async ()=>{
+    ai.reset()
     root.inert=true
     try { await session.approve(true); status.textContent='Saved. Reopen to review the approved version.' }
     catch { status.textContent='Could not save. Reload and review the latest plan and records.' }
@@ -285,9 +286,10 @@ export async function startPlanning(vault:VaultService,root:HTMLElement,month:st
     try {
       const proposal = session.propose(read())
       summary(result,proposal.plan,info)
-      const request=explanationRequest(proposal.plan)
+      const previous=info.current?.plan
+      const request=explanationRequest(proposal.plan,previous)
       if (request) ai.offer(result,'Explain this plan locally',[request],([topic],output)=>{
-        if (topic) output.textContent=describe(proposal.plan,topic) ?? ''
+        if (topic) output.textContent=describe(proposal.plan,topic,previous) ?? ''
       })
       if (proposal.plan.extra > proposal.plan.allocatedExtra) {
         result.append(button('Preview allocating all extra income',()=>{

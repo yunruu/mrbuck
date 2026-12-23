@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
 // Only pinned public runtime files. No model files or statement routes.
@@ -9,20 +10,23 @@ const paths = new Map([
     return [name,'onnxruntime-web/dist/'+name] as const
   }),
 ])
+const assetFile = (rel:string) => fileURLToPath(new URL('./node_modules/'+rel,import.meta.url))
+
 export function localRuntime():Plugin {
   return {
     name:'local-inference-runtime',
     configureServer(server) {
       server.middlewares.use('/ai-runtime',(req,res)=>{
-        const path=paths.get(req.url?.slice(1).replace('?import','') ?? '')
+        const key=new URL(req.url ?? '/','http://localhost').pathname.replace(/^\/+/,'')
+        const path=paths.get(key)
         if (!path || req.method!=='GET') return res.writeHead(404).end()
         res.setHeader('Content-Type',path.endsWith('wasm')?'application/wasm':'text/javascript')
-        res.end(readFileSync('node_modules/'+path))
+        res.end(readFileSync(assetFile(path)))
       })
     },
     generateBundle() {
       for (const [name,path] of paths) this.emitFile({type:'asset',fileName:'ai-runtime/'+name,
-        source:readFileSync('node_modules/'+path)})
+        source:readFileSync(assetFile(path))})
     },
   }
 }

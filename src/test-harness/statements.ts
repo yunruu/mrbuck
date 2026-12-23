@@ -163,6 +163,7 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
     approve.disabled = true
   }
   async function save(write:() => Promise<unknown>) {
+    ai.reset()
     root.inert = true
     try { await write(); finish('Approved changes saved.') }
     catch { finish('Write failed or interrupted. Reload and check saved entries before retrying.') }
