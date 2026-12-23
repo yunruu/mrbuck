@@ -63,13 +63,21 @@ export async function openPlanning(vault:VaultService,month:string,onRelease:()=
   function view() {
     const {ledger,events} = read()
     const current = active(events,month)
-    const previous = events.findLast(e=>e.type==='plan' && e.month<month)
+    const previous = events.filter(e=>e.type==='plan' && e.month<month)
+      .sort((a,b)=>a.month<b.month ? -1 : a.month>b.month ? 1 : 0).at(-1)
     const carry = carryFor(events,month)
+    const incoming = new Map(current?.plan.categories.filter(c=>c.incoming).map(c=>[c.id,c.incoming]))
     const reassess = !!current && (current.plan.ledgerRevision!==ledger.revision ||
-      !same(current.plan.categories.filter(c=>c.incoming).map(c=>({id:c.id,amount:c.incoming})),carry))
+      incoming.size!==carry.length || carry.some(c=>incoming.get(c.id)!==c.amount))
+    const suggestions = prefills(ledger,month)
+    const imported = new Set(suggestions.map(s=>s.id))
+    const manualCredits = ledger.entries().filter(row=>!imported.has(row.id) &&
+      row.status==='recorded' && !row.reversalOf && !row.reversedBy && !row.linked &&
+      row.posted.startsWith(month+'-') && (row.settled ?? row.amount).currency==='SGD' &&
+      row.amount.minor>0).map(r=>({id:r.id,posted:r.posted,account:r.account,amount:(r.settled ?? r.amount).minor}))
     return structuredClone({current,previous:previous?.type==='plan' ? previous.profile : undefined,
       history:events.filter(e=>e.month===month),closed:closed(events,month),reassess,
-      categories:ledger.categories(),suggestions:prefills(ledger,month)})
+      categories:ledger.categories(),suggestions,manualCredits})
   }
 
   function checkNext(events:Event[]) {
@@ -99,7 +107,7 @@ export async function openPlanning(vault:VaultService,month:string,onRelease:()=
     },
     async approve(approved:boolean) {
       const {ledger,events} = read()
-      if (!approved || !pending) {
+      if (approved!==true || !pending) {
         pending = undefined
         throw new Error('Review and approve first')
       }
