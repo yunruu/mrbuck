@@ -5,6 +5,13 @@ import type { VaultService } from '../../vault/vault-service.ts'
 const recordId = 'mrbuck-ledger'
 const writing = new WeakSet<VaultService>()
 
+// Serialize the revision check and write across approved ledger and planning commands.
+export async function withWriter<T>(vault:VaultService, work:()=>Promise<T>):Promise<T> {
+  if (writing.has(vault)) throw new Error('Ledger write in progress')
+  writing.add(vault)
+  try { return await work() } finally { writing.delete(vault) }
+}
+
 /** Single active vault writer. Callers must release returned projections on vault lock. */
 export class LedgerVault {
   constructor(private readonly vault: VaultService) {}
@@ -25,9 +32,7 @@ export class LedgerVault {
     if (approved !== true || !Array.isArray(changes) || !changes.length) {
       throw new RangeError('Expected approved changes')
     }
-    if (writing.has(this.vault)) throw new Error('Ledger write in progress')
-    writing.add(this.vault)
-    try {
+    return withWriter(this.vault,async () => {
       // Copy before the first await so no caller can change the approved batch.
       const batch = structuredClone(changes)
       const history = await this.history()
@@ -36,8 +41,6 @@ export class LedgerVault {
       const ledger = new Ledger(next)
       await this.vault.putRecord('transaction', recordId, { version: 1, changes: next })
       return ledger
-    } finally {
-      writing.delete(this.vault)
-    }
+    })
   }
 }
