@@ -1,34 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="MrBuck logo: friendly young buck with floating dollar-sign halo">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" role="img" aria-label="MrBuck logo: friendly young buck with angled dollar signs hanging from both antlers">
   <title>MrBuck</title>
   <rect x="6" y="6" width="180" height="180" rx="40" fill="#F6FAFD" stroke="#B3CFE5" stroke-width="6"/>
 
-  <!-- Floating oval halo clearly separated from antlers -->
-  <ellipse cx="96" cy="32" rx="35" ry="15" fill="#B3CFE5" fill-opacity="0.34" stroke="#4A7FA7" stroke-width="5"/>
-  <!-- Crisp geometric dollar sign centered inside halo -->
-  <path d="M96 22.5v19M102 27c0-2.1-2.6-3.4-6-3.4s-6 1.3-6 3.4c0 2.2 2.5 3 6 3.6 3.5 .6 6 1.4 6 3.7 0 2.2-2.6 3.6-6 3.6s-6-1.4-6-3.6"
-        fill="none" stroke="#0A1931" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Left antler with angled dollar sign integrated into the outer horn branch -->
+  <path d="M74 88 C66 70 61 52 67 31"
+        fill="none" stroke="#1A3D63" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M65 65 C57 44 45 43.5 41.8 52"
+        fill="none" stroke="#1A3D63" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(36 68) rotate(20)">
+    <path d="M0 -18 L0 16 M8.6 -7.6 C8.6 -11.8 4.9 -13.8 0 -13.8 C-4.9 -13.8 -8.6 -11.6 -8.6 -7.4 C-8.6 -3.4 -4.5 -1.8 0 -0.5 C4.9 0.9 8.6 2.6 8.6 6.9 C8.6 11.2 4.9 13.8 0 13.8 C-4.9 13.8 -8.6 11.4 -8.6 7.2"
+          fill="none" stroke="#1A3D63" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 
-  <!-- Simple branching antlers (top at y=60, clear gap below halo bottom at y=47) -->
-  <path d="M74 98 C66 85 59 72 51 60 M63 79 L74 64"
-        fill="none" stroke="#1A3D63" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M118 98 C126 85 133 72 141 60 M129 79 L118 64"
-        fill="none" stroke="#1A3D63" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right antler with angled dollar sign integrated into the outer horn branch -->
+  <path d="M118 88 C126 70 131 52 125 31"
+        fill="none" stroke="#1A3D63" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M127 65 C135 44 147 43.5 150.2 52"
+        fill="none" stroke="#1A3D63" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="translate(156 68) rotate(-20)">
+    <path d="M0 -18 L0 16 M8.6 -7.6 C8.6 -11.8 4.9 -13.8 0 -13.8 C-4.9 -13.8 -8.6 -11.6 -8.6 -7.4 C-8.6 -3.4 -4.5 -1.8 0 -0.5 C4.9 0.9 8.6 2.6 8.6 6.9 C8.6 11.2 4.9 13.8 0 13.8 C-4.9 13.8 -8.6 11.4 -8.6 7.2"
+          fill="none" stroke="#1A3D63" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 
   <!-- Rounded ears -->
-  <path d="M62 106 C45 97 33 98 31 108 C30 118 44 126 61 123 Z" fill="#1A3D63"/>
-  <path d="M56 110 C47 106 40 107 39 111 C39 115 46 119 56 117 Z" fill="#B3CFE5"/>
-  <path d="M130 106 C147 97 159 98 161 108 C162 118 148 126 131 123 Z" fill="#1A3D63"/>
-  <path d="M136 110 C145 106 152 107 153 111 C153 115 146 119 136 117 Z" fill="#B3CFE5"/>
+  <path d="M61 102 C43 93 31 94 29 104 C28 114 42 122 60 119 Z" fill="#1A3D63"/>
+  <path d="M55 106 C46 102 39 103 38 107 C38 111 45 115 55 113 Z" fill="#B3CFE5"/>
+  <path d="M131 102 C149 93 161 94 163 104 C164 114 150 122 132 119 Z" fill="#1A3D63"/>
+  <path d="M137 106 C146 102 153 103 154 107 C154 111 147 115 137 113 Z" fill="#B3CFE5"/>
 
   <!-- Friendly rounded young buck face -->
-  <path d="M55 118 C55 96 73 86 96 86 C119 86 137 96 137 118 C137 145 121 169 96 169 C71 169 55 145 55 118 Z" fill="#1A3D63"/>
+  <path d="M54 114 C54 91 72 81 96 81 C120 81 138 91 138 114 C138 142 122 167 96 167 C70 167 54 142 54 114 Z" fill="#1A3D63"/>
 
   <!-- Restrained friendly eyes -->
-  <circle cx="79" cy="122" r="4.6" fill="#F6FAFD"/>
-  <circle cx="113" cy="122" r="4.6" fill="#F6FAFD"/>
+  <circle cx="78.5" cy="118" r="4.8" fill="#F6FAFD"/>
+  <circle cx="113.5" cy="118" r="4.8" fill="#F6FAFD"/>
 
   <!-- Soft light muzzle, rounded nose, and calm smile -->
-  <ellipse cx="96" cy="148" rx="23" ry="15" fill="#B3CFE5"/>
-  <ellipse cx="96" cy="142" rx="7.5" ry="5" fill="#0A1931"/>
-  <path d="M89 152 Q96 157.5 103 152" fill="none" stroke="#0A1931" stroke-width="3.4" stroke-linecap="round"/>
+  <ellipse cx="96" cy="145" rx="23.5" ry="15.5" fill="#B3CFE5"/>
+  <ellipse cx="96" cy="139" rx="7.6" ry="5.1" fill="#0A1931"/>
+  <path d="M89 149.5 Q96 155 103 149.5" fill="none" stroke="#0A1931" stroke-width="3.5" stroke-linecap="round"/>
 </svg>

@@ -193,9 +193,11 @@ test('Phase 8 production PWA: brand (32/64/192), responsive (360/768/1440), WCAG
       expect(res.status(), `GET ${path}`).toBe(200)
     }
     const iconSvg = await (await page.request.get(`${origin}/icon.svg`)).text()
-    expect(iconSvg).toContain('<ellipse')
     expect(iconSvg).toContain('#1A3D63')
-    expect(iconSvg).toContain('#4A7FA7')
+    expect(iconSvg).toContain('#B3CFE5')
+    expect(iconSvg).toContain('rotate(20)')
+    expect(iconSvg).toContain('rotate(-20)')
+    expect(iconSvg).not.toContain('halo')
     await page.setContent(`<!doctype html><html><body style="margin:0;display:flex;gap:16px">
       <img id="i32" src="${origin}/icon.svg" width="32" height="32" alt="MrBuck 32" />
       <img id="i64" src="${origin}/icon.svg" width="64" height="64" alt="MrBuck 64" />
