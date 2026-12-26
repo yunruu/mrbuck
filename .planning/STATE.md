@@ -1,17 +1,17 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_8_in_progress
-stopped_at: Phase 8 UI implemented, visual QA passed, both independent reviews completed and all CRITICAL/HIGH/MEDIUM findings resolved in code. Stopped per user request to continue final browser re-verification, verification docs, and completion report in a new chat session.
-last_updated: "2026-12-26T15:52:00Z"
-last_activity: 2026-12-26
-last_activity_desc: Implemented Phase 8 production React/Vite PWA (UX-01, UX-02, DASH-01, DASH-02), conducted independent security/architecture and UX/accessibility reviews (08-REVIEW.md), resolved all material findings, and verified npm run check, npm test (110/110), npm run test:phase1 (15/15), npm audit (0), and production builds.
-state_head: 1626539
+status: phase_8_complete
+stopped_at: Phase 8 complete on yunru/interface-and-brand (tested revision 8847e16). All 3 roadmap criteria PASS on automated + visual Chrome inspection; independent reviews resolved; verification, UAT runbook, measurements, PR draft, and handover docs updated. Awaiting explicit user approval before pushing/PR or proceeding to Phase 9.
+last_updated: "2026-12-27T00:18:00+08:00"
+last_activity: 2026-12-27
+last_activity_desc: Completed Phase 8 final browser re-verification (11/11 Chrome tests including local Qwen, 0 axe-core WCAG 2.2 AA violations, strict CSP + SW offline reload), fixed 360px visually-hidden table overflow and preview build mode (8847e16), inspected 32/64/192 px & 360/768/1440 px screenshots, and authored 08-VERIFICATION.md, 08-UAT.md, measurements.json, and PR.md.
+state_head: 8847e16
 progress:
   total_phases: 9
-  completed_phases: 3
-  total_plans: 36
-  completed_plans: 33
+  completed_phases: 4
+  total_plans: 44
+  completed_plans: 41
 milestone_name: MrBuck Singapore MVP
 ---
 
@@ -35,7 +35,12 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 5 only (`PRO-01`, `PLAN-01`, `PLAN-02`, `GOAL-01`, `CLOSE-01`):** **INCOMPLETE** — automated gates pass and PR #5 merged (`c5daca8`), physical 20-goal `p95` timing explicitly postponed by user on 2026-12-23 without waiver ([evidence](phases/05-financial-planning/05-VERIFICATION.md), [runbook](phases/05-financial-planning/05-UAT.md)).
   - **Phase 6 only (`AI-02`, `AI-03`):** **INCOMPLETE / MOBILE GATE 2 POSTPONED** — `AI-03` PASS; automated Gate 1 (`93.41%` precision, `75.83%` coverage on 240 unresolved / 300 distinct synthetic merchants), automated Mac Chrome Gate 2 (`p95 = 1,592.1 ms`, cold `2,644.6 ms`, release `5.4 ms`, `0` remaining workers), **physical Mac Chrome 159 Gate 2 PASS** (`p95 = 1,603.1 ms`, cold `2,367.8 ms`, release `11.1 ms`, cancel `0.20 ms` / `0.10 ms`), **physical Mac Safari 27.2 Gate 2 PASS** (`p95 = 6,217 ms`, cold `2,833 ms`, release `3 ms`, cancel `0 ms` / `0 ms`), Gate 3 (`100/100` adversarial scenarios, real-model UI harness round-trip, `0` leaks, missing/tampered file resilience), and [independent review](phases/06-embedded-intelligence/06-REVIEW.md) resolved (`bb97015` 4 MiB chunked SHA-256, `2692457` physical benchmark server). Physical mobile Gate 2 (iPhone Safari & midrange Android Chrome) was **explicitly postponed by user on 2026-12-26** to handle separately later (NOT passed and NOT waived; [verification](phases/06-embedded-intelligence/06-VERIFICATION.md), [measurements](phases/06-embedded-intelligence/measurements.json), [runbook](phases/06-embedded-intelligence/06-UAT.md)).
   - **Phase 7 only (`SYNC-01`, `SYNC-02`, `SYNC-03`):** **INCOMPLETE / PHYSICAL POSTPONED** — automated verification and independent review passed and PR #7 merged into `origin/main` at `0619aa7`. `SYNC-02` and `SYNC-03` PASS; `SYNC-01` remains **BLOCKED** pending explicitly postponed physical-device reconnect and separate mobile-network verification (`07-UAT.md`, neither passed nor waived).
-  - **Phase 8 only (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`):** **AUTHORISED** on 2026-12-26. **Phase 9 remains NOT AUTHORISED.** All earlier physical-device postponements reaffirmed without waivers or passes.
+  - **Phase 8 only (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`):** **COMPLETE (Automated + Visual Chrome Inspection PASS on `8847e16`; optional human VoiceOver/TalkBack & physical mobile PWA install spot-check in `08-UAT.md`).** All 3 roadmap criteria PASS; both independent reviews resolved ([review](phases/08-interface-and-brand/08-REVIEW.md), [verification](phases/08-interface-and-brand/08-VERIFICATION.md), [measurements](phases/08-interface-and-brand/measurements.json)). **Phase 9 remains NOT AUTHORISED.** All earlier physical-device postponements remain unchanged without waivers or passes.
+- **Phase 8 evidence (2026-12-27, tested code `8847e16` including user icon refinement `256de9d`)** — [verification](phases/08-interface-and-brand/08-VERIFICATION.md), [measurements](phases/08-interface-and-brand/measurements.json), [review](phases/08-interface-and-brand/08-REVIEW.md), [runbook](phases/08-interface-and-brand/08-UAT.md).
+  - **PASS** — `npm run check` (strict project, zero-DOM `tsconfig.domain.json` including `src/domain/presentation.ts`, isolated `experiments/phase1`).
+  - **PASS** — `npm test`: `19/19` files, `110/110` tests (`1.72 s`), including 9 Phase 8 presentation, WCAG contrast, DASH-02 coverage, encrypted `UiPrefsVault`, and paired-device colour sync tests.
+  - **PASS** — `MRBUCK_MODEL=experiments/phase1/.local npm run test:browser -- --reporter=verbose`: `7/7` files, `11/11` tests (`0` skipped, `92.08 s`) in real Chrome `159.0.8154.113` — 32/64/192 px icons, 360/768/1440 px responsive geometry (`0` overflow/clipped controls/obscured amounts), `0` `axe-core` WCAG 2.2 AA violations across 14 audited views/dialogs, identical & low-contrast `#FFFFF0` colour E2E across reload/restore/reset + inflow colour edit/reset, dashboard widgets/quick entry/filters/goal simulator/DASH-02 coverage actions, zero plaintext leaks after lock, and production `vite preview` strict CSP + `/sw.js` offline reload (`894 ms`).
+  - **PASS** — `npm run test:phase1`: `15/15` (`5.62 s`); `npm audit`: `0` vulnerabilities; `npm run build` (`349 ms`, `0` `__MRBUCK_APP_TEST__` references, `1` `serviceWorker` registration) and `npm run build:sync` (`259 ms`).
 - **Phase 7 evidence (2026-12-26)** — [verification](phases/07-device-replication/07-VERIFICATION.md), [measurements](phases/07-device-replication/measurements.json), [review](phases/07-device-replication/07-REVIEW.md).
   - **Automated PASS** — type checks, 101/101 unit and integration, 9/9 local-model Chrome, 15/15 isolated Phase 1, zero known audit vulnerabilities. Preview build and loopback HTTPS/WSS passed.
   - **SYNC-01 BLOCKED** — 20/20 Chrome reconnects at p95 586.8 ms on one Mac. The user explicitly postponed physical-device reconnect testing and separate mobile-network verification on 2026-12-26 to revisit later. Both remain required, with neither a pass nor a waiver.
@@ -54,7 +59,7 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 5:** Physical 20-goal `p95` timing explicitly postponed on 2026-12-23 (`05-UAT.md`).
   - **Phase 6 (user-reported, 2026-12-26):** Physical Mac Chrome 159 (`p95 = 1,603.1 ms`, cold `2,367.8 ms`, release `11.1 ms`, cancel `0.20 ms` / `0.10 ms`) and Physical Mac Safari 27.2 (`p95 = 6,217 ms`, cold `2,833 ms`, release `3 ms`, cancel `0 ms` / `0 ms`) passed all Gate 2 thresholds (`measurements.json`). Physical mobile Gate 2 (iPhone Safari & midrange Android Chrome) explicitly postponed by user on 2026-12-26 (`06-UAT.md`).
 
-Progress: 3/9 phases fully complete (33%). Phases 1, 5, 6 and 7 passed their automated gates and remain incomplete pending physical device verification.
+Progress: 4/9 phases fully complete (44%). Phases 1, 5, 6 and 7 passed their automated gates and remain incomplete pending physical device verification.
 
 ## Postponed Phase 1 Tests & Carry-Forward Risks
 
@@ -77,7 +82,7 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 - **Production default quantisation (`D-02` — Phase 1 carry-forward):** Final platform support and default AI model selection (`q4f16` vs `q8`) await physical iPhone 17 and midrange Android comparisons.
 - **Model redistribution & runtime release review:** `onnx-community/Qwen3-0.6B-ONNX` (rev `79346d37`) has no card licence or `LICENSE`/`NOTICE` file — maintain redistribution hold (user-selected local files only). `onnxruntime-web` uses a pinned dev build requiring release review and retesting before production.
-- **Phase 8 UI stack & packaging:** Evaluate whether to build the production PWA UI with React + Vite or zero-framework TypeScript + Vite (matching existing Phases 2–7 harnesses and `STACK.md` trade-offs), plus icon/SVG artwork, accessible chart rendering, and PWA manifest/service worker boundaries during `08-RESEARCH.md`.
+- **Phase 8 UI stack & packaging (RESOLVED):** Implemented production PWA with React 19.3.1 + Vite 8.4.5 strictly inside `src/app/`, preserving zero-DOM strict TypeScript in `src/domain/presentation.ts`, custom accessible CSS/DOM charts, user-refined 2D buck + angled antler `$` SVG/PNG/maskable icons (`256de9d`), and allowlisted `public/sw.js`.
 
 ## Accumulated Context
 
@@ -91,17 +96,7 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
 - Active branch `yunru/interface-and-brand` is branched from `origin/main` (`c2b711c`, containing merged Phase 7 PR #7 `0619aa7`) with same-name upstream and push remote on `origin`. **PR #8 remains open and untouched.**
-- **Phase 8 — Interface and brand (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`)** is in progress (all implementation tasks + independent review fixes committed locally). **Phase 9 remains NOT authorised.**
-- **Completed so far in Phase 8:**
-  - `08-CONTEXT.md`, `08-RESEARCH.md`, `08-PLAN.md`, `08-REVIEW.md` written under `.planning/phases/08-interface-and-brand/`.
-  - Production PWA implemented in `index.html`, `public/` (2D buck + `$` halo SVG/PNG icons, `manifest.webmanifest`, allowlisted `sw.js`), `vite.config.ts`, `src/domain/presentation.ts` (zero-DOM portable ES2023), `src/adapters/storage/ui-prefs-vault.ts`, and `src/app/` (React 19.3.1 + Vite 8.4.5).
-  - Two independent reviews (Security/Architecture + UX/Accessibility/Requirements) completed and all CRITICAL/HIGH/MEDIUM/LOW findings resolved (`08-REVIEW.md`).
-  - Post-fix verified PASS: `npm run check`, `npm test` (`19/19` files, `110/110` tests), `npm run test:phase1` (`15/15`), `npm audit` (`0` vulnerabilities), `npm run build` (`343 ms`), `npm run build:sync` (`253 ms`).
-- **Exact next steps on resume in new chat session:**
-  1. Run `npm run test:browser` (and optionally `MRBUCK_MODEL=experiments/phase1/.local npm run test:browser` if local model files exist) to verify the updated `tests/browser/app-ui.browser.test.ts` (32/64/192 px icon rendering, 360/768/1440 responsive & `axe-core`, inflow/outflow colour edit/reset/restore, PDF import, and production `vite preview` CSP + SW offline reload).
-  2. Visually inspect final rendered screenshots at 360/768/1440 px and confirm zero defects.
-  3. Record raw bundle/timing measurements in `.planning/phases/08-interface-and-brand/measurements.json`.
-  4. Write `.planning/phases/08-interface-and-brand/08-VERIFICATION.md`, `08-UAT.md` (with physical-device visual/UX/touch instructions if needed), and `PR.md`.
-  5. Update `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `.planning/ARCHITECTURE.md`, `.planning/STATE.md`, `AGENTS.md`, and `README.md`, ensure clean git tree, and deliver the 13-section Phase 8 completion report per `AGENTS.md` §10.
+- **Phase 8 — Interface and brand (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`)** is **COMPLETE** (tested code `8847e16` + documentation commit). All 3 roadmap criteria PASS on automated + visual Chrome inspection; both independent reviews resolved (`08-REVIEW.md`); `08-VERIFICATION.md`, `08-UAT.md`, `measurements.json`, and `PR.md` written.
+- **Next gate:** Awaiting explicit user approval to push/create a PR for `yunru/interface-and-brand` and/or proceed to **Phase 9 — Integration and release (`SEC-03`)** (Phase 9 remains **NOT authorised**).
 - Earlier Phase 1 Tests 4–7, optional Phase 2 Mac Touch ID (`02-UAT.md`), Phase 5 physical 20-goal timing (`05-UAT.md`), Phase 6 physical mobile Gate 2 (`06-UAT.md`), and Phase 7 physical-device reconnect and separate mobile-network verification (`07-UAT.md`) remain explicitly postponed to revisit later, without waivers or passes.
 - Do not push, merge, deploy, or create a remote PR without explicit user approval. Do not modify or merge PR #7 or PR #8.

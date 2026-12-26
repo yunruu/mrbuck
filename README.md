@@ -2,7 +2,7 @@
 
 A Singapore-first budgeting PWA with private, on-device financial guidance.
 
-**Phase 7 device replication is implemented locally. Physical verification remains open.** Phase 1 Mac laptop checks passed; remaining Phase 1 mobile/network UAT tests (Tests 4–7) are explicitly postponed to later. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
+**Phase 8 production PWA (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`) is complete locally on `yunru/interface-and-brand` (automated & visual Chrome verification PASS; optional human VoiceOver/mobile PWA UAT in `08-UAT.md`).** Phase 9 remains gated. Earlier postponed physical-device checks (Phase 1 Tests 4–7, optional Phase 2 Touch ID, Phase 5 20-goal timing, Phase 6 mobile Gate 2, and Phase 7 physical reconnect/mobile-network checks) remain open without waivers or passes. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
 
 ## Planning documents
 
@@ -15,6 +15,18 @@ A Singapore-first budgeting PWA with private, on-device financial guidance.
 - [Project state](.planning/STATE.md)
 
 The authoritative planning files live in this repository’s hidden .planning directory.
+
+## Production PWA (Phase 8)
+
+Run the local spending-first MrBuck PWA using synthetic financial data only:
+
+```sh
+npm run dev        # Development server on http://localhost:5173/
+npm run build      # Production build to dist/app/
+npm run preview    # Strict-CSP + service-worker preview on http://localhost:4178/
+```
+
+See [Phase 8 verification](.planning/phases/08-interface-and-brand/08-VERIFICATION.md), [independent review](.planning/phases/08-interface-and-brand/08-REVIEW.md), and [interactive UAT runbook](.planning/phases/08-interface-and-brand/08-UAT.md).
 
 ## Ledger and categories
 
