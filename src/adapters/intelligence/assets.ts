@@ -1,3 +1,5 @@
+import sodium from 'libsodium-wrappers-sumo'
+
 // Local Qwen3-0.6B-ONNX revision 79346d370dfae34801d26993fda9ae2372900fd0.
 export const inventory = [
   {
@@ -32,23 +34,43 @@ export const inventory = [
   }
 ] as const
 
-export function selectFiles(input:readonly File[]) {
-  return inventory.map(({path,size})=>{
-    const matches=input.filter(file=>file.name===path.split('/').at(-1) && file.size===size)
-    if (matches.length!==1) throw new Error('Select all six pinned local files')
+export const HASH_CHUNK_BYTES = 4 * 1024 * 1024
+
+export function selectFiles(input: readonly File[]) {
+  return inventory.map(({ path, size }) => {
+    const matches = input.filter(file => file.name === path.split('/').at(-1) && file.size === size)
+    if (matches.length !== 1) throw new Error('Select all six pinned local files')
     return matches[0]!
   })
 }
 
-export async function verify(files:readonly File[]) {
-  const assets = new Map<string,File>()
-  for (const [i,file] of selectFiles(files).entries()) {
+export async function sha256File(
+  file: Pick<Blob, 'size' | 'slice'>,
+  chunkBytes = HASH_CHUNK_BYTES,
+): Promise<string> {
+  if (!Number.isInteger(chunkBytes) || chunkBytes <= 0) throw new RangeError('Invalid chunk size')
+  await sodium.ready
+  const state = sodium.crypto_hash_sha256_init()
+  let offset = 0
+  while (offset < file.size) {
+    const end = Math.min(file.size, offset + chunkBytes)
+    const chunk = new Uint8Array(await file.slice(offset, end).arrayBuffer())
+    if (chunk.byteLength !== end - offset) throw new Error('Invalid model file')
+    sodium.crypto_hash_sha256_update(state, chunk)
+    offset = end
+  }
+  const digest = sodium.crypto_hash_sha256_final(state)
+  return Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')
+}
+
+export async function verify(files: readonly File[]) {
+  const assets = new Map<string, File>()
+  for (const [i, file] of selectFiles(files).entries()) {
     const pin = inventory[i]!
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))
-    if (Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==pin.hash) {
+    if (await sha256File(file) !== pin.hash) {
       throw new Error('Invalid model file')
     }
-    assets.set(pin.path,file)
+    assets.set(pin.path, file)
   }
   return assets
 }

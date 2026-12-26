@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { test, expect } from 'vitest'
-import { inventory, selectFiles, verify } from '../src/adapters/intelligence/assets.ts'
+import { HASH_CHUNK_BYTES, inventory, selectFiles, sha256File, verify } from '../src/adapters/intelligence/assets.ts'
 import { infer } from '../src/adapters/intelligence/session.ts'
 import { corpus } from './helpers/advice-corpus.ts'
 
@@ -8,10 +9,34 @@ test('reject malformed inventory before loading model or receiving private input
   const files = inventory.map(p => ({
     name: p.path.split('/').at(-1)!,
     size: p.size,
-    arrayBuffer: async () => new ArrayBuffer(0),
-  }) as File)
+    slice: (start = 0, end = p.size) => new Blob([new Uint8Array(Math.max(0, end - start))]),
+  }) as unknown as File)
   expect(() => selectFiles([...files, files[0]!])).toThrow()
   await expect(verify(files)).rejects.toThrow('Invalid model file')
+})
+
+test('chunked SHA-256 matches exact digest while bounding slice reads to chunk size', async () => {
+  expect(HASH_CHUNK_BYTES).toBe(4 * 1024 * 1024)
+  for (const length of [0, 1, 17, 64, 250]) {
+    const payload = Uint8Array.from({ length }, (_, i) => (i * 73 + 19) & 0xff)
+    const expected = createHash('sha256').update(payload).digest('hex')
+    let maxSlice = 0
+    const tracked: Pick<Blob, 'size' | 'slice'> = {
+      size: payload.byteLength,
+      slice(start = 0, end = payload.byteLength) {
+        maxSlice = Math.max(maxSlice, end - start)
+        return new Blob([payload.subarray(start, end)])
+      },
+    }
+    expect(await sha256File(tracked, 17)).toBe(expected)
+    expect(maxSlice).toBeLessThanOrEqual(17)
+  }
+  const truncated: Pick<Blob, 'size' | 'slice'> = {
+    size: 32,
+    slice: () => new Blob([new Uint8Array(4)]),
+  }
+  await expect(sha256File(truncated, 16)).rejects.toThrow('Invalid model file')
+  await expect(sha256File(truncated, 0)).rejects.toThrow('Invalid chunk size')
 })
 
 test('reject invalid batches, option counts and aborted signals before spawning worker', async () => {
