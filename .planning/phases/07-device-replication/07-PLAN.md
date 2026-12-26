@@ -9,3 +9,7 @@ Reviewed against [roadmap](../../ROADMAP.md#phase-7-device-replication) and [tru
 5. Run all five required commands, review independently and resolve findings. Update architecture, traceability, verification, physical runbook, PR notes and handover. Use [scope](07-CONTEXT.md) as acceptance checklist.
 
 A leaked QR, address substitution, stale session, replay, revoked credential or invalid payload must never bypass consent. Disconnect on lifecycle changes. Fail without partial writes. Revert feature commits to disable replication, preserve encrypted data and local credentials, and require a fresh backup before changing schema. Older writers cannot reconcile replication metadata. Do not downgrade a live vault.
+
+## Execution record
+
+Tasks 1–4 implemented and automated checks passed. Task 5 review and automated verification passed after fixes. Physical evidence remains BLOCKED. See [results](07-VERIFICATION.md), [review](07-REVIEW.md) and [runbook](07-UAT.md).

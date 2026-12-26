@@ -30,12 +30,13 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── AGENTS.md                 # Authoritative agent workflow, constraints, and folder map
 ├── CLAUDE.md / GEMINI.md     # Agent entrypoints referencing @AGENTS.md
 ├── README.md                 # Repo overview and links to planning + Phase 1 lab
-├── package.json              # Scripts (check, test, test:browser, test:phase1, harness:phase2) & pinned deps
+├── package.json              # Scripts (check, test, test:browser, test:phase1, harness:phase2, build:sync, lab:sync) & pinned deps
 ├── tsconfig.json             # Strict TypeScript config for src/ and tests/
 ├── vitest.config.ts          # Unit/integration Vitest config (Node + fake-indexeddb)
 ├── vitest.browser.config.ts  # Real-Chrome Playwright E2E Vitest config
 ├── vite.ai.ts                # Static 3-file public AI runtime Vite middleware/bundle plugin
 ├── vite.harness.config.ts    # Local Vite harness, including browser parser & AI runtime assets
+├── vite.sync.config.ts       # Dedicated synthetic HTTPS and WSS preview
 ├── .planning/                # Authoritative repo-native planning & tracking docs
 │   ├── STATE.md              # Live phase position, approval gate, blockers, decisions, handover
 │   ├── ROADMAP.md            # 9 horizontal-layer phases, dependencies, exit criteria
@@ -61,15 +62,17 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
 │   ├── domain/               # Portable ledger, categories, ingestion, planning & advice (`tsconfig.domain.json`)
+│   │   ├── replication.ts    # Portable causal history and conflict decisions
 │   │   ├── advice.ts         # Portable bounded AI requests, allowlisted decoding & deterministic explanations
 │   │   ├── planning/         # Monthly proposals, goal scenarios and close history
 │   │   └── ingestion/        # Portable statement layouts, evidence matching and monthly review
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
 │   ├── adapters/             # Platform adapters and storage/ for ledger and planning journals
+│   │   ├── replication/      # Authenticated direct sessions, encrypted files and setup-only Worker
 │   │   ├── intelligence/     # Local SHA-256 asset verification, PMI-calibrated WebGPU worker & session
 │   │   └── statements/       # File adapter, parser worker and approval session
-│   └── test-harness/         # Vault, statements, planner, advice controls and synthetic goal benchmark
+│   └── test-harness/         # Vault, statements, planner, advice, synthetic benchmarks and device replication lab
 ├── tests/                    # Vault, ledger, layout, monthly approval, property and Chrome regressions
 │   └── fixtures/             # Synthetic PDFs and reproducible Swift generator
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
