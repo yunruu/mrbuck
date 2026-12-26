@@ -4,7 +4,7 @@
 
 Singapore balanced MVP · Horizontal layers · 9 phases · 25 requirements
 
-**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 was explicitly authorised on 22 December 2026. Phase 4 alone was explicitly authorised on 22 December 2026 following PR #3. Phase 5 explicitly authorised on 23 December 2026. Physical timing postponed by user. Phase 6 authorised on 23 December 2026. Mobile Gate 2 postponed. Phase 7 alone authorised on 26 December 2026 after PR #6. All later phases remain gated.
+**Phase 1 authorised on 21 December 2026; Phase 2 authorised on 22 December 2026 by explicit user override while postponing remaining Phase 1 mobile/network UAT tests (Tests 4–7) to revisit later.** See [approval, postponement record and scope](STATE.md). Phase 3 was explicitly authorised on 22 December 2026. Phase 4 alone was explicitly authorised on 22 December 2026 following PR #3. Phase 5 explicitly authorised on 23 December 2026. Physical timing postponed by user. Phase 6 authorised on 23 December 2026. Mobile Gate 2 postponed. Phase 7 alone authorised on 26 December 2026 after PR #6; physical reconnect and separate mobile-network checks postponed and PR #7 merged at `0619aa7`. **Phase 8 alone (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`) explicitly authorised on 26 December 2026.** Phase 9 remains gated.
 
 The order separates platform constraints, persistence, financial rules, ingestion, planning, inference, replication, interface and integration. Phase-specific verification reports contain the measured results. Begin only after explicit implementation approval. Each phase requires a written phase plan, source check, tests, verification evidence and state update. If a gate fails, record the failure and resolve it before dependent work.
 
@@ -17,7 +17,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 - [ ] **Phase 5: Financial planning** — calculate, simulate and close months.
 - [ ] **Phase 6: Embedded intelligence** — explain and classify locally.
 - [ ] **Phase 7: Device replication** — connect and merge without financial relays.
-- [ ] **Phase 8: Interface and brand** — present the services through an accessible PWA.
+- [x] **Phase 8: Interface and brand** — present the services through an accessible PWA *(automated & visual Chrome inspection PASS; optional human VoiceOver/mobile PWA UAT in `08-UAT.md`)*.
 - [ ] **Phase 9: Integration and release** — verify complete journeys and privacy.
 
 ## Phase Details
@@ -106,7 +106,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. Review the buck, dollar-sign halo and wordmark at 32, 64 and 192 px for the icon and layouts at 360, 768 and 1440 px. No clipped controls or obscured amounts. Check keyboard navigation and screen-reader labels.
 2. Verify every category can change and reset colour in budget, inflow and outflow views after reload, restore and sync. Test identical colours and low-contrast choices. Require visible labels, 4.5 to 1 ordinary text contrast and 3 to 1 meaningful graphic contrast.
 3. Demonstrate widget changes, quick entry, review filters, scenario comparison and per-account coverage states. Exercise import, confirm, no activity, snooze and dismiss. Zero incomplete cases displayed as confirmed cash.
-**Plans:** TBD
+**Plans:** [8/8 tasks complete](phases/08-interface-and-brand/08-PLAN.md). [Verification](phases/08-interface-and-brand/08-VERIFICATION.md) and [independent reviews](phases/08-interface-and-brand/08-REVIEW.md) passed on `8847e16` (optional human VoiceOver/mobile PWA runbook in [08-UAT.md](phases/08-interface-and-brand/08-UAT.md)).
 
 ### Phase 9: Integration and release
 **Goal:** Verify the complete MVP across installed browsers and enforce the privacy boundary.
@@ -129,5 +129,5 @@ The order separates platform constraints, persistence, financial rules, ingestio
 | 5. Financial planning | 4/5 | Incomplete · device timing postponed | — |
 | 6. Embedded intelligence | 4/5 | Incomplete · automated + Mac Chrome/Safari PASS; physical mobile Gate 2 postponed | — |
 | 7. Device replication | 4/5 | Incomplete · physical-device and mobile-network checks postponed | — |
-| 8. Interface and brand | 0/TBD | Pending | — |
+| 8. Interface and brand | 8/8 | Complete ([automated & visual PASS](phases/08-interface-and-brand/08-VERIFICATION.md)) | 2026-12-27 |
 | 9. Integration and release | 0/TBD | Pending | — |

@@ -5,8 +5,8 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 ## v1 Requirements
 
 ### Identity and access
-- [ ] **UX-01** Show MrBuck with a simple, cute, modern 2D buck and dollar-sign halo. Use a blue shell and brighter accents in budget review and inflow/outflow charts.
-- [ ] **UX-02** Users can change and reset each category’s colour. Apply it consistently across charts, legends and reviews, including after sync and restore. Use text or symbols alongside colour.
+- [x] **UX-01** Show MrBuck with a simple, cute, modern 2D buck and dollar-sign halo *(refined to angled antler dollar signs in `256de9d`)*. Use a blue shell and brighter accents in budget review and inflow/outflow charts.
+- [x] **UX-02** Users can change and reset each category’s colour. Apply it consistently across charts, legends and reviews, including after sync and restore. Use text or symbols alongside colour.
 - [ ] **SEC-01** Require simple local security setup before storing financial data. Encrypt records and personal settings, support passphrase unlock, optional supported biometric unlock, inactivity lock and a recovery key.
 - [ ] **SEC-02** Users can configure reminders, export encrypted backups and restore with a supported credential. Reject incomplete or altered files before replacing data and explain that a recovery key alone cannot recover missing records.
 - [ ] **SEC-03** Keep all financial information, prompts, statements and backups off servers, including relays and logs. Work offline after setup except for network-dependent pairing and transfers.
@@ -27,8 +27,8 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 - [x] **CAT-02** Classify using merchant, MCC and payer data when present. Remember confirmed corrections locally, respect one-time exceptions and explicit rules, and request review for ambiguous patterns.
 
 ### Everyday decisions
-- [ ] **DASH-01** Show spending headroom first, then goals, contextual insights and configurable widgets. Separate detailed views for budget review and inflows/outflows from the main dashboard.
-- [ ] **DASH-02** Show per-account freshness and coverage. Let users import, confirm records or no activity, defer or dismiss a reminder, and identify provisional figures when data is incomplete.
+- [x] **DASH-01** Show spending headroom first, then goals, contextual insights and configurable widgets. Separate detailed views for budget review and inflows/outflows from the main dashboard.
+- [x] **DASH-02** Show per-account freshness and coverage. Let users import, confirm records or no activity, defer or dismiss a reminder, and identify provisional figures when data is incomplete.
 - [x] **PLAN-01** Handle multiple fixed and variable incomes. Suggest an editable conservative baseline, separate windfalls and require approval for proposed extra-income allocations.
 - [x] **PLAN-02** Propose a personalised budget on onboarding and reassess after imports or financial changes. Explain differences and preserve prior versions. Reject stale approvals.
 - [ ] **GOAL-01** Allocate savings across competing goals with targets, priorities, deadlines and overrides. Show shortfalls and alternatives. Users can visually simulate changes across goals and discard or approve a scenario.
@@ -74,10 +74,10 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | SYNC-01 | Phase 7 | [BLOCKED · physical-device and mobile-network verification postponed](phases/07-device-replication/07-VERIFICATION.md) |
 | SYNC-02 | Phase 7 | [PASS · automated disruption and fallback](phases/07-device-replication/07-VERIFICATION.md) |
 | SYNC-03 | Phase 7 | [PASS · model-free secondary](phases/07-device-replication/07-VERIFICATION.md) |
-| UX-01 | Phase 8 | Pending |
-| UX-02 | Phase 8 | Pending |
-| DASH-01 | Phase 8 | Pending |
-| DASH-02 | Phase 8 | Pending |
+| UX-01 | Phase 8 | [PASS · automated & visual Chrome inspection](phases/08-interface-and-brand/08-VERIFICATION.md) |
+| UX-02 | Phase 8 | [PASS · automated & visual Chrome inspection](phases/08-interface-and-brand/08-VERIFICATION.md) |
+| DASH-01 | Phase 8 | [PASS · automated & visual Chrome inspection](phases/08-interface-and-brand/08-VERIFICATION.md) |
+| DASH-02 | Phase 8 | [PASS · automated & visual Chrome inspection](phases/08-interface-and-brand/08-VERIFICATION.md) |
 | SEC-03 | Phase 9 | Pending |
 
 Coverage of v1 scope is 25 of 25. Verification is tracked by requirement above.

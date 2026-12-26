@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-27",
+  "testedRevision": "8847e16",
+  "iconRevision": "256de9d",
+  "kind": "automated_and_visual_chrome_inspection",
+  "environment": {
+    "os": "macOS (Apple Silicon)",
+    "node": "26.13.1",
+    "chrome": "159.0.8154.113",
+    "vite": "8.4.5",
+    "react": "19.3.1",
+    "axeCore": "4.14.1"
+  },
+  "checks": {
+    "npmRunCheck": { "status": "PASS", "scopes": ["tsconfig.json", "tsconfig.domain.json", "experiments/phase1"] },
+    "npmTest": { "status": "PASS", "files": 19, "tests": 110, "durationSeconds": 1.72 },
+    "npmRunTestBrowserWithLocalModel": {
+      "status": "PASS",
+      "files": 7,
+      "tests": 11,
+      "skipped": 0,
+      "durationSeconds": 92.08,
+      "appUiMainE2EMs": 7551,
+      "appUiProductionPreviewCspSwMs": 894,
+      "replicationReconnectP95Ms": 582.3,
+      "localQwenEvalMs": 91834
+    },
+    "npmRunTestPhase1": { "status": "PASS", "tests": 15, "durationSeconds": 5.62 },
+    "npmAudit": { "status": "PASS", "vulnerabilities": 0 }
+  },
+  "builds": {
+    "productionApp": {
+      "command": "npm run build",
+      "outDir": "dist/app",
+      "durationMs": 349,
+      "modulesTransformed": 83,
+      "testHookReferencesInMainBundle": 0,
+      "serviceWorkerRegistrationsInMainBundle": 1,
+      "chunksKb": {
+        "indexHtml": { "raw": 0.82, "gzip": 0.46 },
+        "mainCss": { "raw": 18.97, "gzip": 4.25 },
+        "mainJs": { "raw": 1100.5, "gzip": 359.35 },
+        "sessionJs": { "raw": 2.61, "gzip": 1.45 },
+        "qrJs": { "raw": 14.49, "gzip": 6.42 },
+        "qrDecodeJs": { "raw": 37.1, "gzip": 15.19 },
+        "modelWorkerJs": { "raw": 540.03 },
+        "parserWorkerJs": { "raw": 828.24 },
+        "pdfWorkerMjs": { "raw": 1271.91 },
+        "aiRuntimeTransformersJs": { "raw": 587.91 },
+        "aiRuntimeOrtMjs": { "raw": 53.05 },
+        "aiRuntimeOrtWasm": { "raw": 26861.77, "gzip": 6762.79 }
+      }
+    },
+    "syncPreview": {
+      "command": "npm run build:sync",
+      "outDir": "dist/sync",
+      "durationMs": 259,
+      "modulesTransformed": 47,
+      "syncMainJsKb": { "raw": 729.03, "gzip": 252.39 }
+    }
+  },
+  "visualAndAccessibility": {
+    "iconSizesPx": [32, 64, 192],
+    "viewportsPx": [
+      { "width": 360, "height": 800, "horizontalOverflow": false, "clippedNav": 0, "obscuredAmounts": 0 },
+      { "width": 768, "height": 1024, "horizontalOverflow": false, "clippedNav": 0, "obscuredAmounts": 0 },
+      { "width": 1440, "height": 900, "horizontalOverflow": false, "clippedNav": 0, "obscuredAmounts": 0 }
+    ],
+    "axeCoreWcag22AaViolations": 0,
+    "axeAuditedStates": [
+      "AuthGate 1440",
+      "AuthGate 360",
+      "QuickEntryDialog open",
+      "GoalsView 1440",
+      "Dashboard 1440",
+      "Dashboard 768",
+      "Dashboard 360",
+      "CategoryColourEditor open (low-contrast #FFFFF0)",
+      "BudgetReview 1440 (low-contrast & identical custom colours)",
+      "BudgetReview 360",
+      "CashFlowView 1440",
+      "CashFlowView 360",
+      "SettingsView 1440",
+      "StatementsView 1440 with loaded PDF preview"
+    ],
+    "contrastRatios": {
+      "inkOnCanvas": 16.73,
+      "primaryOnCanvas": 10.58,
+      "secondaryTextOnCanvas": 7.57,
+      "accentOnCanvasNonTextOnly": 4.1,
+      "borderOnCanvasNonText": 3.27,
+      "lowContrastOutlineThreshold": 3.0
+    }
+  },
+  "physicalScreenReaderAndMobileUat": null
+}

@@ -3,3 +3,4 @@ node_modules/
 dist/
 experiments/phase1/.local/
 .DS_Store
+.vitest/
