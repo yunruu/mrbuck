@@ -16,16 +16,16 @@ export async function withWriter<T>(vault:VaultService, work:()=>Promise<T>):Pro
 export class LedgerVault {
   constructor(private readonly vault: VaultService) {}
 
-  private async history(): Promise<Change[]> {
+  private async history(): Promise<{changes:Change[],ends:number[]}> {
     const record = await this.vault.getRecord('transaction', recordId)
-    if (!record) return []
+    if (!record) return {changes:[],ends:[]}
     const { version, changes } = record.payload
     if (version !== 1 || !Array.isArray(changes)) throw new RangeError('Unsupported ledger record')
-    return changes
+    return {changes,ends:Array.isArray(record.payload.ends)?record.payload.ends:[changes.length]}
   }
 
   async read(): Promise<Ledger> {
-    return new Ledger(await this.history())
+    return new Ledger((await this.history()).changes)
   }
 
   async commit(expectedRevision: number, changes: readonly Change[], approved: boolean): Promise<Ledger> {
@@ -35,11 +35,11 @@ export class LedgerVault {
     return withWriter(this.vault,async () => {
       // Copy before the first await so no caller can change the approved batch.
       const batch = structuredClone(changes)
-      const history = await this.history()
+      const {changes:history,ends} = await this.history()
       if (history.length !== expectedRevision) throw new RangeError('Stale ledger revision')
       const next = history.concat(batch)
       const ledger = new Ledger(next)
-      await this.vault.putRecord('transaction', recordId, { version: 1, changes: next })
+      await this.vault.putRecord('transaction', recordId, { version: 1, changes: next, ends:[...ends,next.length] })
       return ledger
     })
   }
