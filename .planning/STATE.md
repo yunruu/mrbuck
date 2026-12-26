@@ -1,12 +1,12 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_8_authorised
-stopped_at: Phase 8 (Interface and brand — UX-01, UX-02, DASH-01, DASH-02) explicitly authorised on 2026-12-26 from origin/main (c2b711c, containing merged Phase 7 PR #7 at 0619aa7). All earlier physical-device postponements remain explicitly postponed without waiver.
-last_updated: "2026-12-26T15:05:00Z"
+status: phase_8_in_progress
+stopped_at: Phase 8 UI implemented, visual QA passed, both independent reviews completed and all CRITICAL/HIGH/MEDIUM findings resolved in code. Stopped per user request to continue final browser re-verification, verification docs, and completion report in a new chat session.
+last_updated: "2026-12-26T15:52:00Z"
 last_activity: 2026-12-26
-last_activity_desc: Verified origin/main includes Phase 7 PR #7 (0619aa7) and PR #9 (c2b711c), verified PR #8 remains open untouched, created feature branch yunru/interface-and-brand, and recorded explicit Phase 8 authorisation and carried-forward postponements.
-state_head: c2b711c
+last_activity_desc: Implemented Phase 8 production React/Vite PWA (UX-01, UX-02, DASH-01, DASH-02), conducted independent security/architecture and UX/accessibility reviews (08-REVIEW.md), resolved all material findings, and verified npm run check, npm test (110/110), npm run test:phase1 (15/15), npm audit (0), and production builds.
+state_head: 1626539
 progress:
   total_phases: 9
   completed_phases: 3
@@ -90,7 +90,18 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- Active branch `yunru/interface-and-brand` is branched from `origin/main` (`c2b711c`, containing merged Phase 7 PR #7 `0619aa7`) with same-name upstream and push remote on `origin`.
-- **Phase 8 — Interface and brand (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`)** is authorised and in progress. **Phase 9 remains NOT authorised.**
+- Active branch `yunru/interface-and-brand` is branched from `origin/main` (`c2b711c`, containing merged Phase 7 PR #7 `0619aa7`) with same-name upstream and push remote on `origin`. **PR #8 remains open and untouched.**
+- **Phase 8 — Interface and brand (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`)** is in progress (all implementation tasks + independent review fixes committed locally). **Phase 9 remains NOT authorised.**
+- **Completed so far in Phase 8:**
+  - `08-CONTEXT.md`, `08-RESEARCH.md`, `08-PLAN.md`, `08-REVIEW.md` written under `.planning/phases/08-interface-and-brand/`.
+  - Production PWA implemented in `index.html`, `public/` (2D buck + `$` halo SVG/PNG icons, `manifest.webmanifest`, allowlisted `sw.js`), `vite.config.ts`, `src/domain/presentation.ts` (zero-DOM portable ES2023), `src/adapters/storage/ui-prefs-vault.ts`, and `src/app/` (React 19.3.1 + Vite 8.4.5).
+  - Two independent reviews (Security/Architecture + UX/Accessibility/Requirements) completed and all CRITICAL/HIGH/MEDIUM/LOW findings resolved (`08-REVIEW.md`).
+  - Post-fix verified PASS: `npm run check`, `npm test` (`19/19` files, `110/110` tests), `npm run test:phase1` (`15/15`), `npm audit` (`0` vulnerabilities), `npm run build` (`343 ms`), `npm run build:sync` (`253 ms`).
+- **Exact next steps on resume in new chat session:**
+  1. Run `npm run test:browser` (and optionally `MRBUCK_MODEL=experiments/phase1/.local npm run test:browser` if local model files exist) to verify the updated `tests/browser/app-ui.browser.test.ts` (32/64/192 px icon rendering, 360/768/1440 responsive & `axe-core`, inflow/outflow colour edit/reset/restore, PDF import, and production `vite preview` CSP + SW offline reload).
+  2. Visually inspect final rendered screenshots at 360/768/1440 px and confirm zero defects.
+  3. Record raw bundle/timing measurements in `.planning/phases/08-interface-and-brand/measurements.json`.
+  4. Write `.planning/phases/08-interface-and-brand/08-VERIFICATION.md`, `08-UAT.md` (with physical-device visual/UX/touch instructions if needed), and `PR.md`.
+  5. Update `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `.planning/ARCHITECTURE.md`, `.planning/STATE.md`, `AGENTS.md`, and `README.md`, ensure clean git tree, and deliver the 13-section Phase 8 completion report per `AGENTS.md` §10.
 - Earlier Phase 1 Tests 4–7, optional Phase 2 Mac Touch ID (`02-UAT.md`), Phase 5 physical 20-goal timing (`05-UAT.md`), Phase 6 physical mobile Gate 2 (`06-UAT.md`), and Phase 7 physical-device reconnect and separate mobile-network verification (`07-UAT.md`) remain explicitly postponed to revisit later, without waivers or passes.
 - Do not push, merge, deploy, or create a remote PR without explicit user approval. Do not modify or merge PR #7 or PR #8.
