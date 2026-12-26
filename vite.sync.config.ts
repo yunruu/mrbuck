@@ -19,7 +19,7 @@ export default defineConfig(({isPreview})=>{
     preview:{
       host:'0.0.0.0',port:4177,strictPort:true,cors:false,
       ...(isPreview && {https:{cert:readFileSync('.npm-cache/sync-cert.pem'),key:readFileSync('.npm-cache/sync-key.pem')}}),
-      headers:{'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; style-src 'unsafe-inline'; frame-ancestors 'none'"},
+      headers:{'Content-Security-Policy':"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src data:; connect-src 'self' data: blob:; style-src 'unsafe-inline'; frame-ancestors 'none'"},
     },
   }
 })
