@@ -105,6 +105,12 @@
     </section>
 
     <section>
+      <h2>Optional on-device suggestions</h2>
+      <p>Select local Qwen3-0.6B q4f16 files (579 MB). Files stay on this device. The worker verifies them on each request. You can always continue manually.</p>
+      <label>Five model JSON files <input id="aiConfig" type="file" multiple accept=".json"></label>
+      <label>Model weights <input id="aiWeights" type="file" accept=".onnx"></label>
+    </section>
+    <section>
       <h2>3. Statement review</h2>
       <button id="openStatements">Open monthly review</button>
       <p role="status" id="statementStatus"></p>

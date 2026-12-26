@@ -14,7 +14,7 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 ### On-device intelligence
 - [ ] **AI-01** Primary setup requires a compatible open-source Hugging Face model. Check compatibility, show download size, verify assets, run a local test and explain failures. Preserve access to existing records if cached assets disappear.
 - [ ] **AI-02** Use embedded AI for ambiguous categorisation and personalised explanations. Reuse rules first, batch work, allow cancellation and release idle resources. No continuous inference or remote fallback.
-- [ ] **AI-03** Calculate money deterministically. Validate AI output and show proposed changes and their effects for explicit approval before applying them.
+- [x] **AI-03** Calculate money deterministically. Validate AI output and show proposed changes and their effects for explicit approval before applying them.
 
 ### Profile and capture
 - [x] **PRO-01** Users can skip onboarding questions, enter estimates and edit the profile anytime. Distinguish estimated, inferred and confirmed fields. Offer statement prefills for confirmation.
@@ -69,8 +69,8 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | PLAN-02 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
 | GOAL-01 | Phase 5 | [BLOCKED · physical timing](phases/05-financial-planning/05-VERIFICATION.md) |
 | CLOSE-01 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
-| AI-02 | Phase 6 | Pending |
-| AI-03 | Phase 6 | Pending |
+| AI-02 | Phase 6 | [BLOCKED · mobile Gate 2 postponed (Mac Chrome/Safari PASS)](phases/06-embedded-intelligence/06-VERIFICATION.md) |
+| AI-03 | Phase 6 | [PASS](phases/06-embedded-intelligence/06-VERIFICATION.md) |
 | SYNC-01 | Phase 7 | Pending |
 | SYNC-02 | Phase 7 | Pending |
 | SYNC-03 | Phase 7 | Pending |

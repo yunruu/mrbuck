@@ -1,3 +1,5 @@
+import { assistance } from './advice.ts'
+import { categoryRequest, unresolved } from '../domain/advice.ts'
 import { detect, extract, minor, type Mapping } from '../domain/ingestion/layouts.ts'
 import { money } from '../domain/values.ts'
 import type { Choice, Statement, preview } from '../domain/ingestion/review.ts'
@@ -135,6 +137,7 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
   const opened = await openReview(vault,() => finish('Draft closed.')).catch(() => null)
   if (!opened || opened.signal.aborted) return finish('Unlock the vault and try again.')
   const session = opened
+  const ai=assistance(session.signal)
   window.addEventListener('pagehide',() => session.cancel(),{signal:session.signal})
   const files:Statement[] = []
   const choices = new Map<string,Choice>()
@@ -155,10 +158,12 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
   const approve = button('Approve entire month',() => save(() => session.approve(true)))
   const cancel = button('Cancel import',() => session.cancel())
   function invalidate() {
+    ai.reset()
     session.invalidate()
     approve.disabled = true
   }
   async function save(write:() => Promise<unknown>) {
+    ai.reset()
     root.inert = true
     try { await write(); finish('Approved changes saved.') }
     catch { finish('Write failed or interrupted. Reload and check saved entries before retrying.') }
@@ -233,6 +238,27 @@ export async function startStatements(vault:VaultService,root:HTMLElement) {
       card.oninput = invalidate
       view.append(card)
       return {card,flag:!!row.issues.length || !!row.matches.length || reason==='review'}
+    })
+    const labels=ledger.categories()
+    const pending=unresolved(result.rows).flatMap(index=>{
+      const row=result.rows[index]!
+      const request=categoryRequest(row.merchant,labels)
+      return request ? [{index,request}] : []
+    })
+    ai.offer(view,'Suggest categories locally',pending.map(p=>p.request),(answers,output)=>{
+      answers.forEach((id,i)=>{
+        const label=labels.find(c=>c.id===id)
+        if (!label) return
+        const index=pending[i]!.index
+        const row=result.rows[index]!
+        const line=el('div',row.account+' · line '+(row.index+1)+' · '+row.merchant+' → '+label.name+' ')
+        line.append(button('Use in preview',()=>{
+          const selection=cards[index]!.card.querySelector<HTMLSelectElement>('select[aria-label="Category"]')!
+          selection.value=label.id
+          try { collect(); render() } catch { invalidate(); status.textContent='Check corrections.' }
+        }))
+        output.append(line)
+      })
     })
     uncertain.onchange = () => cards.forEach(({card,flag}) => { card.hidden = uncertain.checked && !flag })
     collect = () => { for (const [id,read] of edits) choices.set(id,read()) }

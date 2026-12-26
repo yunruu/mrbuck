@@ -9,6 +9,7 @@
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:phase1": "node --test experiments/phase1/test/*.test.mjs",
     "harness:phase2": "vite --config vite.harness.config.ts",
+    "bench:phase6": "node src/test-harness/ai-benchmark-server.mjs",
     "prepare:assets": "node experiments/phase1/prepare.mjs",
     "serve": "node experiments/phase1/server.mjs"
   },

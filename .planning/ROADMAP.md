@@ -86,7 +86,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. Evaluate 300 labelled, merchant-disjoint examples with at least 100 unresolved after rules. Target 90% precision on suggested categories with at least 60% coverage of unresolved rows. Report abstentions and performance by category.
 2. For 30 runs per supported device, target 95th percentile under 15 seconds for 20 ambiguous rows with a warm model. Report cold time separately. Cancellation stops further batches within 2 seconds. Idle workers terminate within 30 seconds.
 3. Across 100 scenarios including misleading statement text, every displayed amount matches the calculation engine. Zero unapproved writes, invalid category IDs or remote inference requests. A failed suggestion leaves the review usable.
-**Plans:** TBD
+**Plans:** [5/5 automated tasks implemented](phases/06-embedded-intelligence/06-PLAN.md). [Automated Gates 1–3 + physical Mac Chrome 159 & Mac Safari 27.2 Gate 2 PASS](phases/06-embedded-intelligence/06-VERIFICATION.md) and [independent review](phases/06-embedded-intelligence/06-REVIEW.md) resolved; physical mobile Gate 2 explicitly postponed on 2026-12-26 ([runbook](phases/06-embedded-intelligence/06-UAT.md)).
 
 ### Phase 7: Device replication
 **Goal:** Keep paired vaults consistent over authenticated direct channels.
@@ -127,7 +127,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 | 3. Ledger and categories | 5/5 | Complete (automated PASS) | 2026-12-22 |
 | 4. Statement ingestion | 5/5 | Complete ([automated PASS](phases/04-statement-ingestion/04-VERIFICATION.md)) | 2026-12-22 |
 | 5. Financial planning | 4/5 | Incomplete · device timing postponed | — |
-| 6. Embedded intelligence | 0/TBD | Pending | — |
+| 6. Embedded intelligence | 4/5 | Incomplete · automated + Mac Chrome/Safari PASS; physical mobile Gate 2 postponed | — |
 | 7. Device replication | 0/TBD | Pending | — |
 | 8. Interface and brand | 0/TBD | Pending | — |
 | 9. Integration and release | 0/TBD | Pending | — |

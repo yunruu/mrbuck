@@ -98,6 +98,15 @@ test('Chrome parses synthetic files locally, rejects scans and wrong passwords a
     await load(pdf('protected'),'private-file.pdf')
     await review.getByText('1 added',{exact:false}).waitFor({timeout:5000})
     expect(await review.getByLabel('PDF password').inputValue()).toBe('')
+    await review.getByText('Suggest categories locally').click()
+    await review.getByText('Local AI unavailable.',{exact:false}).waitFor()
+    expect(await review.getByText('Approve entire month').isEnabled()).toBe(true)
+    await page.locator('#aiConfig').setInputFiles([
+      {name:'config.json',mimeType:'application/json',buffer:Buffer.from('{}')},
+    ])
+    await review.getByText('Suggest categories locally').click()
+    await review.getByText('Local AI unavailable.',{exact:false}).waitFor()
+    expect(await review.getByText('Approve entire month').isEnabled()).toBe(true)
     await review.getByText('Cancel import').click()
     expect(await review.innerText()).toBe('')
     await open()
