@@ -111,6 +111,7 @@ export interface PairedPeerTrust {
 }
 
 export interface DeviceLocalIdentity {
+  readonly replication?: {readonly nonce:string; readonly ciphertext:string}
   readonly deviceId: string
   readonly createdAt: string
   readonly localIdentityPublicKeyB64: string

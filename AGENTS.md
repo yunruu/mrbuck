@@ -30,12 +30,13 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 ├── AGENTS.md                 # Authoritative agent workflow, constraints, and folder map
 ├── CLAUDE.md / GEMINI.md     # Agent entrypoints referencing @AGENTS.md
 ├── README.md                 # Repo overview and links to planning + Phase 1 lab
-├── package.json              # Scripts (check, test, test:browser, test:phase1, harness:phase2) & pinned deps
+├── package.json              # Scripts (check, test, test:browser, test:phase1, harness:phase2, build:sync, lab:sync) & pinned deps
 ├── tsconfig.json             # Strict TypeScript config for src/ and tests/
 ├── vitest.config.ts          # Unit/integration Vitest config (Node + fake-indexeddb)
 ├── vitest.browser.config.ts  # Real-Chrome Playwright E2E Vitest config
 ├── vite.ai.ts                # Static 3-file public AI runtime Vite middleware/bundle plugin
 ├── vite.harness.config.ts    # Local Vite harness, including browser parser & AI runtime assets
+├── vite.sync.config.ts       # Dedicated synthetic HTTPS and WSS preview
 ├── .planning/                # Authoritative repo-native planning & tracking docs
 │   ├── STATE.md              # Live phase position, approval gate, blockers, decisions, handover
 │   ├── ROADMAP.md            # 9 horizontal-layer phases, dependencies, exit criteria
@@ -56,19 +57,22 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 │       ├── 03-ledger-and-categories/
 │       ├── 04-statement-ingestion/
 │       ├── 05-financial-planning/ # Approval, research, plan, evidence and review
-│       └── 06-embedded-intelligence/ # Context, research, plan, verification, review & UAT runbook
+│       ├── 06-embedded-intelligence/ # Context, research, plan, verification, review & UAT runbook
+│       └── 07-device-replication/ # SYNC-01 through SYNC-03
 ├── src/                      # Production application code (strictly isolated from experiments/)
 │   ├── index.ts              # Public Phase 2 exports
 │   ├── domain/               # Portable ledger, categories, ingestion, planning & advice (`tsconfig.domain.json`)
+│   │   ├── replication.ts    # Portable causal history and conflict decisions
 │   │   ├── advice.ts         # Portable bounded AI requests, allowlisted decoding & deterministic explanations
 │   │   ├── planning/         # Monthly proposals, goal scenarios and close history
 │   │   └── ingestion/        # Portable statement layouts, evidence matching and monthly review
 │   ├── ports/                # Portable interfaces (clock, crypto, storage, biometric)
 │   ├── vault/                # Portable strict-TS encrypted vault domain (zero DOM/browser deps)
 │   ├── adapters/             # Platform adapters and storage/ for ledger and planning journals
+│   │   ├── replication/      # Authenticated direct sessions, encrypted files and setup-only Worker
 │   │   ├── intelligence/     # Local SHA-256 asset verification, PMI-calibrated WebGPU worker & session
 │   │   └── statements/       # File adapter, parser worker and approval session
-│   └── test-harness/         # Vault, statements, planner, advice controls and synthetic goal benchmark
+│   └── test-harness/         # Vault, statements, planner, advice, synthetic benchmarks and device replication lab
 ├── tests/                    # Vault, ledger, layout, monthly approval, property and Chrome regressions
 │   └── fixtures/             # Synthetic PDFs and reproducible Swift generator
 └── experiments/              # Disposable prototypes (strictly isolated from future product code)
@@ -89,8 +93,10 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 6 — Embedded intelligence (AI-02 and AI-03) only** by explicit user approval on 2026-12-23 after PR #5 merged. Physical goal timing explicitly postponed on 2026-12-23. Phase 5 remains incomplete. Phase 1 UAT Tests 4–7 remain postponed and optional Phase 2 physical Touch ID remains open. See [state](.planning/STATE.md).
-- **Not authorised:** Phase 7 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Currently authorised:** **Phase 7 — Device replication (SYNC-01, SYNC-02, SYNC-03) only** by explicit user approval on 2026-12-26 after PR #6 merged at 7c2c47b. See [state](.planning/STATE.md).
+- **Explicitly postponed to revisit later, no waivers or passes:** Phase 1 Tests 4–7 (physical iPhone 17, midrange Android, two devices on shared Wi-Fi, restricted/relay-only network), optional Phase 2 physical Mac Touch ID (02-UAT.md), Phase 5 physical 20-goal p95 timing (05-UAT.md), Phase 6 physical mobile Gate 2 on iPhone Safari and midrange Android Chrome (06-UAT.md). Phase 6 automated Gates 1–3 and physical Mac Chrome 159 and Mac Safari 27.2 passed. Phases 1, 5 and 6 remain incomplete.
+- **Phase 7 physical verification postponed:** On 2026-12-26 the user explicitly postponed physical-device reconnect testing and separate mobile-network verification to revisit later. Both remain **BLOCKED** under [07-UAT.md](.planning/phases/07-device-replication/07-UAT.md). Neither is passed or waived. SYNC-01 and Phase 7 remain incomplete. The user authorised pushing `yunru/device-replication` and opening a PR against `main` only. Merge and deployment remain unauthorised.
+- **Not authorised:** Phase 8 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
@@ -167,7 +173,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 ## 8. Git Workflow
 
-- Check `git status` before making changes; continue on the active feature branch (currently `yunru/embedded-intelligence`) or create a descriptive feature branch when starting a newly authorised phase.
+- Check `git status` before making changes; continue on the active feature branch (currently `yunru/device-replication`) or create a descriptive feature branch when starting a newly authorised phase.
 - Never develop directly on `main` unless explicitly instructed.
 - Make small, meaningful, atomic commits using Conventional Commits where appropriate; separate unrelated implementation, fixes, tests, and documentation changes.
 - Verify staged changes before committing. Never commit credentials, private data, generated model weights, dependency directories, or unnecessary build artifacts.
@@ -179,7 +185,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 Use `origin/main` as the starting point and PR base only. Never track it from a feature branch. For a new phase, fetch origin, verify the required merge and check for an existing local or remote feature branch. If one exists, inspect its history and resume it without overwriting work.
 
-For a new branch, set `branch` to the approved feature name (for example, `branch=yunru/embedded-intelligence`) and run the following commands. Stop on any failure.
+For a new branch, set `branch` to the approved feature name (for example, `branch=yunru/device-replication`) and run the following commands. Stop on any failure.
 
 ```sh
 git switch --no-track -c "$branch" origin/main

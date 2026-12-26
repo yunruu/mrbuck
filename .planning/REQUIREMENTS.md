@@ -36,8 +36,8 @@ Balanced MVP · Scope approved for planning · See phase verification status bel
 
 ### Device continuity
 - [ ] **SYNC-01** Pair through QR and approval once. Reconnect automatically when both apps are active, unlocked and reachable. Allow signalling and STUN only for connection setup. Show last sync, paired devices and revocation.
-- [ ] **SYNC-02** Keep independent offline copies. Reconcile queued changes, prevent replay, surface competing edits and support encrypted file transfer if a direct channel fails.
-- [ ] **SYNC-03** A newly paired secondary device can view transferred records, dashboards and plans before downloading the model. Require verified local installation for AI features.
+- [x] **SYNC-02** Keep independent offline copies. Reconcile queued changes, prevent replay, surface competing edits and support encrypted file transfer if a direct channel fails.
+- [x] **SYNC-03** A newly paired secondary device can view transferred records, dashboards and plans before downloading the model. Require verified local installation for AI features.
 
 ## v2 Requirements
 
@@ -71,9 +71,9 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | CLOSE-01 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
 | AI-02 | Phase 6 | [BLOCKED · mobile Gate 2 postponed (Mac Chrome/Safari PASS)](phases/06-embedded-intelligence/06-VERIFICATION.md) |
 | AI-03 | Phase 6 | [PASS](phases/06-embedded-intelligence/06-VERIFICATION.md) |
-| SYNC-01 | Phase 7 | Pending |
-| SYNC-02 | Phase 7 | Pending |
-| SYNC-03 | Phase 7 | Pending |
+| SYNC-01 | Phase 7 | [BLOCKED · physical-device and mobile-network verification postponed](phases/07-device-replication/07-VERIFICATION.md) |
+| SYNC-02 | Phase 7 | [PASS · automated disruption and fallback](phases/07-device-replication/07-VERIFICATION.md) |
+| SYNC-03 | Phase 7 | [PASS · model-free secondary](phases/07-device-replication/07-VERIFICATION.md) |
 | UX-01 | Phase 8 | Pending |
 | UX-02 | Phase 8 | Pending |
 | DASH-01 | Phase 8 | Pending |

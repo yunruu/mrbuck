@@ -3,7 +3,7 @@ import type { Ledger } from '../../domain/ledger.ts'
 import { prefills, propose, type Profile, type Plan } from '../../domain/planning/budget.ts'
 import { calendar, period } from '../../domain/planning/goals.ts'
 import { active, carryFor, closed, closing, type Event, type Review } from '../../domain/planning/history.ts'
-import { LedgerVault, withWriter } from './ledger-vault.ts'
+import { LedgerVault, withWriter, changed, onJournal } from './ledger-vault.ts'
 
 const key = 'mrbuck-planning'
 const same = (a:unknown,b:unknown) => JSON.stringify(a)===JSON.stringify(b)
@@ -32,9 +32,11 @@ export async function openPlanning(vault:VaultService,month:string,onRelease:()=
     snapshot = undefined
     pending = undefined
     unsubscribe()
+    unwatch()
     onRelease()
   }
   const unsubscribe = vault.onLock(release)
+  const unwatch=onJournal(vault,replaced=>{ if(replaced) release() })
   try {
     const [ledger,events] = await Promise.all([book.read(),history(vault)])
     if (released) throw new Error('Session ended')
@@ -67,8 +69,12 @@ export async function openPlanning(vault:VaultService,month:string,onRelease:()=
       .sort((a,b)=>a.month<b.month ? -1 : a.month>b.month ? 1 : 0).at(-1)
     const carry = carryFor(events,month)
     const incoming = new Map(current?.plan.categories.filter(c=>c.incoming).map(c=>[c.id,c.incoming]))
-    const reassess = !!current && (current.plan.ledgerRevision!==ledger.revision ||
+    let reassess = !!current && (current.plan.ledgerRevision!==ledger.revision ||
       incoming.size!==carry.length || carry.some(c=>incoming.get(c.id)!==c.amount))
+    if(current && !reassess){
+      try { reassess=!same(current.plan,propose(ledger,month,current.profile,carry)) }
+      catch { reassess=true }
+    }
     const suggestions = prefills(ledger,month)
     const imported = new Set(suggestions.map(s=>s.id))
     const manualCredits = ledger.entries().filter(row=>!imported.has(row.id) &&
@@ -121,6 +127,7 @@ export async function openPlanning(vault:VaultService,month:string,onRelease:()=
           }
           await vault.putRecord('preference',key,{version:1,events:[...log,command]})
         })
+        changed(vault)
       } finally { release() }
     },
   }

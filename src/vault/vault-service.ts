@@ -1038,6 +1038,38 @@ export class VaultService {
     this.armInactivityTimer(timeoutMs)
   }
 
+  /** Session-scoped key material. Pairing state stays outside backup records. */
+  async openDeviceSession() {
+    const {vek,meta}=this.requireUnlocked()
+    const device=await this.storage.getDeviceLocal()
+    this.assertSession(vek)
+    if(!device) throw new Error('Missing device credentials')
+    const c=this.crypto
+    const aad=(purpose:string)=>UTF8_ENCODER.encode(`mrbuck:${purpose}:v1|${meta.vaultId}|${device.deviceId}`)
+    const seed=c.aeadDecrypt(c.fromBase64(device.encryptedIdentitySeedCiphertextB64),
+      aad('device-local'),c.fromBase64(device.encryptedIdentitySeedNonceB64),vek)
+    const keys=c.deriveX25519KeyPair(seed)
+    c.memzero(seed)
+    const pinned=device.replication
+    const assertOpen=()=>this.assertSession(vek)
+    const save=async (state:string)=>{
+      assertOpen()
+      const nonce=c.randomBytes(24)
+      const ciphertext=c.aeadEncrypt(UTF8_ENCODER.encode(state),aad('device-trust'),nonce,vek)
+      await this.storage.saveDeviceLocal({...device,replication:{
+        nonce:c.toBase64(nonce),ciphertext:c.toBase64(ciphertext),
+      }})
+      assertOpen()
+    }
+    try {
+      if(c.toBase64(keys.publicKey)!==device.localIdentityPublicKeyB64) throw new Error('Device mismatch')
+      const state=pinned ? UTF8_DECODER.decode(c.aeadDecrypt(c.fromBase64(pinned.ciphertext),
+        aad('device-trust'),c.fromBase64(pinned.nonce),vek)) : null
+      const unsubscribe=this.onLock(()=>{ c.memzero(keys.privateKey); unsubscribe() })
+      return {keys,state,save,assertOpen}
+    } catch(error){ c.memzero(keys.privateKey); throw error }
+  }
+
   async getDeviceLocalIdentity(): Promise<DeviceLocalIdentity | null> {
     return this.storage.getDeviceLocal()
   }

@@ -2,7 +2,7 @@
 
 A Singapore-first budgeting PWA with private, on-device financial guidance.
 
-**Phase 4 statement ingestion verified locally (22 December 2026).** Phase 1 Mac laptop checks passed; remaining Phase 1 mobile/network UAT tests (Tests 4–7) are explicitly postponed to later. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
+**Phase 7 device replication is implemented locally. Physical verification remains open.** Phase 1 Mac laptop checks passed; remaining Phase 1 mobile/network UAT tests (Tests 4–7) are explicitly postponed to later. See [project state](.planning/STATE.md) for progress, postponement record, and approval boundaries.
 
 ## Planning documents
 
@@ -40,3 +40,9 @@ See the [local runbook](experiments/phase1/README.md) and [measured evidence](.p
 Run `npm run harness:phase2` on localhost. Use synthetic data and set up or unlock the vault. Add ledger categories if needed, choose a planning month and open the planner. Questions can be skipped. Enter recurring income and commitments, inspect statement suggestions and compare goal priorities, dates or reservations. Reset returns to the approved version. Review headroom and missing information before approving. Reopen the planner after changes or imports. Review each account and preview rollover before approving close.
 
 See [test results](.planning/phases/05-financial-planning/05-VERIFICATION.md) and [device benchmark instructions](.planning/phases/05-financial-planning/05-UAT.md).
+
+## Device replication · physical verification pending
+
+Run `npm run harness:phase2` and open `/sync.html` on the printed localhost origin in two separate browser profiles. Use only synthetic data. This lab uses a separate database and a fixed test passphrase. Open both vaults, create the example plan on one device, scan its QR in the other, compare the codes and approve on both. Review incoming changes before applying. The receiving device can view the plan without model files.
+
+See [automated evidence](.planning/phases/07-device-replication/07-VERIFICATION.md), [physical runbook](.planning/phases/07-device-replication/07-UAT.md) and [security limits](.planning/phases/07-device-replication/07-REVIEW.md).

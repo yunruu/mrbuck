@@ -11,7 +11,9 @@
     "harness:phase2": "vite --config vite.harness.config.ts",
     "bench:phase6": "node src/test-harness/ai-benchmark-server.mjs",
     "prepare:assets": "node experiments/phase1/prepare.mjs",
-    "serve": "node experiments/phase1/server.mjs"
+    "serve": "node experiments/phase1/server.mjs",
+    "build:sync": "vite build --config vite.sync.config.ts",
+    "lab:sync": "npm run build:sync && vite preview --config vite.sync.config.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
@@ -19,15 +21,19 @@
     "libsodium-wrappers-sumo": "0.8.4",
     "papaparse": "5.7.2",
     "pdfjs-dist": "6.5.438",
+    "qr": "0.7.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
     "@types/papaparse": "5.5.3",
+    "@types/ws": "8.18.2",
     "fake-indexeddb": "6.2.9",
     "fast-check": "5.0.1",
     "playwright-core": "1.66.1",
     "typescript": "5.9.3",
     "vite": "8.4.5",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "ws": "8.23.4"
   }
 }

@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-26",
+  "applicationRevision": "a4b392a",
+  "previewRevision": "345e991",
+  "kind": "automated",
+  "network": "same Mac, two isolated Chrome contexts, local WebSockets, host ICE only",
+  "metric": "disconnect action to both authenticated session counters incremented, milliseconds",
+  "nearestRank": 19,
+  "chrome": "159.0.8154.113",
+  "reconnects": 20,
+  "milliseconds": [
+    532.4,
+    532.2,
+    499.1,
+    581.8,
+    532.6,
+    578.2,
+    536.2,
+    532.6,
+    549.3,
+    515.7,
+    601,
+    561.7,
+    482.3,
+    582.9,
+    565,
+    495.2,
+    586.8,
+    582.1,
+    515.9,
+    548.8
+  ],
+  "p95": 586.8,
+  "candidateTypes": [
+    "host"
+  ],
+  "durableDisruptionSequences": 100,
+  "portableDisruptionSequences": 100,
+  "rejectedDataFrames": {
+    "expired": 0,
+    "changed": 0,
+    "revoked": 0
+  },
+  "httpsLoopbackUsedJSHeapBytesSingleSample": 5635759,
+  "physical": null
+}
