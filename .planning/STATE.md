@@ -1,12 +1,12 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_7_physical_postponed
-stopped_at: Phase 7 automated checks and independent review passed. Physical-device and mobile-network verification explicitly postponed for later, without waiver.
-last_updated: "2026-12-26T14:29:36Z"
+status: phase_8_authorised
+stopped_at: Phase 8 (Interface and brand — UX-01, UX-02, DASH-01, DASH-02) explicitly authorised on 2026-12-26 from origin/main (c2b711c, containing merged Phase 7 PR #7 at 0619aa7). All earlier physical-device postponements remain explicitly postponed without waiver.
+last_updated: "2026-12-26T15:05:00Z"
 last_activity: 2026-12-26
-last_activity_desc: Recorded user postponement and approval to push the Phase 7 branch and open a PR against main only.
-state_head: 5845806
+last_activity_desc: Verified origin/main includes Phase 7 PR #7 (0619aa7) and PR #9 (c2b711c), verified PR #8 remains open untouched, created feature branch yunru/interface-and-brand, and recorded explicit Phase 8 authorisation and carried-forward postponements.
+state_head: c2b711c
 progress:
   total_phases: 9
   completed_phases: 3
@@ -22,19 +22,20 @@ milestone_name: MrBuck Singapore MVP
 See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 
 - **Core value:** Help beginners decide what they can spend while meeting goals, using private, reviewed records.
-- **Current focus:** Phase 7 device replication only (SYNC-01, SYNC-02, SYNC-03), explicitly authorised by the user on 2026-12-26.
-- **Active branch:** `yunru/device-replication` from `origin/main` at `7c2c47b` (PR #6 including `494918f`). Same-name upstream and push destination on origin.
+- **Current focus:** **Phase 8 — Interface and brand only (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`)**, explicitly authorised by the user on 2026-12-26. Phase 9 remains unauthorised.
+- **Active branch:** `yunru/interface-and-brand` created with `--no-track` from `origin/main` at `c2b711c` (which includes merged Phase 7 PR #7 `0619aa7` and PR #9 `c2b711c`; PR #8 targeting `yunru/device-replication` remains open and untouched). Same-name upstream and push destination configured on `origin`.
 
 ## Current Position
 
 - **Authorised phases:**
   - **Phase 1 (Platform feasibility):** **INCOMPLETE / POSTPONED** — 5/5 automated plans complete; Mac laptop UAT (Tests 1, 2, 3, 8) passed; mobile & network UAT (Tests 4, 5, 6, 7) explicitly **postponed to later** by user decision on 2026-12-22 (NOT passed and NOT waived). `experiments/phase1/` remains untouched and all 15 Phase 1 tests still pass (`npm run test:phase1`).
-  - **Phase 2 (Encrypted storage — `SEC-01`, `SEC-02`):** **COMPLETE (Automated PASS; optional physical Touch ID check in `02-UAT.md`)** — portable `src/ports/` + `src/vault/` domain strictly separated from `src/adapters/`. All 3 Phase 2 acceptance criteria pass automated verification in Node/Vitest and real headless Google Chrome.
+  - **Phase 2 (Encrypted storage — `SEC-01`, `SEC-02`):** **COMPLETE (Automated PASS; optional physical Mac Touch ID verification in `02-UAT.md` explicitly postponed to revisit later without waiver)** — portable `src/ports/` + `src/vault/` domain strictly separated from `src/adapters/`. All 3 Phase 2 acceptance criteria pass automated verification in Node/Vitest and real headless Google Chrome.
   - **Phase 3 only (`LED-01`, `CAT-01`, `CAT-02`):** **COMPLETE** on all three [automated criteria](phases/03-ledger-and-categories/03-VERIFICATION.md).
   - **Phase 4 only (`IMP-01` through `IMP-04`):** **COMPLETE** on all [three automated gates](phases/04-statement-ingestion/04-VERIFICATION.md).
-  - **Phase 5 only (`PRO-01`, `PLAN-01`, `PLAN-02`, `GOAL-01`, `CLOSE-01`):** **INCOMPLETE** — automated gates pass and PR #5 merged (`c5daca8`), physical 20-goal `p95` timing explicitly postponed by user on 2026-12-23 ([evidence](phases/05-financial-planning/05-VERIFICATION.md)).
+  - **Phase 5 only (`PRO-01`, `PLAN-01`, `PLAN-02`, `GOAL-01`, `CLOSE-01`):** **INCOMPLETE** — automated gates pass and PR #5 merged (`c5daca8`), physical 20-goal `p95` timing explicitly postponed by user on 2026-12-23 without waiver ([evidence](phases/05-financial-planning/05-VERIFICATION.md), [runbook](phases/05-financial-planning/05-UAT.md)).
   - **Phase 6 only (`AI-02`, `AI-03`):** **INCOMPLETE / MOBILE GATE 2 POSTPONED** — `AI-03` PASS; automated Gate 1 (`93.41%` precision, `75.83%` coverage on 240 unresolved / 300 distinct synthetic merchants), automated Mac Chrome Gate 2 (`p95 = 1,592.1 ms`, cold `2,644.6 ms`, release `5.4 ms`, `0` remaining workers), **physical Mac Chrome 159 Gate 2 PASS** (`p95 = 1,603.1 ms`, cold `2,367.8 ms`, release `11.1 ms`, cancel `0.20 ms` / `0.10 ms`), **physical Mac Safari 27.2 Gate 2 PASS** (`p95 = 6,217 ms`, cold `2,833 ms`, release `3 ms`, cancel `0 ms` / `0 ms`), Gate 3 (`100/100` adversarial scenarios, real-model UI harness round-trip, `0` leaks, missing/tampered file resilience), and [independent review](phases/06-embedded-intelligence/06-REVIEW.md) resolved (`bb97015` 4 MiB chunked SHA-256, `2692457` physical benchmark server). Physical mobile Gate 2 (iPhone Safari & midrange Android Chrome) was **explicitly postponed by user on 2026-12-26** to handle separately later (NOT passed and NOT waived; [verification](phases/06-embedded-intelligence/06-VERIFICATION.md), [measurements](phases/06-embedded-intelligence/measurements.json), [runbook](phases/06-embedded-intelligence/06-UAT.md)).
-  - **Phase 7 only:** AUTHORISED on 2026-12-26. Phase 8 and later remain unauthorised. All earlier postponements reaffirmed, no waivers.
+  - **Phase 7 only (`SYNC-01`, `SYNC-02`, `SYNC-03`):** **INCOMPLETE / PHYSICAL POSTPONED** — automated verification and independent review passed and PR #7 merged into `origin/main` at `0619aa7`. `SYNC-02` and `SYNC-03` PASS; `SYNC-01` remains **BLOCKED** pending explicitly postponed physical-device reconnect and separate mobile-network verification (`07-UAT.md`, neither passed nor waived).
+  - **Phase 8 only (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`):** **AUTHORISED** on 2026-12-26. **Phase 9 remains NOT AUTHORISED.** All earlier physical-device postponements reaffirmed without waivers or passes.
 - **Phase 7 evidence (2026-12-26)** — [verification](phases/07-device-replication/07-VERIFICATION.md), [measurements](phases/07-device-replication/measurements.json), [review](phases/07-device-replication/07-REVIEW.md).
   - **Automated PASS** — type checks, 101/101 unit and integration, 9/9 local-model Chrome, 15/15 isolated Phase 1, zero known audit vulnerabilities. Preview build and loopback HTTPS/WSS passed.
   - **SYNC-01 BLOCKED** — 20/20 Chrome reconnects at p95 586.8 ms on one Mac. The user explicitly postponed physical-device reconnect testing and separate mobile-network verification on 2026-12-26 to revisit later. Both remain required, with neither a pass nor a waiver.
@@ -67,18 +68,20 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 **Carry-forward risks:**
 - **Unverified mobile PWA & AI constraints:** Physical iPhone 17 and midrange Android Argon2id calibration, Touch ID/Face ID WebAuthn PRF, storage eviction, and WebGPU/WASM inference & weight-upload RAM budgets remain unverified on mobile hardware (SHA-256 verification peak heap is now bounded to 4 MiB chunks via `bb97015`).
-- **Optional Phase 2 physical Mac Touch ID:** Explicitly postponed by user on 2026-12-26 to revisit later (02-UAT.md), no pass or waiver.
-- **Phase 5 physical goal timing:** Postponed on 2026-12-23 (`05-UAT.md`).
-- **Phase 6 physical mobile Gate 2:** Explicitly postponed by user on 2026-12-26 (ready in `.planning/phases/06-embedded-intelligence/06-UAT.md`; physical Mac Chrome 159 & Mac Safari 27.2 passed).
+- **Optional Phase 2 physical Mac Touch ID:** Explicitly postponed by user on 2026-12-26 to revisit later (`02-UAT.md`), no pass or waiver.
+- **Phase 5 physical goal timing:** Postponed on 2026-12-23 (`05-UAT.md`), no pass or waiver.
+- **Phase 6 physical mobile Gate 2:** Explicitly postponed by user on 2026-12-26 (ready in `.planning/phases/06-embedded-intelligence/06-UAT.md`; physical Mac Chrome 159 & Mac Safari 27.2 passed), no pass or waiver.
+- **Phase 7 physical-device reconnect and separate mobile-network verification:** Explicitly postponed by user on 2026-12-26 (`07-UAT.md`; automated verification and independent review passed and PR #7 merged at `0619aa7`), no pass or waiver.
 
 ## Outstanding Decisions
 
 - **Production default quantisation (`D-02` — Phase 1 carry-forward):** Final platform support and default AI model selection (`q4f16` vs `q8`) await physical iPhone 17 and midrange Android comparisons.
-- **Model redistribution & runtime release review:** `onnx-community/Qwen3-0.6B-ONNX` (rev `79346d37`) has no card licence or `LICENSE`/`NOTICE` file — maintain redistribution hold (user-selected local files only). `onnxruntime-web@1.31.0-dev.20260914-8d85527a0` is a dev build requiring release review and retesting before production.
-- **Phase 7:** On 2026-12-26 the user authorised pushing `yunru/device-replication` and opening a PR against `main`. No merge, deployment or Phase 8 work is authorised.
+- **Model redistribution & runtime release review:** `onnx-community/Qwen3-0.6B-ONNX` (rev `79346d37`) has no card licence or `LICENSE`/`NOTICE` file — maintain redistribution hold (user-selected local files only). `onnxruntime-web` uses a pinned dev build requiring release review and retesting before production.
+- **Phase 8 UI stack & packaging:** Evaluate whether to build the production PWA UI with React + Vite or zero-framework TypeScript + Vite (matching existing Phases 2–7 harnesses and `STACK.md` trade-offs), plus icon/SVG artwork, accessible chart rendering, and PWA manifest/service worker boundaries during `08-RESEARCH.md`.
 
 ## Accumulated Context
 
+- **Phase 7 decisions:** Authenticated direct WebRTC replication (`src/adapters/replication/`, `src/domain/replication.ts`), encrypted file fallback, model-free secondary device viewing, and merged into `origin/main` via PR #7 (`0619aa7`). PR #9 (`c2b711c`) merged `.DS_Store` ignore into `origin/main`; PR #8 targeting `yunru/device-replication` remains open and untouched.
 - **Phase 6 decisions:** Portable advice domain in `src/domain/advice.ts` (`unresolved`, `categoryRequest`, `explanationRequest`, `decode`, `describe`). Local-only WebGPU worker in `src/adapters/intelligence/` (`assets.ts`, `model.worker.ts`, `session.ts`) + static 3-file runtime allowlist in `vite.ai.ts`. Mean-centered PMI logit calibration with forward/reverse order averaging (`0.5`-nat abstention margin) and automatic `letterMode` fallback on overlapping first tokens. Strict `self.fetch` + `env.fetch` lockdown, finite-logit guards, `navigator.gpu.requestAdapter()` check before hashing, immediate worker termination on completion/cancel/edit/approval/lock/pagehide. See [verification](phases/06-embedded-intelligence/06-VERIFICATION.md) and [review](phases/06-embedded-intelligence/06-REVIEW.md).
 - **Phase 3–5 decisions:** Portable ES2023-only domain in `src/domain/` (`ledger.ts`, `ingestion/`, `planning/`). Versioned encrypted journals in `LedgerVault` and `openPlanning` sharing one writer gate per `VaultService` (whole-vault restore ceiling 64 MiB).
 - **Phase 2 key decisions implemented:** `libsodium-wrappers-sumo@0.8.4` (`Argon2id13`, `XChaCha20-Poly1305-IETF`, `MRBKBAK1` streaming backups), `dexie@4.4.7`, optional WebAuthn PRF with passphrase fallback.
@@ -87,8 +90,7 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- The Phase 7 branch starts at merged PR #6. The user authorised publication for review only. Leave the PR unmerged.
-- Phase 7 remains **INCOMPLETE**. Revisit the postponed [physical-device and mobile-network checks](phases/07-device-replication/07-UAT.md) later. Keep SYNC-01 blocked until the required evidence passes. No later work authorised.
-- Use `npm run harness:phase2` and `/sync.html` in separate profiles for the synthetic lab. Use the dedicated HTTPS preview for physical tests. Keep all source files, QR images, vaults, test credentials and transfers local.
-- Application tested at `a4b392a`, HTTPS preview policy at `345e991`. See the [PR description](phases/07-device-replication/PR.md). New untracked macOS Finder files at the repository root and under `experiments/` were left alone.
-- Earlier Phase 1 Tests 4–7, optional Phase 2 Mac Touch ID, Phase 5 physical 20-goal timing and Phase 6 mobile Gate 2 remain explicitly postponed to revisit later. No earlier missing result was counted as passed.
+- Active branch `yunru/interface-and-brand` is branched from `origin/main` (`c2b711c`, containing merged Phase 7 PR #7 `0619aa7`) with same-name upstream and push remote on `origin`.
+- **Phase 8 — Interface and brand (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`)** is authorised and in progress. **Phase 9 remains NOT authorised.**
+- Earlier Phase 1 Tests 4–7, optional Phase 2 Mac Touch ID (`02-UAT.md`), Phase 5 physical 20-goal timing (`05-UAT.md`), Phase 6 physical mobile Gate 2 (`06-UAT.md`), and Phase 7 physical-device reconnect and separate mobile-network verification (`07-UAT.md`) remain explicitly postponed to revisit later, without waivers or passes.
+- Do not push, merge, deploy, or create a remote PR without explicit user approval. Do not modify or merge PR #7 or PR #8.

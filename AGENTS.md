@@ -93,10 +93,15 @@ Keep this lightweight map updated whenever top-level or app directories are adde
 
 Check [`.planning/STATE.md`](.planning/STATE.md) for the currently authorised phase.
 
-- **Currently authorised:** **Phase 7 — Device replication (SYNC-01, SYNC-02, SYNC-03) only** by explicit user approval on 2026-12-26 after PR #6 merged at 7c2c47b. See [state](.planning/STATE.md).
-- **Explicitly postponed to revisit later, no waivers or passes:** Phase 1 Tests 4–7 (physical iPhone 17, midrange Android, two devices on shared Wi-Fi, restricted/relay-only network), optional Phase 2 physical Mac Touch ID (02-UAT.md), Phase 5 physical 20-goal p95 timing (05-UAT.md), Phase 6 physical mobile Gate 2 on iPhone Safari and midrange Android Chrome (06-UAT.md). Phase 6 automated Gates 1–3 and physical Mac Chrome 159 and Mac Safari 27.2 passed. Phases 1, 5 and 6 remain incomplete.
-- **Phase 7 physical verification postponed:** On 2026-12-26 the user explicitly postponed physical-device reconnect testing and separate mobile-network verification to revisit later. Both remain **BLOCKED** under [07-UAT.md](.planning/phases/07-device-replication/07-UAT.md). Neither is passed or waived. SYNC-01 and Phase 7 remain incomplete. The user authorised pushing `yunru/device-replication` and opening a PR against `main` only. Merge and deployment remain unauthorised.
-- **Not authorised:** Phase 8 and all subsequent phases — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for any unauthorised phase without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
+- **Currently authorised:** **Phase 8 — Interface and brand (`UX-01`, `UX-02`, `DASH-01`, `DASH-02`) only** by explicit user approval on 2026-12-26 from `origin/main` (`c2b711c`, containing merged Phase 7 PR #7 `0619aa7`). See [state](.planning/STATE.md).
+- **Explicitly postponed to revisit later, no waivers or passes:**
+  - Phase 1 Tests 4–7 (physical iPhone 17, midrange Android, shared Wi-Fi two-device WebRTC pairing, restricted/relay-only network — `01-UAT.md`).
+  - Optional Phase 2 physical Mac Touch ID verification (`02-UAT.md`).
+  - Phase 5 physical 20-goal `p95` timing (`05-UAT.md`).
+  - Phase 6 physical mobile Gate 2 on iPhone Safari and midrange Android Chrome (`06-UAT.md`). Automated Gates 1–3 and physical Mac Chrome 159 and Mac Safari 27.2 passed.
+  - Phase 7 physical-device reconnect and separate mobile-network verification (`07-UAT.md`). Automated verification and independent review passed.
+  - Phases 1, 5, 6 and 7 remain incomplete pending those explicitly postponed physical checks.
+- **Not authorised:** Phase 9 — do **not** begin discussion, research, planning, coding, prototyping, benchmarking, or deployment for Phase 9 without explicit user approval recorded in [`.planning/STATE.md`](.planning/STATE.md).
 - **Strict phase boundary:** Never automatically advance across phases. If any mandatory automated or physical evidence is missing, report the phase as incomplete or blocked (any exception/postponement requires explicit user approval recorded in `.planning/STATE.md` and must never silently waive requirements).
 - Once an authorised phase is genuinely complete, stop and ask verbatim:
   > `"Phase <N> is complete. Do you approve proceeding to Phase <N+1>?"`
@@ -173,7 +178,7 @@ At the end of every development session, update [`.planning/STATE.md`](.planning
 
 ## 8. Git Workflow
 
-- Check `git status` before making changes; continue on the active feature branch (currently `yunru/device-replication`) or create a descriptive feature branch when starting a newly authorised phase.
+- Check `git status` before making changes; continue on the active feature branch (currently `yunru/interface-and-brand`) or create a descriptive feature branch when starting a newly authorised phase.
 - Never develop directly on `main` unless explicitly instructed.
 - Make small, meaningful, atomic commits using Conventional Commits where appropriate; separate unrelated implementation, fixes, tests, and documentation changes.
 - Verify staged changes before committing. Never commit credentials, private data, generated model weights, dependency directories, or unnecessary build artifacts.
