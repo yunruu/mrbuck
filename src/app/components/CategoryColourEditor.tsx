@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import type { Category } from '../../domain/categories.ts'
 import {
   CATEGORY_PRESET_PALETTE,
@@ -22,13 +22,6 @@ export function CategoryColourEditor({ category, onClose }: CategoryColourEditor
   const [busy, setBusy] = useState(false)
   const pickerId = useId()
   const hexId = useId()
-
-  useEffect(() => {
-    if (category) {
-      setDraftHex(category.colour)
-      setHexText(category.colour)
-    }
-  }, [category])
 
   if (!category) return null
 

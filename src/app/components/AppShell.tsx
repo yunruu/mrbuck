@@ -81,7 +81,8 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
                     <span className="nav-icon" aria-hidden="true">
                       {item.icon}
                     </span>
-                    <span className="nav-label">{item.label}</span>
+                    <span className="nav-label-short">{item.shortLabel}</span>
+                    <span className="nav-label-full">{item.label}</span>
                   </button>
                 </li>
               )

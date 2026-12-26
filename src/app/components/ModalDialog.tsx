@@ -25,18 +25,6 @@ export function ModalDialog({ open, title, onClose, children }: ModalDialogProps
     }
   }, [open])
 
-  if (!open) {
-    return (
-      <dialog ref={ref} className="mb-dialog" aria-labelledby={titleId}>
-        <div className="dialog-inner">
-          <h1 id={titleId} style={{ fontSize: 'var(--mb-text-lg)' }}>
-            {title}
-          </h1>
-        </div>
-      </dialog>
-    )
-  }
-
   return (
     <dialog
       ref={ref}
@@ -44,24 +32,26 @@ export function ModalDialog({ open, title, onClose, children }: ModalDialogProps
       aria-labelledby={titleId}
       onClose={(e) => {
         e.currentTarget.returnValue = ''
-        onClose()
+        if (open) onClose()
       }}
       onCancel={(e) => {
         e.preventDefault()
         onClose()
       }}
     >
-      <div className="dialog-inner">
-        <div className="dialog-header">
-          <h1 id={titleId} style={{ fontSize: 'var(--mb-text-lg)' }}>
-            {title}
-          </h1>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={`Close ${title}`}>
-            ✕
-          </button>
+      {open && (
+        <div className="dialog-inner">
+          <div className="dialog-header">
+            <h1 id={titleId} style={{ fontSize: 'var(--mb-text-lg)' }}>
+              {title}
+            </h1>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={`Close ${title}`}>
+              ✕
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
+      )}
     </dialog>
   )
 }

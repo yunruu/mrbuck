@@ -302,7 +302,13 @@ export function BudgetReviewView() {
         </form>
       </section>
 
-      <CategoryColourEditor category={editingCategory} onClose={() => setEditingCategory(null)} />
+      {editingCategory && (
+        <CategoryColourEditor
+          key={editingCategory.id}
+          category={editingCategory}
+          onClose={() => setEditingCategory(null)}
+        />
+      )}
     </div>
   )
 }

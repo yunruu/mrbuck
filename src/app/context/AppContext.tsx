@@ -408,11 +408,21 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     announce('Starter categories added to your encrypted ledger.')
   }, [vault, loadUnlockedData, announce])
 
+  const prefsWriteRef = useRef<Promise<unknown>>(Promise.resolve())
   const saveUiPrefs = useCallback(
     async (next: UiPreferences) => {
-      const saved = await new UiPrefsVault(vault).save(next)
-      setUiPrefs(saved)
-      return saved
+      setUiPrefs(next)
+      const job = prefsWriteRef.current.then(() => new UiPrefsVault(vault).save(next))
+      prefsWriteRef.current = job.catch(() => {})
+      try {
+        return await job
+      } catch (err) {
+        if (vault.isUnlocked()) {
+          const persisted = await new UiPrefsVault(vault).read().catch(() => createDefaultUiPreferences())
+          setUiPrefs(persisted)
+        }
+        throw err
+      }
     },
     [vault],
   )

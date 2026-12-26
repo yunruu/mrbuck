@@ -120,8 +120,8 @@ export function DashboardView() {
 
               {/* Mascot only on positive verified milestone with no shortfall; never on shortfall/deficit */}
               {!hasShortfall && !activeCoverage.isProvisional && activePlan && activePlan.headroom !== null && (
-                <div className="cluster" aria-label="On track milestone">
-                  <MrBuckMark size={44} decorative />
+                <div className="cluster">
+                  <MrBuckMark size={44} />
                 </div>
               )}
             </div>

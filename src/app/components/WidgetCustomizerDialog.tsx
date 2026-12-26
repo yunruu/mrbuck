@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   moveWidget,
   resetWidgetPreferences,
@@ -22,7 +21,7 @@ const WIDGET_LABELS: Readonly<Record<WidgetId, { title: string; hint: string }>>
     hint: 'Fast access to manual entries, statement import, and detailed reviews.',
   },
   goals: {
-    title: 'Savings goals snapshot',
+    title: 'Savings goals',
     hint: 'Progress toward your approved monthly goal targets.',
   },
   insights: {
@@ -33,15 +32,12 @@ const WIDGET_LABELS: Readonly<Record<WidgetId, { title: string; hint: string }>>
 
 export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boolean; readonly onClose: () => void }) {
   const { uiPrefs, saveUiPrefs, announce } = useApp()
-  const [busy, setBusy] = useState(false)
-
   async function apply(next: typeof uiPrefs, msg: string) {
-    setBusy(true)
     try {
       await saveUiPrefs(next)
       announce(msg)
-    } finally {
-      setBusy(false)
+    } catch {
+      // Handled by caller/status
     }
   }
 
@@ -62,7 +58,7 @@ export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boole
                   <input
                     type="checkbox"
                     checked={widget.visible}
-                    disabled={isHeadroom || busy}
+                    disabled={isHeadroom}
                     onChange={(e) =>
                       void apply(
                         toggleWidget(uiPrefs, widget.id, e.target.checked),
@@ -79,20 +75,18 @@ export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boole
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    disabled={index === 0 || busy}
-                    aria-label={`Move ${meta.title} up`}
+                    disabled={index === 0}
                     onClick={() => void apply(moveWidget(uiPrefs, widget.id, -1), `Moved ${meta.title} up.`)}
                   >
-                    ↑ Up
+                    <span aria-hidden="true">↑ </span>Up<span className="visually-hidden"> {meta.title}</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    disabled={index === uiPrefs.widgets.length - 1 || busy}
-                    aria-label={`Move ${meta.title} down`}
+                    disabled={index === uiPrefs.widgets.length - 1}
                     onClick={() => void apply(moveWidget(uiPrefs, widget.id, 1), `Moved ${meta.title} down.`)}
                   >
-                    ↓ Down
+                    <span aria-hidden="true">↓ </span>Down<span className="visually-hidden"> {meta.title}</span>
                   </button>
                 </div>
               </div>
@@ -106,7 +100,6 @@ export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boole
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={busy}
           onClick={() => void apply(resetWidgetPreferences(uiPrefs), 'Dashboard layout reset to defaults.')}
         >
           Reset default layout

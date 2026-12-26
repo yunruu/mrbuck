@@ -242,6 +242,11 @@ export function GoalsView() {
     setGoals(drafts.goals)
     setOverride(drafts.override)
     setExtra(drafts.extra)
+    if (info?.current?.plan) {
+      setPreviewPlan(info.current.plan)
+      setPreviewChanged(false)
+      setApprovable(false)
+    }
     announce('Scenario changes discarded. Restored approved plan values.')
   }
 
@@ -713,8 +718,8 @@ export function GoalsView() {
 
             {commitments.map((c, idx) => (
               <div key={`c-${idx}`} className="coverage-item">
-                <div className="grid-3">
-                  <div className="field">
+                <div className="grid-2">
+                  <div className="field" style={{ gridColumn: '1 / -1' }}>
                     <label htmlFor={`com-cat-${idx}`}>Commitment</label>
                     <select
                       id={`com-cat-${idx}`}

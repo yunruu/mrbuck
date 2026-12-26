@@ -415,7 +415,13 @@ export function CashFlowView() {
       </section>
 
       <QuickEntryDialog open={quickOpen} onClose={() => setQuickOpen(false)} />
-      <CategoryColourEditor category={editingCategory} onClose={() => setEditingCategory(null)} />
+      {editingCategory && (
+        <CategoryColourEditor
+          key={editingCategory.id}
+          category={editingCategory}
+          onClose={() => setEditingCategory(null)}
+        />
+      )}
     </div>
   )
 }

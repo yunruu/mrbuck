@@ -19,6 +19,8 @@ import {
   toggleWidget,
   validateUiPreferences,
 } from '../src/domain/presentation.ts'
+import { LedgerVault } from '../src/adapters/storage/ledger-vault.ts'
+import { openReplica } from '../src/adapters/replication/replica.ts'
 import { UiPrefsVault } from '../src/adapters/storage/ui-prefs-vault.ts'
 import { LibsodiumCryptoEngine } from '../src/adapters/crypto/libsodium-crypto.ts'
 import { MemoryVaultStorage } from '../src/adapters/storage/memory-vault-storage.ts'
@@ -244,5 +246,68 @@ describe('Phase 8 portable presentation domain (UX-01, UX-02, DASH-01, DASH-02)'
     const reloaded = await store.read()
     expect(reloaded.widgets).toEqual(updated.widgets)
     await vault.dispose()
+  })
+
+  it('replicates category colour edits and resets across paired devices via openReplica (UX-02 sync)', async () => {
+    const clock = new FakeClock('2026-12-26T00:00:00.000Z')
+    const vaultA = new VaultService({
+      crypto: new LibsodiumCryptoEngine(),
+      storage: new MemoryVaultStorage(),
+      clock,
+      kdfParamsOverride: TEST_FAST_KDF_PARAMS,
+      kdfPolicy: { allowTestFloor: true },
+    })
+    const vaultB = new VaultService({
+      crypto: new LibsodiumCryptoEngine(),
+      storage: new MemoryVaultStorage(),
+      clock,
+      kdfParamsOverride: TEST_FAST_KDF_PARAMS,
+      kdfPolicy: { allowTestFloor: true },
+    })
+    await vaultA.setupVault({ passphrase: 'synthetic-sync-a-pass' })
+    await vaultB.setupVault({ passphrase: 'synthetic-sync-b-pass' })
+
+    const repA = await openReplica(vaultA)
+    const repB = await openReplica(vaultB)
+    await repA.trust(repB.id, true)
+    await repB.trust(repA.id, true)
+
+    const bookA = new LedgerVault(vaultA)
+    await bookA.commit(
+      0,
+      [
+        { type: 'category', id: 'food', name: 'Food & Dining', colour: '#FFFFF0' },
+        { type: 'category', id: 'transport', name: 'Transport', colour: '#FFFFF0' },
+      ],
+      true,
+    )
+
+    // Transfer encrypted sync file A -> B and approve
+    const transfer1 = await repA.exportFile(repB.id)
+    const review1 = await repB.importFile(repA.id, transfer1)
+    await review1.apply(true, [], false)
+
+    const bookB = new LedgerVault(vaultB)
+    let ledgerB = await bookB.read()
+    expect(ledgerB.category('food').colour).toBe('#FFFFF0')
+    expect(ledgerB.category('transport').colour).toBe('#FFFFF0')
+
+    // Reset food colour on A back to starter default #FFA6C9 and replicate to B
+    const ledgerA = await bookA.read()
+    await bookA.commit(
+      ledgerA.revision,
+      [{ type: 'category', id: 'food', name: 'Food & Dining', colour: defaultCategoryColour('food') }],
+      true,
+    )
+    const transfer2 = await repA.exportFile(repB.id)
+    const review2 = await repB.importFile(repA.id, transfer2)
+    await review2.apply(true, [], false)
+
+    ledgerB = await bookB.read()
+    expect(ledgerB.category('food').colour).toBe('#FFA6C9')
+    expect(ledgerB.category('transport').colour).toBe('#FFFFF0')
+
+    await vaultA.dispose()
+    await vaultB.dispose()
   })
 })
