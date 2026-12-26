@@ -11,7 +11,7 @@
   --mb-surface-tint-soft: #e6f0f8;
   --mb-canvas: #f6fafd;
   --mb-card: #ffffff;
-  --mb-border: #8aa9c4; /* >= 3.0:1 graphical border contrast on #F6FAFD / #FFFFFF? Let's use #6B8EAD (3.44:1 on #FFFFFF, 3.27:1 on #F6FAFD) */
+  --mb-border: #6b8ead; /* 3.44:1 on #FFFFFF, 3.27:1 on #F6FAFD (WCAG 1.4.11 >= 3:1) */
   --mb-border-strong: #587c9e; /* 4.3:1 on #FFFFFF, 4.1:1 on #F6FAFD */
   --mb-border-subtle: #c7dceb;
 

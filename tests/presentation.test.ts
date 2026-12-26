@@ -6,6 +6,7 @@ import {
   BRAND_PALETTE,
   CATEGORY_STARTER_COLOURS,
   DEFAULT_WIDGETS,
+  budgetReviewProjection,
   categoryPresentation,
   cashFlowBreakdown,
   contrastRatio,
@@ -13,6 +14,7 @@ import {
   defaultCategoryColour,
   evaluateAccountCoverage,
   evaluateColourAccessibility,
+  formatMoney,
   formatSgd,
   moveWidget,
   resetWidgetPreferences,
@@ -45,11 +47,17 @@ describe('Phase 8 portable presentation domain (UX-01, UX-02, DASH-01, DASH-02)'
     expect(nearWhite.contrastOnSurface).toBeLessThan(3)
     expect(contrastRatio(nearWhite.textOnFill, '#F6FAFD')).toBeGreaterThanOrEqual(4.5)
 
-    // Dark navy #1A3D63 exceeds 3:1 against canvas and gets light text on fill
+    // Dark navy #1A3D63 exceeds 3:1 against canvas and tintSoft and gets light text on fill
     const dark = evaluateColourAccessibility('#1A3D63')
     expect(dark.needsOutline).toBe(false)
     expect(dark.textOnFill).toBe(BRAND_PALETTE.canvas)
     expect(contrastRatio(dark.textOnFill, '#1A3D63')).toBeGreaterThanOrEqual(4.5)
+
+    // Mid-tone #6B8EAD passes 3:1 on #FFFFFF/#F6FAFD but falls below 3:1 on #E6F0F8 planned-bar track -> needsOutline
+    const midTone = evaluateColourAccessibility('#6B8EAD')
+    expect(midTone.contrastOnSurface).toBeGreaterThanOrEqual(3)
+    expect(midTone.contrastOnTintSoft).toBeLessThan(3)
+    expect(midTone.needsOutline).toBe(true)
   })
 
   it('gives distinct non-colour symbols/patterns even when two categories share identical colours, and resets starter vs custom colours', () => {
@@ -57,6 +65,8 @@ describe('Phase 8 portable presentation domain (UX-01, UX-02, DASH-01, DASH-02)'
     expect(defaultCategoryColour('food')).toBe(CATEGORY_STARTER_COLOURS.food)
     expect(defaultCategoryColour('health')).toBe(CATEGORY_STARTER_COLOURS.health)
     expect(defaultCategoryColour('shopping')).toBe(CATEGORY_STARTER_COLOURS.shopping)
+    expect(defaultCategoryColour('bills')).toBe(CATEGORY_STARTER_COLOURS.bills)
+    expect(defaultCategoryColour('salary')).toBe(CATEGORY_STARTER_COLOURS.salary)
     expect(defaultCategoryColour('custom-coffee')).toBe('#C6B5FF')
 
     const ledger = new Ledger([
@@ -193,11 +203,89 @@ describe('Phase 8 portable presentation domain (UX-01, UX-02, DASH-01, DASH-02)'
     expect(confirmed.incompleteCount).toBe(0)
     expect(confirmed.isProvisional).toBe(false)
     expect(confirmed.canDisplayAsConfirmedCash).toBe(false)
+
+    // Expired snooze re-surfaces as incomplete reminder
+    const expiredSnooze = evaluateAccountCoverage(ledger, plan, '2026-12', snoozedPrefs, Date.parse('2026-12-25T00:00:00Z'), profile)
+    expect(expiredSnooze.accounts.find((a) => a.account === 'UOB Card')?.state).toBe('needs-import')
+    expect(expiredSnooze.accounts.find((a) => a.account === 'UOB Card')?.reminderVisible).toBe(true)
+
+    // Stale plan (reassess = true) forces provisional even when all accounts were confirmed
+    const stalePlan = evaluateAccountCoverage(ledger, plan, '2026-12', confirmedPrefs, Date.parse('2026-12-16T00:00:00Z'), profile, true)
+    expect(stalePlan.isProvisional).toBe(true)
+
+    // Unresolved entry takes precedence over a prior confirmed override
+    const withUnresolved = new Ledger(
+      [
+        {
+          type: 'add',
+          id: 'e-unresolved',
+          account: 'DBS Savings',
+          status: 'recorded',
+          posted: '2026-12-12',
+          amount: money(-900),
+          signals: { merchant: 'Mystery Shop' },
+        },
+      ],
+      ledger,
+    )
+    const unresolvedCov = evaluateAccountCoverage(withUnresolved, plan, '2026-12', confirmedPrefs, Date.parse('2026-12-16T00:00:00Z'), profile)
+    expect(unresolvedCov.accounts.find((a) => a.account === 'DBS Savings')?.state).toBe('has-unresolved')
+    expect(unresolvedCov.isProvisional).toBe(true)
   })
 
-  it('reorders, hides, and resets dashboard widgets cleanly while keeping spending headroom available', () => {
+  it('distinguishes fixed commitments from flexible budgets in budgetReviewProjection and handles splits/reversals/non-SGD in cashFlowBreakdown', () => {
+    const ledger = new Ledger([
+      { type: 'category', id: 'bills', name: 'Bills', colour: '#4A7FA7' },
+      { type: 'category', id: 'food', name: 'Food', colour: '#FFA6C9' },
+      { type: 'category', id: 'transport', name: 'Transport', colour: '#FFD65A' },
+      { type: 'account', id: 'DBS', mode: 'manual' },
+      { type: 'add', id: 'bill-1', account: 'DBS', status: 'recorded', posted: '2026-12-02', amount: money(-150000), signals: { merchant: 'Rent' } },
+      { type: 'decide', id: 'bill-1', category: 'bills', scope: 'once' },
+      {
+        type: 'add',
+        id: 'split-1',
+        account: 'DBS',
+        status: 'recorded',
+        posted: '2026-12-05',
+        amount: money(-5000),
+        splits: [
+          { category: 'food', minor: -3000 },
+          { category: 'transport', minor: -2000 },
+        ],
+      },
+      { type: 'add', id: 'fx-1', account: 'DBS', status: 'recorded', posted: '2026-12-06', amount: money(-2500, 'USD', 2), signals: { merchant: 'Cloud' } },
+      { type: 'add', id: 'nov-1', account: 'DBS', status: 'recorded', posted: '2026-11-28', amount: money(-4000), signals: { merchant: 'Shoes' } },
+      { type: 'decide', id: 'nov-1', category: 'transport', scope: 'once' },
+      { type: 'reverse', id: 'dec-rev', original: 'nov-1', posted: '2026-12-03' },
+    ])
+    const profile = {
+      incomes: [{ id: 'Salary', kind: 'fixed' as const, amount: 400000, status: 'confirmed' as const }],
+      commitments: [{ id: 'bills', amount: 160000, status: 'confirmed' as const }],
+      budgets: [{ id: 'food', amount: 40000, roll: true }],
+      goals: [],
+    }
+    const plan = propose(ledger, '2026-12', profile)
+    const rows = budgetReviewProjection(ledger, plan, profile, '2026-12')
+    const billsRow = rows.find((r) => r.visual.id === 'bills')
+    expect(billsRow?.kind).toBe('commitment')
+    expect(billsRow?.planned).toBe(160000)
+    expect(billsRow?.spent).toBe(150000)
+    expect(billsRow?.over).toBe(false)
+
+    const flow = cashFlowBreakdown(ledger, '2026-12')
+    expect(flow.pendingNonSgdCount).toBe(1)
+    expect(flow.outflows.byCategory.find((s) => s.categoryId === 'food')?.minor).toBe(3000)
+    // Cross-month reversal (-4000 reversed in Dec -> -2000 net on transport) is preserved cleanly
+    expect(flow.outflows.byCategory.find((s) => s.categoryId === 'transport')?.minor).toBe(-2000)
+    expect(formatMoney(money(-2500, 'USD', 2), { signed: true })).toBe('USD −25.00 (unsettled)')
+  })
+
+  it('reorders, hides, and resets dashboard widgets cleanly while keeping spending headroom pinned first', () => {
     const prefs = createDefaultUiPreferences()
     expect(prefs.widgets.map((w) => w.id)).toEqual(DEFAULT_WIDGETS.map((w) => w.id))
+    // Headroom cannot move off index 0
+    expect(moveWidget(prefs, 'headroom', 1).widgets[0]?.id).toBe('headroom')
+    expect(moveWidget(prefs, 'coverage', -1).widgets[0]?.id).toBe('headroom')
     const moved = moveWidget(prefs, 'goals', -1)
     expect(moved.widgets[2]?.id).toBe('goals')
     const toggled = toggleWidget(moved, 'insights', false)

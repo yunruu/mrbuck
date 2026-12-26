@@ -2,7 +2,7 @@ import type { Category } from './categories.ts'
 import type { Entry, Ledger } from './ledger.ts'
 import type { Plan, Profile } from './planning/budget.ts'
 import { period, sum } from './planning/goals.ts'
-import { label, requireValid } from './values.ts'
+import { label, requireValid, type Money } from './values.ts'
 
 export const BRAND_PALETTE = Object.freeze({
   ink: '#0A1931',
@@ -10,6 +10,7 @@ export const BRAND_PALETTE = Object.freeze({
   accent: '#4A7FA7',
   secondaryText: '#2C5278',
   surfaceTint: '#B3CFE5',
+  tintSoft: '#E6F0F8',
   canvas: '#F6FAFD',
   card: '#FFFFFF',
 })
@@ -19,6 +20,8 @@ export const CATEGORY_STARTER_COLOURS: Readonly<Record<string, string>> = Object
   food: '#FFA6C9',
   health: '#87DFB8',
   shopping: '#C6B5FF',
+  bills: '#4A7FA7',
+  salary: '#7CC6FE',
 })
 
 export const CATEGORY_PRESET_PALETTE: readonly Readonly<{ hex: string; name: string }>[] = Object.freeze([
@@ -62,6 +65,11 @@ export const DEFAULT_WIDGETS: readonly WidgetPreference[] = Object.freeze([
 ])
 
 const WIDGET_IDS: readonly WidgetId[] = ['headroom', 'coverage', 'quick-entry', 'goals', 'insights']
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+function isSafeKey(key: string): boolean {
+  return key.trim().length > 0 && !FORBIDDEN_KEYS.has(key)
+}
 
 export function createDefaultUiPreferences(): UiPreferences {
   return {
@@ -74,35 +82,35 @@ export function createDefaultUiPreferences(): UiPreferences {
 export function validateUiPreferences(input: unknown): UiPreferences {
   if (!input || typeof input !== 'object') return createDefaultUiPreferences()
   const raw = input as Partial<UiPreferences>
-  const seen = new Set<WidgetId>()
-  const widgets: WidgetPreference[] = []
+  const seen = new Set<WidgetId>(['headroom'])
+  // Headroom is always pinned first and visible (DASH-01 spending-first invariant).
+  const widgets: WidgetPreference[] = [{ id: 'headroom', visible: true }]
+
   if (Array.isArray(raw.widgets)) {
     for (const item of raw.widgets) {
       if (!item || typeof item !== 'object') continue
       const id = (item as { id?: unknown }).id
       if (typeof id !== 'string' || !WIDGET_IDS.includes(id as WidgetId) || seen.has(id as WidgetId)) continue
       seen.add(id as WidgetId)
-      const visible = id === 'headroom' ? true : Boolean((item as { visible?: unknown }).visible)
-      widgets.push({ id: id as WidgetId, visible })
+      widgets.push({ id: id as WidgetId, visible: Boolean((item as { visible?: unknown }).visible) })
     }
   }
   for (const fallback of DEFAULT_WIDGETS) {
     if (!seen.has(fallback.id)) widgets.push({ ...fallback })
   }
 
-  const accountCoverage: Record<string, Record<string, AccountCoverageOverride>> = {}
+  const accountCoverage: Record<string, Record<string, AccountCoverageOverride>> = Object.create(null)
   if (raw.accountCoverage && typeof raw.accountCoverage === 'object' && !Array.isArray(raw.accountCoverage)) {
     for (const [month, accounts] of Object.entries(raw.accountCoverage)) {
       if (!/^\d{4}-\d{2}$/.test(month) || !accounts || typeof accounts !== 'object' || Array.isArray(accounts)) {
         continue
       }
-      const monthMap: Record<string, AccountCoverageOverride> = {}
+      const monthMap: Record<string, AccountCoverageOverride> = Object.create(null)
       for (const [account, override] of Object.entries(accounts as Record<string, unknown>)) {
-        if (!account.trim() || !override || typeof override !== 'object') continue
+        if (!isSafeKey(account) || !override || typeof override !== 'object') continue
         const o = override as Record<string, unknown>
-        const updatedAt = typeof o.updatedAt === 'string' && !Number.isNaN(Date.parse(o.updatedAt))
-          ? o.updatedAt
-          : null
+        const updatedAt =
+          typeof o.updatedAt === 'string' && !Number.isNaN(Date.parse(o.updatedAt)) ? o.updatedAt : null
         if (!updatedAt) continue
         if (o.status === 'confirmed' || o.status === 'no-activity' || o.status === 'dismissed') {
           monthMap[account] = { status: o.status, updatedAt }
@@ -118,10 +126,12 @@ export function validateUiPreferences(input: unknown): UiPreferences {
 }
 
 export function moveWidget(prefs: UiPreferences, id: WidgetId, delta: -1 | 1): UiPreferences {
+  // Headroom stays pinned at index 0.
+  if (id === 'headroom') return prefs
   const index = prefs.widgets.findIndex((w) => w.id === id)
-  if (index === -1) return prefs
+  if (index <= 0) return prefs
   const nextIndex = index + delta
-  if (nextIndex < 0 || nextIndex >= prefs.widgets.length) return prefs
+  if (nextIndex < 1 || nextIndex >= prefs.widgets.length) return prefs
   const next = prefs.widgets.map((w) => ({ ...w }))
   const [moved] = next.splice(index, 1)
   if (!moved) return prefs
@@ -152,11 +162,20 @@ export function setAccountCoverageOverride(
 ): UiPreferences {
   period(month)
   label(account)
-  const nextCoverage: Record<string, Record<string, AccountCoverageOverride>> = {}
+  requireValid(isSafeKey(account), 'Invalid account name')
+  const nextCoverage: Record<string, Record<string, AccountCoverageOverride>> = Object.create(null)
   for (const [m, map] of Object.entries(prefs.accountCoverage)) {
-    nextCoverage[m] = { ...map }
+    const copy: Record<string, AccountCoverageOverride> = Object.create(null)
+    for (const [acc, val] of Object.entries(map)) {
+      if (isSafeKey(acc)) copy[acc] = val
+    }
+    nextCoverage[m] = copy
   }
-  const monthMap = { ...(nextCoverage[month] ?? {}) }
+  const monthMap: Record<string, AccountCoverageOverride> = Object.create(null)
+  const existingMonth = nextCoverage[month]
+  if (existingMonth) {
+    for (const [acc, val] of Object.entries(existingMonth)) monthMap[acc] = val
+  }
   if (override === null) {
     delete monthMap[account]
   } else {
@@ -201,6 +220,7 @@ export interface ColourAccessibility {
   readonly colour: string
   readonly contrastOnSurface: number
   readonly contrastOnCanvas: number
+  readonly contrastOnTintSoft: number
   readonly needsOutline: boolean
   readonly outlineColour: string
   readonly textOnFill: string
@@ -211,11 +231,14 @@ export function evaluateColourAccessibility(
   hex: string,
   surface: string = BRAND_PALETTE.card,
   canvas: string = BRAND_PALETTE.canvas,
+  tintSoft: string = BRAND_PALETTE.tintSoft,
 ): ColourAccessibility {
   const colour = normalizeHexColour(hex)
   const contrastOnSurface = contrastRatio(colour, surface)
   const contrastOnCanvas = contrastRatio(colour, canvas)
-  const needsOutline = Math.min(contrastOnSurface, contrastOnCanvas) < 3.0
+  const contrastOnTintSoft = contrastRatio(colour, tintSoft)
+  // Check against card (#FFFFFF), canvas (#F6FAFD), AND planned-track tint (#E6F0F8) for WCAG 1.4.11 >= 3:1.
+  const needsOutline = Math.min(contrastOnSurface, contrastOnCanvas, contrastOnTintSoft) < 3.0
   const outlineColour = needsOutline ? BRAND_PALETTE.ink : colour
 
   const inkContrast = contrastRatio(BRAND_PALETTE.ink, colour)
@@ -245,6 +268,7 @@ export function evaluateColourAccessibility(
     colour,
     contrastOnSurface,
     contrastOnCanvas,
+    contrastOnTintSoft,
     needsOutline,
     outlineColour,
     textOnFill,
@@ -254,7 +278,9 @@ export function evaluateColourAccessibility(
 
 export function defaultCategoryColour(categoryId: string): string {
   const key = categoryId.trim().toLowerCase()
-  return CATEGORY_STARTER_COLOURS[key] ?? DEFAULT_FALLBACK_CATEGORY_COLOUR
+  return Object.hasOwn(CATEGORY_STARTER_COLOURS, key)
+    ? CATEGORY_STARTER_COLOURS[key]!
+    : DEFAULT_FALLBACK_CATEGORY_COLOUR
 }
 
 export type CategoryPattern = 'solid' | 'diagonal' | 'dots' | 'cross' | 'vertical' | 'horizontal' | 'rings' | 'chevron'
@@ -293,7 +319,8 @@ export interface CategoryVisual {
 }
 
 export function categoryPresentation(category: Category): CategoryVisual {
-  const preset = STARTER_SYMBOLS[category.id.toLowerCase()]
+  const key = category.id.toLowerCase()
+  const preset = Object.hasOwn(STARTER_SYMBOLS, key) ? STARTER_SYMBOLS[key] : undefined
   const hashed = hashId(category.id)
   const symbol = preset?.symbol ?? SYMBOLS[hashed % SYMBOLS.length]!
   const pattern = preset?.pattern ?? PATTERNS[(hashed >>> 3) % PATTERNS.length]!
@@ -335,6 +362,20 @@ export function formatSgd(minor: number, options?: { readonly signed?: boolean }
   const grouped = String(dollars).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   const prefix = negative ? '−' : options?.signed && safe > 0 ? '+' : ''
   return `${prefix}S$${grouped}.${cents}`
+}
+
+export function formatMoney(value: Money, options?: { readonly signed?: boolean }): string {
+  if (value.currency === 'SGD' && value.scale === 2) {
+    return formatSgd(value.minor, options)
+  }
+  const negative = value.minor < 0
+  const abs = Math.abs(value.minor)
+  const divisor = 10 ** value.scale
+  const whole = Math.floor(abs / divisor)
+  const frac = value.scale > 0 ? '.' + String(abs % divisor).padStart(value.scale, '0') : ''
+  const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const prefix = negative ? '−' : options?.signed && value.minor > 0 ? '+' : ''
+  return `${value.currency} ${prefix}${grouped}${frac} (unsettled)`
 }
 
 export interface CashFlowCategorySlice {
@@ -411,9 +452,10 @@ export function cashFlowBreakdown(ledger: Ledger, month: string): CashFlowBreakd
     const original = row.reversalOf ? ledger.entry(row.reversalOf) : row
     const originalSign = (original.settled ?? original.amount).minor > 0 ? 1 : -1
 
-    const parts = row.splits.length > 0
-      ? row.splits.map((s) => ({ categoryId: s.category, minor: s.minor }))
-      : [{ categoryId: ledger.classification(row.id).category ?? '__uncategorised__', minor: reporting.minor }]
+    const parts =
+      row.splits.length > 0
+        ? row.splits.map((s) => ({ categoryId: s.category, minor: s.minor }))
+        : [{ categoryId: ledger.classification(row.id).category ?? '__uncategorised__', minor: reporting.minor }]
 
     for (const part of parts) {
       if (part.categoryId === '__uncategorised__') uncategorisedCount++
@@ -427,14 +469,12 @@ export function cashFlowBreakdown(ledger: Ledger, month: string): CashFlowBreakd
     }
   }
 
-  const toSlices = (
-    buckets: Map<string, { minor: number; count: number }>,
-    totalMinor: number,
-  ): CashFlowCategorySlice[] => {
+  const toSlices = (buckets: Map<string, { minor: number; count: number }>): CashFlowCategorySlice[] => {
     const categories = new Map(ledger.categories().map((c) => [c.id, c]))
-    return Array.from(buckets.entries())
-      .filter(([, value]) => value.minor > 0)
-      .sort((a, b) => b[1].minor - a[1].minor || a[0].localeCompare(b[0]))
+    const entries = Array.from(buckets.entries()).filter(([, value]) => value.minor !== 0)
+    const positiveSum = sum(entries.map(([, v]) => Math.max(0, v.minor)))
+    return entries
+      .sort((a, b) => Math.abs(b[1].minor) - Math.abs(a[1].minor) || a[0].localeCompare(b[0]))
       .map(([categoryId, value]) => {
         const cat = categories.get(categoryId)
         const vis = cat ? categoryPresentation(cat) : uncategorisedPresentation()
@@ -442,7 +482,8 @@ export function cashFlowBreakdown(ledger: Ledger, month: string): CashFlowBreakd
           categoryId,
           name: vis.name,
           minor: value.minor,
-          sharePct: totalMinor > 0 ? Math.round((value.minor / totalMinor) * 1000) / 10 : 0,
+          sharePct:
+            value.minor > 0 && positiveSum > 0 ? Math.round((value.minor / positiveSum) * 1000) / 10 : 0,
           colour: vis.colour,
           symbol: vis.symbol,
           pattern: vis.pattern,
@@ -456,11 +497,11 @@ export function cashFlowBreakdown(ledger: Ledger, month: string): CashFlowBreakd
     month,
     inflows: {
       totalMinor: inflowTotal,
-      byCategory: toSlices(inflowBuckets, inflowTotal),
+      byCategory: toSlices(inflowBuckets),
     },
     outflows: {
       totalMinor: outflowTotal,
-      byCategory: toSlices(outflowBuckets, outflowTotal),
+      byCategory: toSlices(outflowBuckets),
     },
     netMinor: sum([inflowTotal, -outflowTotal]),
     predictedCount,
@@ -468,6 +509,54 @@ export function cashFlowBreakdown(ledger: Ledger, month: string): CashFlowBreakd
     pendingNonSgdCount,
     uncategorisedCount,
   }
+}
+
+export interface BudgetReviewRow {
+  readonly visual: CategoryVisual
+  readonly kind: 'flexible' | 'commitment'
+  readonly planned: number
+  readonly incoming: number
+  readonly capacity: number
+  readonly spent: number
+  readonly balance: number
+  readonly over: boolean
+  readonly roll: boolean
+}
+
+export function budgetReviewProjection(
+  ledger: Ledger,
+  plan: Plan | null,
+  profile: Profile | null,
+  month: string,
+  reassess = false,
+): readonly BudgetReviewRow[] {
+  period(month)
+  const flow = cashFlowBreakdown(ledger, month)
+  const liveSpentMap = new Map(flow.outflows.byCategory.map((s) => [s.categoryId, s.minor]))
+  const planCatMap = new Map((plan?.categories ?? []).map((c) => [c.id, c]))
+  const commitmentMap = new Map((profile?.commitments ?? []).map((c) => [c.id, c.amount]))
+
+  return ledger.categories().map((cat) => {
+    const isCommitment = commitmentMap.has(cat.id)
+    const planCat = planCatMap.get(cat.id)
+    const planned = isCommitment ? commitmentMap.get(cat.id)! : (planCat?.planned ?? 0)
+    const incoming = isCommitment ? 0 : (planCat?.incoming ?? 0)
+    const capacity = sum([planned, incoming])
+    // Use live ledger spend when no approved plan exists, when reassessing, or for commitment categories.
+    const spent = !plan || reassess || isCommitment || !planCat ? (liveSpentMap.get(cat.id) ?? 0) : planCat.spent
+    const balance = sum([capacity, -spent])
+    return {
+      visual: categoryPresentation(cat),
+      kind: isCommitment ? 'commitment' : 'flexible',
+      planned,
+      incoming,
+      capacity,
+      spent,
+      balance,
+      over: balance < 0,
+      roll: !isCommitment && (planCat?.roll ?? false),
+    }
+  })
 }
 
 export type AccountCoverageState =
@@ -514,13 +603,14 @@ export function evaluateAccountCoverage(
   prefs: UiPreferences,
   nowMs: number,
   profile: Profile | null = null,
+  reassess = false,
 ): CoverageProjection {
   period(month)
   const entries = ledger.entries()
   const receipts = ledger.importReceipts()
   const reviewSet = new Set(ledger.reviewQueue())
   const pendingSet = new Set(ledger.missingSettlements())
-  const monthOverrides = prefs.accountCoverage[month] ?? {}
+  const monthOverrides = Object.hasOwn(prefs.accountCoverage, month) ? prefs.accountCoverage[month]! : undefined
 
   const accounts: AccountCoverageItem[] = Array.from(ledger.accountModes().entries())
     .sort((a, b) => a[0].localeCompare(b[0]))
@@ -534,7 +624,7 @@ export function evaluateAccountCoverage(
       const unresolvedCount = accountMonthEntries.filter((row) => reviewSet.has(row.id)).length
       const pendingSettlementCount = accountMonthEntries.filter((row) => pendingSet.has(row.id)).length
       const latestPosted = accountMonthEntries.map((r) => r.posted).sort().at(-1) ?? null
-      const override = monthOverrides[account]
+      const override = monthOverrides && Object.hasOwn(monthOverrides, account) ? monthOverrides[account] : undefined
       const canConfirmNoActivity = accountMonthEntries.length === 0
 
       let state: AccountCoverageState
@@ -547,16 +637,18 @@ export function evaluateAccountCoverage(
         state = 'has-unresolved'
         complete = false
         reminderVisible = true
-        summary = unresolvedCount > 0
-          ? `${unresolvedCount} item${unresolvedCount === 1 ? '' : 's'} need category review`
-          : `${pendingSettlementCount} foreign transaction${pendingSettlementCount === 1 ? '' : 's'} missing SGD settlement`
+        summary =
+          unresolvedCount > 0
+            ? `${unresolvedCount} item${unresolvedCount === 1 ? '' : 's'} need category review`
+            : `${pendingSettlementCount} foreign transaction${pendingSettlementCount === 1 ? '' : 's'} missing SGD settlement`
       } else if (override?.status === 'confirmed') {
         state = 'confirmed-records'
         complete = true
         reminderVisible = false
-        summary = accountMonthEntries.length > 0
-          ? `Records confirmed (${accountMonthEntries.length} posted)`
-          : 'Records confirmed for this month'
+        summary =
+          accountMonthEntries.length > 0
+            ? `Records confirmed (${accountMonthEntries.length} posted)`
+            : 'Records confirmed for this month'
       } else if (override?.status === 'no-activity' && canConfirmNoActivity) {
         state = 'confirmed-no-activity'
         complete = true
@@ -582,16 +674,18 @@ export function evaluateAccountCoverage(
         state = 'needs-import'
         complete = false
         reminderVisible = true
-        summary = accountMonthReceipts.length > 0
-          ? 'Statement imported — confirm hybrid manual entries'
-          : 'No statement imported for this month yet'
+        summary =
+          accountMonthReceipts.length > 0
+            ? 'Statement imported — confirm hybrid manual entries'
+            : 'No statement imported for this month yet'
       } else {
         state = 'needs-confirmation'
         complete = false
         reminderVisible = true
-        summary = accountMonthEntries.length > 0
-          ? `${accountMonthEntries.length} manual entr${accountMonthEntries.length === 1 ? 'y' : 'ies'} — confirm completeness`
-          : 'No manual entries yet — confirm records or no activity'
+        summary =
+          accountMonthEntries.length > 0
+            ? `${accountMonthEntries.length} manual entr${accountMonthEntries.length === 1 ? 'y' : 'ies'} — confirm completeness`
+            : 'No manual entries yet — confirm records or no activity'
       }
 
       return {
@@ -615,15 +709,18 @@ export function evaluateAccountCoverage(
   const incompleteCount = accounts.length - completeCount
   const reminderCount = accounts.filter((a) => a.reminderVisible).length
 
-  const hasEstimatedFacts = profile !== null
-    ? [...(profile.incomes ?? []), ...(profile.commitments ?? [])].some((f) => f.status === 'estimated')
-    : false
-  const planOnlyInactiveUnconfirmed = plan !== null
-    && plan.provisional
-    && plan.missing.length === 0
-    && !hasEstimatedFacts
-    && plan.accounts.some((a) => !a.activity)
-    && incompleteCount === 0
+  const hasEstimatedFacts =
+    profile !== null && [...(profile.incomes ?? []), ...(profile.commitments ?? [])].some((f) => f.status === 'estimated')
+  // Only allow overriding plan.provisional when profile is supplied and confirms zero estimated facts.
+  const planOnlyInactiveUnconfirmed =
+    plan !== null &&
+    profile !== null &&
+    !reassess &&
+    plan.provisional &&
+    plan.missing.length === 0 &&
+    !hasEstimatedFacts &&
+    plan.accounts.some((a) => !a.activity) &&
+    incompleteCount === 0
 
   const provisionalReasons: string[] = []
   if (accounts.length === 0) provisionalReasons.push('No accounts added yet')
@@ -633,14 +730,16 @@ export function evaluateAccountCoverage(
   if (!plan) {
     provisionalReasons.push('No approved budget plan for this month yet')
   } else {
+    if (reassess) provisionalReasons.push('Ledger records changed since this plan was approved')
     if (plan.missing.length > 0) provisionalReasons.push(`Missing ${plan.missing.join(', ')}`)
     if (hasEstimatedFacts) provisionalReasons.push('Plan includes estimated income or commitments')
-    else if (plan.provisional && plan.missing.length === 0 && !planOnlyInactiveUnconfirmed && incompleteCount === 0) {
+    else if (plan.provisional && plan.missing.length === 0 && !planOnlyInactiveUnconfirmed && incompleteCount === 0 && !reassess) {
       provisionalReasons.push('Plan includes estimated income or commitments')
     }
   }
 
-  const isProvisional = provisionalReasons.length > 0 || (plan ? (plan.provisional && !planOnlyInactiveUnconfirmed) : true)
+  const isProvisional =
+    provisionalReasons.length > 0 || reassess || (plan ? plan.provisional && !planOnlyInactiveUnconfirmed : true)
 
   return {
     month,

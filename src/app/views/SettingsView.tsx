@@ -4,6 +4,11 @@ import { operationId } from '../../domain/replication.ts'
 import { limit, type Replica, type Review } from '../../adapters/replication/replica.ts'
 import { startReplication } from '../../adapters/replication/session.ts'
 import { useApp } from '../context/AppContext.tsx'
+import { ModalDialog } from '../components/ModalDialog.tsx'
+
+function zeroStaged(staged: StagedBackupRestore | null) {
+  staged?.suppliedRecoveryKeyBytes?.fill(0)
+}
 
 export function SettingsView() {
   const {
@@ -35,6 +40,8 @@ export function SettingsView() {
   const [restoreSecret, setRestoreSecret] = useState('')
   const [restoreNewPass, setRestoreNewPass] = useState('')
   const [staged, setStaged] = useState<StagedBackupRestore | null>(null)
+  const stagedRef = useRef<StagedBackupRestore | null>(null)
+  stagedRef.current = staged
 
   // Device replication state
   const [replica, setReplica] = useState<Replica | null>(null)
@@ -44,6 +51,7 @@ export function SettingsView() {
   const [syncStatus, setSyncStatus] = useState('Open device sync to pair or transfer encrypted updates locally.')
   const [compareCode, setCompareCode] = useState<string | null>(null)
   const decisionRef = useRef<((ok: boolean) => void) | null>(null)
+  const [confirmRevokePeer, setConfirmRevokePeer] = useState<string | null>(null)
   const [incomingReview, setIncomingReview] = useState<{
     peer: string
     review: Review
@@ -52,14 +60,58 @@ export function SettingsView() {
   const [conflictChoices, setConflictChoices] = useState<Record<number, string>>({})
   const [acceptForwarded, setAcceptForwarded] = useState(false)
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const qrExpiryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [qrVisible, setQrVisible] = useState(false)
+  const scanQrInputRef = useRef<HTMLInputElement | null>(null)
+  const importSyncInputRef = useRef<HTMLInputElement | null>(null)
 
   const intervalId = useId()
   const timeoutId = useId()
   const aiFilesId = useId()
 
+  function clearQrCanvas() {
+    if (qrExpiryRef.current !== null) {
+      clearTimeout(qrExpiryRef.current)
+      qrExpiryRef.current = null
+    }
+    const canvas = qrCanvasRef.current
+    if (canvas) {
+      const ctx = canvas.getContext('2d')
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height)
+      canvas.width = 0
+      canvas.height = 0
+    }
+    setQrVisible(false)
+  }
+
+  function clearStaged() {
+    zeroStaged(stagedRef.current)
+    stagedRef.current = null
+    setStaged(null)
+  }
+
   useEffect(() => {
+    if (reminderConfig) setIntervalDays(String(reminderConfig.intervalDays))
+  }, [reminderConfig])
+
+  useEffect(() => {
+    if (inactivityTimeoutMs !== null) setTimeoutMinutes(String(Math.max(1, Math.round(inactivityTimeoutMs / 60000))))
+  }, [inactivityTimeoutMs])
+
+  useEffect(() => {
+    const onPageHide = () => {
+      clearStaged()
+      clearQrCanvas()
+      decisionRef.current?.(false)
+      decisionRef.current = null
+    }
+    window.addEventListener('pagehide', onPageHide)
     return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      clearStaged()
+      clearQrCanvas()
+      decisionRef.current?.(false)
+      decisionRef.current = null
       sessionRef.current?.stop()
       sessionRef.current = null
     }
@@ -82,6 +134,7 @@ export function SettingsView() {
 
   async function handleStageRestore() {
     if (!restoreBytes || !restoreSecret.trim()) return
+    clearStaged()
     try {
       const next = await stageRestore(
         restoreBytes,
@@ -92,19 +145,23 @@ export function SettingsView() {
       setStaged(next)
       announce('Backup decrypted and verified in staging. Review counts before replacing your vault.')
     } catch (err) {
-      setStaged(null)
+      clearStaged()
       reportError(err instanceof Error ? err.message : 'Backup verification failed. Existing vault unchanged.')
     }
   }
 
   async function handleCommitRestore() {
     if (!staged) return
+    if (staged.usedCredentialKind === 'recovery-key' && restoreNewPass.length < 8) {
+      reportError('Enter a new passphrase (at least 8 characters) when restoring with a recovery key.')
+      return
+    }
     try {
       await commitRestore(
         staged,
         restoreNewPass.length >= 8 ? { newPassphrase: restoreNewPass } : undefined,
       )
-      setStaged(null)
+      clearStaged()
       setRestoreBytes(null)
       setRestoreSecret('')
       setRestoreNewPass('')
@@ -132,7 +189,7 @@ export function SettingsView() {
           })
         },
         connected() {
-          setQrVisible(false)
+          clearQrCanvas()
           setCompareCode(null)
           setPeers(r.peers())
         },
@@ -151,19 +208,29 @@ export function SettingsView() {
 
   async function handleShowQr() {
     if (!sessionRef.current) return
-    const raw = sessionRef.current.pair()
-    const rows = (await import('qr')).default(raw, 'raw')
-    const canvas = qrCanvasRef.current
-    if (!canvas) return
-    canvas.width = canvas.height = (rows.length + 8) * 5
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    ctx.fillStyle = '#FFFFFF'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = '#0A1931'
-    rows.forEach((row, y) => row.forEach((on, x) => { if (on) ctx.fillRect((x + 4) * 5, (y + 4) * 5, 5, 5) }))
-    setQrVisible(true)
-    setSyncStatus('Pairing QR ready for 2 minutes. Scan on your second device and compare verification codes.')
+    try {
+      clearQrCanvas()
+      const raw = sessionRef.current.pair()
+      const rows = (await import('qr')).default(raw, 'raw')
+      const canvas = qrCanvasRef.current
+      if (!canvas) return
+      canvas.width = canvas.height = (rows.length + 8) * 5
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.fillStyle = '#FFFFFF'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#0A1931'
+      rows.forEach((row, y) => row.forEach((on, x) => { if (on) ctx.fillRect((x + 4) * 5, (y + 4) * 5, 5, 5) }))
+      setQrVisible(true)
+      qrExpiryRef.current = setTimeout(() => {
+        clearQrCanvas()
+        setSyncStatus('Pairing QR expired after 2 minutes. Generate a fresh code when ready.')
+      }, 120_000)
+      setSyncStatus('Pairing QR ready for 2 minutes. Scan on your second device and compare verification codes.')
+    } catch (err) {
+      clearQrCanvas()
+      reportError(err instanceof Error ? err.message : 'Could not generate pairing QR.')
+    }
   }
 
   async function handleScanQr(file: File) {
@@ -172,8 +239,10 @@ export function SettingsView() {
       reportError('Choose a PNG, JPEG, or WebP QR image under 12 MB.')
       return
     }
-    const image = await createImageBitmap(file)
+    let image: ImageBitmap | null = null
     try {
+      image = await createImageBitmap(file)
+      if (image.width * image.height > 24_000_000) throw new Error('Image dimensions too large.')
       const box = document.createElement('canvas')
       const scale = Math.min(1, 1600 / Math.max(image.width, image.height))
       box.width = image.width * scale
@@ -186,7 +255,7 @@ export function SettingsView() {
     } catch {
       reportError('Could not decode QR image.')
     } finally {
-      image.close()
+      image?.close()
     }
   }
 
@@ -242,6 +311,20 @@ export function SettingsView() {
       announce('Applied reviewed incoming device changes.')
     } catch (err) {
       reportError(err instanceof Error ? err.message : 'Select one option per conflict and confirm forwarded authors if present.')
+    }
+  }
+
+  async function handleConfirmRevoke() {
+    if (!replica || !confirmRevokePeer) return
+    try {
+      await replica.revoke(confirmRevokePeer)
+      const nextPeers = replica.peers()
+      setPeers(nextPeers)
+      setSelectedPeer(nextPeers.find((p) => !p.revoked)?.id ?? '')
+      setConfirmRevokePeer(null)
+      announce('Device revoked. Existing copies on the disconnected device remain.')
+    } catch (err) {
+      reportError(err instanceof Error ? err.message : 'Could not revoke device.')
     }
   }
 
@@ -335,7 +418,7 @@ export function SettingsView() {
                 accept=".mrbuck-backup,application/octet-stream"
                 onChange={async (e) => {
                   const file = e.target.files?.[0]
-                  setStaged(null)
+                  clearStaged()
                   setRestoreBytes(file ? new Uint8Array(await file.arrayBuffer()) : null)
                 }}
               />
@@ -345,7 +428,10 @@ export function SettingsView() {
               <select
                 id="settings-restore-mode"
                 value={restoreMode}
-                onChange={(e) => setRestoreMode(e.target.value as 'passphrase' | 'recovery-key')}
+                onChange={(e) => {
+                  clearStaged()
+                  setRestoreMode(e.target.value as 'passphrase' | 'recovery-key')
+                }}
               >
                 <option value="passphrase">Passphrase</option>
                 <option value="recovery-key">Recovery key</option>
@@ -359,7 +445,10 @@ export function SettingsView() {
                 id="settings-restore-secret"
                 type={restoreMode === 'passphrase' ? 'password' : 'text'}
                 value={restoreSecret}
-                onChange={(e) => setRestoreSecret(e.target.value)}
+                onChange={(e) => {
+                  clearStaged()
+                  setRestoreSecret(e.target.value)
+                }}
               />
             </div>
           </div>
@@ -380,7 +469,7 @@ export function SettingsView() {
                 <strong>
                   Staged {staged.preview.incomingTotalRecords} records (exported {staged.preview.exportedAt.slice(0, 10)}). Active old pairings: 0.
                 </strong>
-                {restoreMode === 'recovery-key' && (
+                {staged.usedCredentialKind === 'recovery-key' && (
                   <div className="field">
                     <label htmlFor="settings-new-pass">New device passphrase (8+ chars)</label>
                     <input
@@ -395,7 +484,7 @@ export function SettingsView() {
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleCommitRestore()}>
                     Confirm &amp; replace local vault
                   </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStaged(null)}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={clearStaged}>
                     Cancel
                   </button>
                 </div>
@@ -446,22 +535,32 @@ export function SettingsView() {
               <button type="button" className="btn btn-primary btn-sm" onClick={() => void handleShowQr()}>
                 Show 2-minute pairing QR
               </button>
-              <label className="btn btn-secondary btn-sm">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => scanQrInputRef.current?.click()}
+              >
                 Scan QR image
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="visually-hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0]
-                    e.target.value = ''
-                    if (f) void handleScanQr(f)
-                  }}
-                />
-              </label>
+              </button>
+              <input
+                ref={scanQrInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) void handleScanQr(f)
+                }}
+              />
             </div>
 
-            <canvas ref={qrCanvasRef} hidden={!qrVisible} aria-label="Device pairing QR code" style={{ maxWidth: '240px', borderRadius: '0.5rem', border: '1px solid var(--mb-border-strong)' }} />
+            <canvas
+              ref={qrCanvasRef}
+              hidden={!qrVisible}
+              aria-label="Device pairing QR code"
+              style={{ maxWidth: '240px', borderRadius: '0.5rem', border: '1px solid var(--mb-border-strong)' }}
+            />
 
             {compareCode && (
               <div className="banner banner-warning">
@@ -474,6 +573,7 @@ export function SettingsView() {
                     className="btn btn-primary btn-sm"
                     onClick={() => {
                       decisionRef.current?.(true)
+                      decisionRef.current = null
                       setCompareCode(null)
                     }}
                   >
@@ -484,6 +584,7 @@ export function SettingsView() {
                     className="btn btn-danger btn-sm"
                     onClick={() => {
                       decisionRef.current?.(false)
+                      decisionRef.current = null
                       setCompareCode(null)
                     }}
                   >
@@ -502,6 +603,7 @@ export function SettingsView() {
                     value={selectedPeer}
                     onChange={(e) => setSelectedPeer(e.target.value)}
                   >
+                    {!selectedPeer && <option value="">No active paired device</option>}
                     {peers.map((p) => (
                       <option key={p.id} value={p.id} disabled={p.revoked}>
                         {p.id.slice(0, 12)}… ·{' '}
@@ -520,28 +622,30 @@ export function SettingsView() {
                   >
                     Export encrypted transfer (.mrbuck)
                   </button>
-                  <label className="btn btn-secondary btn-sm">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={!selectedPeer}
+                    onClick={() => importSyncInputRef.current?.click()}
+                  >
                     Import encrypted transfer
-                    <input
-                      type="file"
-                      accept=".mrbuck,application/octet-stream"
-                      className="visually-hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0]
-                        e.target.value = ''
-                        if (f) void handleImportSyncFile(f)
-                      }}
-                    />
-                  </label>
+                  </button>
+                  <input
+                    ref={importSyncInputRef}
+                    type="file"
+                    accept=".mrbuck,application/octet-stream"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      e.target.value = ''
+                      if (f) void handleImportSyncFile(f)
+                    }}
+                  />
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
                     disabled={!selectedPeer}
-                    onClick={async () => {
-                      await replica.revoke(selectedPeer)
-                      setPeers(replica.peers())
-                      announce('Device revoked. Existing copies on the disconnected device remain.')
-                    }}
+                    onClick={() => setConfirmRevokePeer(selectedPeer)}
                   >
                     Revoke device
                   </button>
@@ -622,6 +726,26 @@ export function SettingsView() {
           </span>
         </div>
       </section>
+
+      <ModalDialog
+        open={confirmRevokePeer !== null}
+        title="Revoke paired device?"
+        onClose={() => setConfirmRevokePeer(null)}
+      >
+        <div className="stack">
+          <p>
+            Revoking <code>{confirmRevokePeer?.slice(0, 12)}…</code> prevents it from receiving any future updates. Copies already synced to that device remain outside this device&apos;s control.
+          </p>
+          <div className="dialog-footer">
+            <button type="button" className="btn btn-secondary" autoFocus onClick={() => setConfirmRevokePeer(null)}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn-danger" onClick={() => void handleConfirmRevoke()}>
+              Confirm revocation
+            </button>
+          </div>
+        </div>
+      </ModalDialog>
     </div>
   )
 }

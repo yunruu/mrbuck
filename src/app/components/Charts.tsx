@@ -1,77 +1,26 @@
-import { useId, useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import {
   BRAND_PALETTE,
   formatSgd,
+  type BudgetReviewRow,
   type CashFlowCategorySlice,
   type CategoryPattern,
-  type CategoryVisual,
 } from '../../domain/presentation.ts'
 import { CategoryBadge } from './CategoryBadge.tsx'
 
-function PatternDefs({
-  prefix,
-  items,
-}: {
-  readonly prefix: string
-  readonly items: readonly { readonly id: string; readonly colour: string; readonly pattern: CategoryPattern; readonly ink: string }[]
-}) {
-  return (
-    <defs>
-      {items.map((item) => {
-        const pid = `${prefix}-${item.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
-        const stroke = item.ink
-        const opacity = 0.24
-        return (
-          <pattern key={pid} id={pid} width="10" height="10" patternUnits="userSpaceOnUse">
-            <rect width="10" height="10" fill={item.colour} />
-            {item.pattern === 'diagonal' && (
-              <path d="M-2,10 l12,-12 M0,12 l12,-12" stroke={stroke} strokeOpacity={opacity} strokeWidth="1.6" />
-            )}
-            {item.pattern === 'dots' && <circle cx="5" cy="5" r="1.7" fill={stroke} fillOpacity={opacity} />}
-            {item.pattern === 'cross' && (
-              <path d="M0,5 H10 M5,0 V10" stroke={stroke} strokeOpacity={opacity} strokeWidth="1.3" />
-            )}
-            {item.pattern === 'vertical' && (
-              <path d="M5,0 V10" stroke={stroke} strokeOpacity={opacity} strokeWidth="1.8" />
-            )}
-            {item.pattern === 'horizontal' && (
-              <path d="M0,5 H10" stroke={stroke} strokeOpacity={opacity} strokeWidth="1.8" />
-            )}
-            {item.pattern === 'rings' && (
-              <circle cx="5" cy="5" r="3" fill="none" stroke={stroke} strokeOpacity={opacity} strokeWidth="1.3" />
-            )}
-            {item.pattern === 'chevron' && (
-              <path d="M0,7 L5,2 L10,7" fill="none" stroke={stroke} strokeOpacity={opacity} strokeWidth="1.5" />
-            )}
-          </pattern>
-        )
-      })}
-    </defs>
-  )
-}
-
-export interface BudgetChartRow {
-  readonly visual: CategoryVisual
-  readonly planned: number
-  readonly incoming: number
-  readonly spent: number
-  readonly balance: number
-  readonly roll: boolean
+function patternClass(pattern: CategoryPattern): string {
+  return pattern === 'solid' ? '' : `pat-${pattern}`
 }
 
 export function BudgetComparisonChart({
   rows,
   month,
 }: {
-  readonly rows: readonly BudgetChartRow[]
+  readonly rows: readonly BudgetReviewRow[]
   readonly month: string
 }) {
   const [showTable, setShowTable] = useState(false)
-  const prefix = useId().replace(/:/g, '')
-  const maxMinor = Math.max(
-    100,
-    ...rows.map((r) => Math.max(r.planned + r.incoming, r.spent)),
-  )
+  const maxMinor = Math.max(100, ...rows.map((r) => Math.max(r.capacity, Math.abs(r.spent))))
 
   return (
     <figure className="chart-figure" data-testid="budget-chart">
@@ -91,12 +40,9 @@ export function BudgetComparisonChart({
 
       <ul className="bar-chart-list" role="list">
         {rows.map((row) => {
-          const capacity = row.planned + row.incoming
-          const plannedPct = Math.min(100, Math.round((capacity / maxMinor) * 1000) / 10)
-          const spentPct = Math.min(100, Math.round((row.spent / maxMinor) * 1000) / 10)
-          const over = row.balance < 0
-          const pid = `${prefix}-${row.visual.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
-          const stroke = row.visual.accessibility.needsOutline
+          const plannedPct = Math.min(100, Math.round((row.capacity / maxMinor) * 1000) / 10)
+          const spentPct = Math.min(100, Math.round((Math.max(0, row.spent) / maxMinor) * 1000) / 10)
+          const borderColor = row.visual.accessibility.needsOutline
             ? BRAND_PALETTE.ink
             : row.visual.colour
 
@@ -105,65 +51,42 @@ export function BudgetComparisonChart({
               <div className="bar-chart-meta">
                 <div className="cluster">
                   <CategoryBadge visual={row.visual} />
+                  {row.kind === 'commitment' && <span className="badge">Commitment</span>}
                   {row.roll && <span className="badge">Rollover</span>}
-                  {over && (
+                  {row.over && (
                     <span className="badge badge-danger">
                       <span aria-hidden="true">▲</span> Over by {formatSgd(Math.abs(row.balance))}
                     </span>
                   )}
                 </div>
                 <span className="tabular" style={{ fontWeight: 700 }}>
-                  {formatSgd(row.spent)} / {formatSgd(capacity)}
+                  {formatSgd(row.spent)} / {formatSgd(row.capacity)}
                 </span>
               </div>
 
-              <div className="bar-track" style={{ blockSize: '1.75rem' }}>
-                <svg
-                  className="bar-svg"
-                  viewBox="0 0 400 28"
-                  preserveAspectRatio="none"
-                  role="img"
-                  aria-label={`${row.visual.name}: spent ${formatSgd(row.spent)} of ${formatSgd(capacity)} budget${over ? `, over by ${formatSgd(Math.abs(row.balance))}` : ''}`}
-                >
-                  <PatternDefs
-                    prefix={prefix}
-                    items={[
+              <div
+                className="bar-track"
+                style={{ blockSize: '1.75rem', padding: '0.2rem' }}
+                role="img"
+                aria-label={`${row.visual.name}: spent ${formatSgd(row.spent)} of ${formatSgd(row.capacity)} ${row.kind === 'commitment' ? 'commitment' : 'budget'}${row.over ? `, over by ${formatSgd(Math.abs(row.balance))}` : ''}`}
+              >
+                {plannedPct > 0 && (
+                  <div className="bar-planned-band" style={{ width: `calc(${plannedPct}% - 4px)` }} aria-hidden="true" />
+                )}
+                {spentPct > 0 && (
+                  <div
+                    className={`bar-fill ${patternClass(row.visual.pattern)}`}
+                    style={
                       {
-                        id: row.visual.id,
-                        colour: row.visual.colour,
-                        pattern: row.visual.pattern,
-                        ink: row.visual.accessibility.textOnFill,
-                      },
-                    ]}
+                        width: `max(0.5rem, ${spentPct}%)`,
+                        backgroundColor: row.visual.colour,
+                        border: `2px solid ${borderColor}`,
+                        '--pat-ink': row.visual.accessibility.textOnFill,
+                      } as CSSProperties
+                    }
+                    aria-hidden="true"
                   />
-                  {/* Planned capacity marker track */}
-                  {plannedPct > 0 && (
-                    <rect
-                      x="1"
-                      y="2"
-                      width={Math.max(4, (plannedPct / 100) * 398)}
-                      height="24"
-                      rx="4"
-                      fill="#E6F0F8"
-                      stroke="#4A7FA7"
-                      strokeWidth="1.5"
-                      strokeDasharray="4 3"
-                    />
-                  )}
-                  {/* Actual spent bar in user category colour + pattern + >=3:1 border */}
-                  {spentPct > 0 && (
-                    <rect
-                      x="1"
-                      y="5"
-                      width={Math.max(6, (spentPct / 100) * 398)}
-                      height="18"
-                      rx="3"
-                      fill={`url(#${pid})`}
-                      stroke={stroke}
-                      strokeWidth="2"
-                    />
-                  )}
-                </svg>
+                )}
               </div>
             </li>
           )
@@ -171,12 +94,13 @@ export function BudgetComparisonChart({
       </ul>
 
       {showTable && (
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={`Budget comparison table for ${month}`}>
           <table className="data-table">
             <caption>Budget comparison data for {month}</caption>
             <thead>
               <tr>
                 <th scope="col">Category</th>
+                <th scope="col">Type</th>
                 <th scope="col" className="num">Planned</th>
                 <th scope="col" className="num">Carry</th>
                 <th scope="col" className="num">Spent</th>
@@ -189,6 +113,7 @@ export function BudgetComparisonChart({
                   <th scope="row">
                     {row.visual.symbol} {row.visual.name}
                   </th>
+                  <td>{row.kind === 'commitment' ? 'Commitment' : 'Flexible'}</td>
                   <td className="num">{formatSgd(row.planned)}</td>
                   <td className="num">{formatSgd(row.incoming)}</td>
                   <td className="num">{formatSgd(row.spent)}</td>
@@ -215,16 +140,20 @@ export function CashFlowCategoryChart({
   readonly month: string
 }) {
   const [showTable, setShowTable] = useState(false)
-  const prefix = useId().replace(/:/g, '')
-  const sign = direction === 'inflow' ? '+' : '−'
   const label = direction === 'inflow' ? 'Inflows' : 'Outflows'
+  const signedTotal = direction === 'inflow' ? formatSgd(totalMinor, { signed: true }) : formatSgd(-totalMinor, { signed: true })
+  const positiveSlices = slices.filter((s) => s.minor > 0)
+
+  function formatSliceAmount(minor: number): string {
+    return direction === 'inflow' ? formatSgd(minor, { signed: true }) : formatSgd(-minor, { signed: true })
+  }
 
   return (
     <figure className="chart-figure" data-testid={`cashflow-${direction}-chart`}>
       <div className="cluster" style={{ justifyContent: 'space-between' }}>
         <figcaption>
           <strong>
-            {sign} {label} ({formatSgd(totalMinor, { signed: direction === 'inflow' })})
+            {label} ({signedTotal})
           </strong>{' '}
           in {month} by category.
         </figcaption>
@@ -244,53 +173,34 @@ export function CashFlowCategoryChart({
         <p className="field-hint">No recorded {label.toLowerCase()} in {month} yet.</p>
       ) : (
         <>
-          {/* Proportional stacked composition bar */}
-          <div className="bar-track" style={{ blockSize: '1.5rem' }}>
-            <svg
-              className="bar-svg"
-              viewBox="0 0 400 24"
-              preserveAspectRatio="none"
+          {positiveSlices.length > 0 && (
+            <div
+              className="bar-track"
+              style={{ blockSize: '1.5rem' }}
               role="img"
-              aria-label={`${label} breakdown for ${month}: ${slices.map((s) => `${s.name} ${s.sharePct}%`).join(', ')}`}
+              aria-label={`${label} breakdown for ${month}: ${positiveSlices.map((s) => `${s.name} ${s.sharePct}%`).join(', ')}`}
             >
-              <PatternDefs
-                prefix={prefix}
-                items={slices.map((s) => ({
-                  id: s.categoryId,
-                  colour: s.colour,
-                  pattern: s.pattern,
-                  ink: s.accessibility.textOnFill,
-                }))}
-              />
-              {(() => {
-                let x = 0
-                return slices.map((slice) => {
-                  const width = totalMinor > 0 ? (slice.minor / totalMinor) * 400 : 0
-                  const startX = x
-                  x += width
-                  const pid = `${prefix}-${slice.categoryId.replace(/[^a-zA-Z0-9_-]/g, '_')}`
-                  return (
-                    <rect
-                      key={slice.categoryId}
-                      x={startX}
-                      y="1"
-                      width={Math.max(2, width)}
-                      height="22"
-                      fill={`url(#${pid})`}
-                      stroke={BRAND_PALETTE.ink}
-                      strokeWidth="1.5"
-                    />
-                  )
-                })
-              })()}
-            </svg>
-          </div>
+              <div className="bar-stacked" aria-hidden="true">
+                {positiveSlices.map((slice) => (
+                  <div
+                    key={slice.categoryId}
+                    className={`bar-segment ${patternClass(slice.pattern)}`}
+                    style={
+                      {
+                        width: `${slice.sharePct}%`,
+                        backgroundColor: slice.colour,
+                        '--pat-ink': slice.accessibility.textOnFill,
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-          {/* Per-category legend + proportional bars */}
           <ul className="bar-chart-list" role="list">
             {slices.map((slice) => {
-              const pid = `${prefix}-row-${slice.categoryId.replace(/[^a-zA-Z0-9_-]/g, '_')}`
-              const stroke = slice.accessibility.needsOutline ? BRAND_PALETTE.ink : slice.colour
+              const borderColor = slice.accessibility.needsOutline ? BRAND_PALETTE.ink : slice.colour
               return (
                 <li
                   key={slice.categoryId}
@@ -314,42 +224,32 @@ export function CashFlowCategoryChart({
                       }}
                     />
                     <span className="tabular" style={{ fontWeight: 700 }}>
-                      {sign}
-                      {formatSgd(slice.minor)} ({slice.sharePct}%)
+                      {formatSliceAmount(slice.minor)}
+                      {slice.minor > 0 ? ` (${slice.sharePct}%)` : ' (net refund)'}
                     </span>
                   </div>
-                  <div className="bar-track" style={{ blockSize: '1rem' }}>
-                    <svg className="bar-svg" viewBox="0 0 400 16" preserveAspectRatio="none" aria-hidden="true">
-                      <PatternDefs
-                        prefix={`${prefix}-row`}
-                        items={[
+                  {slice.minor > 0 && (
+                    <div className="bar-track" style={{ blockSize: '1rem', padding: '1px' }} aria-hidden="true">
+                      <div
+                        className={`bar-fill ${patternClass(slice.pattern)}`}
+                        style={
                           {
-                            id: slice.categoryId,
-                            colour: slice.colour,
-                            pattern: slice.pattern,
-                            ink: slice.accessibility.textOnFill,
-                          },
-                        ]}
+                            width: `max(0.5rem, ${slice.sharePct}%)`,
+                            backgroundColor: slice.colour,
+                            border: `2px solid ${borderColor}`,
+                            '--pat-ink': slice.accessibility.textOnFill,
+                          } as CSSProperties
+                        }
                       />
-                      <rect
-                        x="1"
-                        y="1"
-                        width={Math.max(8, (slice.sharePct / 100) * 398)}
-                        height="14"
-                        rx="3"
-                        fill={`url(#${pid})`}
-                        stroke={stroke}
-                        strokeWidth="1.8"
-                      />
-                    </svg>
-                  </div>
+                    </div>
+                  )}
                 </li>
               )
             })}
           </ul>
 
           {showTable && (
-            <div className="table-scroll">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={`${label} by category table for ${month}`}>
               <table className="data-table">
                 <caption>
                   {label} by category for {month}
@@ -369,11 +269,8 @@ export function CashFlowCategoryChart({
                         {slice.symbol} {slice.name}
                       </th>
                       <td className="num">{direction === 'inflow' ? '+ Inflow' : '− Outflow'}</td>
-                      <td className="num">
-                        {sign}
-                        {formatSgd(slice.minor)}
-                      </td>
-                      <td className="num">{slice.sharePct}%</td>
+                      <td className="num">{formatSliceAmount(slice.minor)}</td>
+                      <td className="num">{slice.minor > 0 ? `${slice.sharePct}%` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>

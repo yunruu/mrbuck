@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { describe, explanationRequest } from '../../domain/advice.ts'
 import { formatSgd, type WidgetId } from '../../domain/presentation.ts'
 import { useApp } from '../context/AppContext.tsx'
@@ -30,6 +30,14 @@ export function DashboardView() {
   const [customizeOpen, setCustomizeOpen] = useState(false)
   const [aiNote, setAiNote] = useState<string | null>(null)
   const [aiRunning, setAiRunning] = useState(false)
+  const aiAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      aiAbortRef.current?.abort()
+      aiAbortRef.current = null
+    }
+  }, [])
 
   if (!ledger || !coverage || !cashFlow) return null
   const activeLedger = ledger
@@ -57,19 +65,40 @@ export function DashboardView() {
       announce('Select your local Qwen3-0.6B q4f16 model files under Backup & Sync to run on-device explanations.')
       return
     }
+    aiAbortRef.current?.abort()
+    const controller = new AbortController()
+    aiAbortRef.current = controller
     setAiRunning(true)
     setAiNote('Verifying local model files…')
-    const controller = new AbortController()
     try {
       const { infer } = await import('../../adapters/intelligence/session.ts')
-      const out = await infer(aiModelFiles, [[req]], controller.signal, (msg) => setAiNote(msg))
+      const out = await infer(aiModelFiles, [[req]], controller.signal, (msg) => {
+        if (!controller.signal.aborted) setAiNote(msg)
+      })
+      if (controller.signal.aborted) return
       const topic = out.results[0]?.answers[0]
-      setAiNote(topic ? (describe(activePlan, topic) ?? 'No local explanation available.') : 'Model abstained; review deterministic summary above.')
+      setAiNote(
+        topic
+          ? (describe(activePlan, topic) ?? 'No local explanation available.')
+          : 'Model abstained; review deterministic summary above.',
+      )
     } catch {
-      setAiNote('Local AI explanation unavailable. Your deterministic plan figures remain unaffected.')
+      if (!controller.signal.aborted) {
+        setAiNote('Local AI explanation unavailable. Your deterministic plan figures remain unaffected.')
+      }
     } finally {
-      setAiRunning(false)
+      if (aiAbortRef.current === controller) {
+        aiAbortRef.current = null
+        setAiRunning(false)
+      }
     }
+  }
+
+  function cancelLocalExplanation() {
+    aiAbortRef.current?.abort()
+    aiAbortRef.current = null
+    setAiRunning(false)
+    setAiNote('Cancelled local AI explanation.')
   }
 
   async function handleQuickBackupExport() {
@@ -118,25 +147,34 @@ export function DashboardView() {
                 </p>
               </div>
 
-              {/* Mascot only on positive verified milestone with no shortfall; never on shortfall/deficit */}
-              {!hasShortfall && !activeCoverage.isProvisional && activePlan && activePlan.headroom !== null && (
-                <div className="cluster">
-                  <MrBuckMark size={44} />
-                </div>
-              )}
+              {/* Mascot only on positive verified milestone with no shortfall and no reassessment needed */}
+              {!hasShortfall &&
+                !activeCoverage.isProvisional &&
+                !planView?.reassess &&
+                activePlan &&
+                activePlan.headroom !== null && (
+                  <div className="cluster">
+                    <MrBuckMark size={44} />
+                  </div>
+                )}
             </div>
 
-            {activePlan && activePlan.headroom !== null ? (
+            {activePlan ? (
               <>
                 <div
                   className={`hero-amount tabular ${hasShortfall ? 'hero-amount-danger' : ''}`}
                   data-testid="headroom-amount"
                 >
-                  {formatSgd(activePlan.headroom)}
+                  {activePlan.headroom !== null ? formatSgd(activePlan.headroom) : 'Baseline needed'}
                 </div>
 
                 {hasShortfall && (
-                  <div className="banner banner-danger" role="alert" style={{ marginTop: '0.875rem' }}>
+                  <div
+                    className="banner banner-danger"
+                    role="alert"
+                    style={{ marginTop: '0.875rem' }}
+                    data-testid="shortfall-alert"
+                  >
                     <span>
                       <span aria-hidden="true">▲ </span>
                       Plan shortfall detected. Commitments, goals, or spending exceed available baseline funding. Review your budget or goal priorities.
@@ -245,7 +283,8 @@ export function DashboardView() {
               <div className="metric-box stack" style={{ gap: '0.45rem' }}>
                 <div className="metric-label">Inflows &amp; Outflows</div>
                 <div className="metric-value tabular">
-                  +{formatSgd(activeCashFlow.inflows.totalMinor)} / −{formatSgd(activeCashFlow.outflows.totalMinor)}
+                  {formatSgd(activeCashFlow.inflows.totalMinor, { signed: true })} /{' '}
+                  {formatSgd(-activeCashFlow.outflows.totalMinor, { signed: true })}
                 </div>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveRoute('cashflow')}>
                   Open Cash Flow
@@ -305,7 +344,14 @@ export function DashboardView() {
                           {formatSgd(goal.monthly)}/mo
                         </span>
                       </div>
-                      <div className="progress-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${goal.id} progress`}>
+                      <div
+                        className="progress-track"
+                        role="progressbar"
+                        aria-valuenow={pct}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${goal.id} progress`}
+                      >
                         <div className="progress-fill" style={{ width: `${pct}%` }} />
                       </div>
                       <span className="field-hint tabular">
@@ -330,14 +376,21 @@ export function DashboardView() {
                 <p className="card-subtitle">Deterministic explanations from your local plan, plus optional on-device AI.</p>
               </div>
               {activePlan && activePlan.headroom !== null && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={aiRunning}
-                  onClick={() => void runLocalExplanation()}
-                >
-                  {aiRunning ? 'Running locally…' : 'Explain locally (AI)'}
-                </button>
+                <div className="cluster">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={aiRunning}
+                    onClick={() => void runLocalExplanation()}
+                  >
+                    {aiRunning ? 'Running locally…' : 'Explain locally (AI)'}
+                  </button>
+                  {aiRunning && (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={cancelLocalExplanation}>
+                      Cancel AI
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -350,11 +403,13 @@ export function DashboardView() {
                 </p>
               )}
 
-              {aiNote && (
-                <div className="banner" role="status">
-                  <span>{aiNote}</span>
-                </div>
-              )}
+              <div role="status" aria-live="polite">
+                {aiNote && (
+                  <div className="banner">
+                    <span>{aiNote}</span>
+                  </div>
+                )}
+              </div>
 
               {reminderStatus?.due && (
                 <div className="banner banner-warning">

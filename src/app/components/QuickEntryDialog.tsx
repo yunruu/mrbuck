@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { minor } from '../../domain/ingestion/layouts.ts'
 import type { Change } from '../../domain/ledger.ts'
 import { money } from '../../domain/values.ts'
@@ -18,7 +18,7 @@ export function QuickEntryDialog({ open, onClose }: QuickEntryDialogProps) {
 
   const [direction, setDirection] = useState<'outflow' | 'inflow'>('outflow')
   const [status, setStatus] = useState<'recorded' | 'predicted'>('recorded')
-  const [account, setAccount] = useState(accounts[0] ?? 'Cash Wallet')
+  const [account, setAccount] = useState(accounts[0] ?? '__new__')
   const [newAccountName, setNewAccountName] = useState('')
   const [posted, setPosted] = useState(`${activeMonth}-15`)
   const [amountStr, setAmountStr] = useState('')
@@ -35,6 +35,15 @@ export function QuickEntryDialog({ open, onClose }: QuickEntryDialogProps) {
   const merchantId = useId()
   const catId = useId()
 
+  // Sync account list, active month, and clear stale errors whenever dialog opens.
+  useEffect(() => {
+    if (!open) return
+    setError(null)
+    setPosted(`${activeMonth}-15`)
+    const list = ledger ? Array.from(ledger.accountModes().keys()) : []
+    setAccount((prev) => (prev !== '__new__' && list.includes(prev) ? prev : (list[0] ?? '__new__')))
+  }, [open, activeMonth, ledger])
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -43,15 +52,18 @@ export function QuickEntryDialog({ open, onClose }: QuickEntryDialogProps) {
       setError('Choose or enter an account name.')
       return
     }
-    let absMinor: number
+    let parsedMinor: number
     try {
-      absMinor = Math.abs(minor(amountStr.trim()))
-      if (absMinor <= 0) throw new Error('Enter an amount greater than 0.00.')
+      parsedMinor = minor(amountStr.trim())
+      if (parsedMinor <= 0) {
+        setError('Enter a positive SGD amount greater than 0.00 (use Direction for inflow vs outflow).')
+        return
+      }
     } catch {
       setError('Enter a valid SGD amount such as 12.50.')
       return
     }
-    const signedMinor = direction === 'outflow' ? -absMinor : absMinor
+    const signedMinor = direction === 'outflow' ? -parsedMinor : parsedMinor
     const entryId = `manual-${crypto.randomUUID()}`
     const changes: Change[] = []
 
@@ -248,7 +260,7 @@ export function QuickEntryDialog({ open, onClose }: QuickEntryDialogProps) {
         {categoryId && status === 'recorded' && merchant.trim() && (
           <label className="checkbox-row">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            <span>Remember this category for future "{merchant.trim()}" entries</span>
+            <span>Remember this category for future &ldquo;{merchant.trim()}&rdquo; entries</span>
           </label>
         )}
 

@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type FormEvent } from 'react'
 import type { Category } from '../../domain/categories.ts'
 import {
   CATEGORY_PRESET_PALETTE,
+  budgetReviewProjection,
   categoryPresentation,
   defaultCategoryColour,
   formatSgd,
@@ -9,7 +10,7 @@ import {
 import { useApp } from '../context/AppContext.tsx'
 import { CategoryBadge } from '../components/CategoryBadge.tsx'
 import { CategoryColourEditor } from '../components/CategoryColourEditor.tsx'
-import { BudgetComparisonChart, type BudgetChartRow } from '../components/Charts.tsx'
+import { BudgetComparisonChart } from '../components/Charts.tsx'
 
 type BudgetFilter = 'all' | 'over' | 'rollover' | 'spent'
 
@@ -18,7 +19,8 @@ export function BudgetReviewView() {
     ledger,
     activeMonth,
     activePlan,
-    cashFlow,
+    activeProfile,
+    planView,
     commitLedgerChanges,
     addStarterCategories,
     announce,
@@ -39,49 +41,35 @@ export function BudgetReviewView() {
   const parentId = useId()
   const colourId = useId()
 
-  const categories = ledger ? ledger.categories() : []
-  const topLevelCategories = categories.filter((c) => c.parent === null)
+  const categories = useMemo(() => (ledger ? ledger.categories() : []), [ledger])
+  const topLevelCategories = useMemo(() => categories.filter((c) => c.parent === null), [categories])
 
-  const chartRows: BudgetChartRow[] = useMemo(() => {
-    if (!ledger || !cashFlow) return []
-    const spentMap = new Map(cashFlow.outflows.byCategory.map((s) => [s.categoryId, s.minor]))
-    const planCatMap = new Map((activePlan?.categories ?? []).map((c) => [c.id, c]))
+  const allBudgetRows = useMemo(() => {
+    if (!ledger) return []
+    return budgetReviewProjection(ledger, activePlan, activeProfile, activeMonth, planView?.reassess ?? false)
+  }, [ledger, activePlan, activeProfile, activeMonth, planView?.reassess])
 
-    return categories
-      .map((cat) => {
-        const planCat = planCatMap.get(cat.id)
-        const planned = planCat?.planned ?? 0
-        const incoming = planCat?.incoming ?? 0
-        const spent = planCat?.spent ?? spentMap.get(cat.id) ?? 0
-        const balance = planCat?.balance ?? planned + incoming - spent
-        return {
-          visual: categoryPresentation(cat),
-          planned,
-          incoming,
-          spent,
-          balance,
-          roll: planCat?.roll ?? false,
-        }
-      })
-      .filter((row) => {
-        if (search.trim() && !row.visual.name.toLowerCase().includes(search.trim().toLowerCase())) return false
-        if (filter === 'over') return row.balance < 0
-        if (filter === 'rollover') return row.roll
-        if (filter === 'spent') return row.spent > 0
-        return true
-      })
-  }, [ledger, cashFlow, activePlan, categories, filter, search])
+  const chartRows = useMemo(() => {
+    return allBudgetRows.filter((row) => {
+      if (search.trim() && !row.visual.name.toLowerCase().includes(search.trim().toLowerCase())) return false
+      if (filter === 'over') return row.over
+      if (filter === 'rollover') return row.roll
+      if (filter === 'spent') return row.spent > 0
+      return true
+    })
+  }, [allBudgetRows, filter, search])
 
-  if (!ledger || !cashFlow) return null
+  if (!ledger) return null
 
   async function handleAddCategory(e: FormEvent) {
     e.preventDefault()
     const trimmed = newName.trim()
     if (!trimmed) return
-    const id = trimmed
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || `cat-${crypto.randomUUID().slice(0, 8)}`
+    const id =
+      trimmed
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `cat-${crypto.randomUUID().slice(0, 8)}`
     setBusy(true)
     try {
       await commitLedgerChanges([
@@ -140,7 +128,6 @@ export function BudgetReviewView() {
         )}
       </div>
 
-      {/* Filters */}
       <section className="card" aria-label="Budget review filters">
         <search>
           <div className="filter-bar">
@@ -171,14 +158,15 @@ export function BudgetReviewView() {
         </search>
       </section>
 
-      {/* Budget vs actual chart */}
       <section className="card" aria-labelledby="budget-chart-heading">
         <div className="card-header">
           <div>
             <h2 id="budget-chart-heading">Category spending vs plan</h2>
             <p className="card-subtitle">
               {activePlan
-                ? `Approved plan for ${activeMonth} · Total flexible spent ${formatSgd(activePlan.spent)}`
+                ? planView?.reassess
+                  ? `Showing live ${activeMonth} spending against approved envelopes (reassess plan under Goals & Close).`
+                  : `Approved plan for ${activeMonth} · Total flexible spent ${formatSgd(activePlan.spent)}`
                 : `Showing recorded ${activeMonth} spending (approve a plan under Goals & Close to set category envelopes).`}
             </p>
           </div>
@@ -190,7 +178,6 @@ export function BudgetReviewView() {
         )}
       </section>
 
-      {/* Editable category palette & catalog */}
       <section className="card" aria-labelledby="category-studio-heading" data-testid="category-colour-studio">
         <div className="card-header">
           <div>
@@ -202,7 +189,13 @@ export function BudgetReviewView() {
         </div>
 
         {categories.length > 0 && (
-          <div className="table-scroll" style={{ marginBottom: '1rem' }}>
+          <div
+            className="table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Category colours and hierarchy table"
+            style={{ marginBottom: '1rem' }}
+          >
             <table className="data-table">
               <caption>Manage category colours and hierarchy</caption>
               <thead>
@@ -239,7 +232,7 @@ export function BudgetReviewView() {
                             className="btn btn-secondary btn-sm"
                             onClick={() => setEditingCategory(cat)}
                           >
-                            Edit colour
+                            Edit colour<span className="visually-hidden"> for {cat.name}</span>
                           </button>
                           <button
                             type="button"
@@ -247,7 +240,7 @@ export function BudgetReviewView() {
                             disabled={busy || !vis.isCustomColour}
                             onClick={() => void handleQuickReset(cat)}
                           >
-                            Reset colour
+                            Reset colour<span className="visually-hidden"> for {cat.name}</span>
                           </button>
                         </div>
                       </td>
@@ -302,13 +295,7 @@ export function BudgetReviewView() {
         </form>
       </section>
 
-      {editingCategory && (
-        <CategoryColourEditor
-          key={editingCategory.id}
-          category={editingCategory}
-          onClose={() => setEditingCategory(null)}
-        />
-      )}
+      <CategoryColourEditor category={editingCategory} onClose={() => setEditingCategory(null)} />
     </div>
   )
 }

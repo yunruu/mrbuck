@@ -42,9 +42,9 @@ export function ModalDialog({ open, title, onClose, children }: ModalDialogProps
       {open && (
         <div className="dialog-inner">
           <div className="dialog-header">
-            <h1 id={titleId} style={{ fontSize: 'var(--mb-text-lg)' }}>
+            <h2 id={titleId} style={{ fontSize: 'var(--mb-text-lg)' }}>
               {title}
-            </h1>
+            </h2>
             <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={`Close ${title}`}>
               ✕
             </button>

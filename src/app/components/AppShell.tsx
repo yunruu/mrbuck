@@ -91,30 +91,28 @@ export function AppShell({ children }: { readonly children: ReactNode }) {
         </nav>
 
         <main id="main-content" className="app-main" tabIndex={-1}>
-          <div role="status" aria-live="polite" aria-atomic="true">
-            {notice && (
-              <div className="toast-bar">
-                <span>{notice}</span>
-                <button type="button" onClick={clearNotice} aria-label="Dismiss notification">
-                  Dismiss
-                </button>
-              </div>
-            )}
-          </div>
+          {notice && (
+            <div className="toast-bar">
+              <span role="status" aria-live="polite" aria-atomic="true">
+                {notice}
+              </span>
+              <button type="button" onClick={clearNotice} aria-label="Dismiss notification">
+                Dismiss
+              </button>
+            </div>
+          )}
 
-          <div role="alert" aria-live="assertive" aria-atomic="true">
-            {error && (
-              <div className="banner banner-danger">
-                <span>
-                  <span aria-hidden="true">⚠ </span>
-                  {error}
-                </span>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={clearError}>
-                  Dismiss
-                </button>
-              </div>
-            )}
-          </div>
+          {error && (
+            <div className="banner banner-danger">
+              <span role="alert" aria-live="assertive" aria-atomic="true">
+                <span aria-hidden="true">⚠ </span>
+                {error}
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={clearError}>
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {children}
         </main>

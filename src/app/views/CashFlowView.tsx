@@ -3,6 +3,7 @@ import type { Category } from '../../domain/categories.ts'
 import type { Entry } from '../../domain/ledger.ts'
 import {
   categoryPresentation,
+  formatMoney,
   formatSgd,
   uncategorisedPresentation,
 } from '../../domain/presentation.ts'
@@ -10,10 +11,15 @@ import { useApp } from '../context/AppContext.tsx'
 import { CategoryBadge } from '../components/CategoryBadge.tsx'
 import { CategoryColourEditor } from '../components/CategoryColourEditor.tsx'
 import { CashFlowCategoryChart } from '../components/Charts.tsx'
+import { ModalDialog } from '../components/ModalDialog.tsx'
 import { QuickEntryDialog } from '../components/QuickEntryDialog.tsx'
 
 type DirectionFilter = 'all' | 'inflow' | 'outflow'
 type StatusFilter = 'all' | 'recorded' | 'predicted' | 'review' | 'linked'
+type PendingAction =
+  | { readonly kind: 'reverse'; readonly entry: Entry }
+  | { readonly kind: 'unlink'; readonly entry: Entry }
+  | null
 
 export function CashFlowView() {
   const { ledger, activeMonth, cashFlow, commitLedgerChanges, announce, reportError } = useApp()
@@ -25,6 +31,8 @@ export function CashFlowView() {
   const [search, setSearch] = useState('')
   const [quickOpen, setQuickOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<Category | null>(null)
+  const [draftClassify, setDraftClassify] = useState<Record<string, string>>({})
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const dirId = useId()
@@ -33,9 +41,9 @@ export function CashFlowView() {
   const catId = useId()
   const searchId = useId()
 
-  const categories = ledger ? ledger.categories() : []
+  const categories = useMemo(() => (ledger ? ledger.categories() : []), [ledger])
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
-  const accounts = ledger ? Array.from(ledger.accountModes().keys()) : []
+  const accounts = useMemo(() => (ledger ? Array.from(ledger.accountModes().keys()) : []), [ledger])
 
   const filteredRows: readonly Entry[] = useMemo(() => {
     if (!ledger) return []
@@ -76,6 +84,11 @@ export function CashFlowView() {
     setBusyId(entry.id)
     try {
       await commitLedgerChanges([{ type: 'decide', id: entry.id, category: categoryId, scope }])
+      setDraftClassify((prev) => {
+        const copy = { ...prev }
+        delete copy[entry.id]
+        return copy
+      })
       announce(`Classified entry as ${categoryMap.get(categoryId)?.name ?? categoryId} (${scope}).`)
     } catch (err) {
       reportError(err instanceof Error ? err.message : 'Could not save classification.')
@@ -84,33 +97,28 @@ export function CashFlowView() {
     }
   }
 
-  async function handleReverse(entry: Entry) {
+  async function confirmPendingAction() {
+    if (!pendingAction) return
+    const { kind, entry } = pendingAction
     setBusyId(entry.id)
     try {
-      await commitLedgerChanges([
-        {
-          type: 'reverse',
-          id: `rev-${crypto.randomUUID()}`,
-          original: entry.id,
-          posted: entry.posted,
-        },
-      ])
-      announce('Reversal entry recorded cleanly.')
+      if (kind === 'reverse') {
+        await commitLedgerChanges([
+          {
+            type: 'reverse',
+            id: `rev-${crypto.randomUUID()}`,
+            original: entry.id,
+            posted: entry.posted,
+          },
+        ])
+        announce('Reversal entry recorded cleanly.')
+      } else if (kind === 'unlink' && entry.linked) {
+        await commitLedgerChanges([{ type: 'unlink', left: entry.id, right: entry.linked }])
+        announce('Unlinked transfer pair. Both entries now appear in actual totals.')
+      }
+      setPendingAction(null)
     } catch (err) {
-      reportError(err instanceof Error ? err.message : 'Could not reverse entry.')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  async function handleUnlink(entry: Entry) {
-    if (!entry.linked) return
-    setBusyId(entry.id)
-    try {
-      await commitLedgerChanges([{ type: 'unlink', left: entry.id, right: entry.linked }])
-      announce('Unlinked transfer pair. Both entries now appear in actual totals.')
-    } catch (err) {
-      reportError(err instanceof Error ? err.message : 'Could not unlink transfer.')
+      reportError(err instanceof Error ? err.message : 'Could not complete action.')
     } finally {
       setBusyId(null)
     }
@@ -135,13 +143,13 @@ export function CashFlowView() {
         <div className="card">
           <div className="metric-label">+ Recorded inflows</div>
           <div className="metric-value tabular" style={{ color: 'var(--mb-positive-text)' }} data-testid="total-inflows">
-            +{formatSgd(cashFlow.inflows.totalMinor)}
+            {formatSgd(cashFlow.inflows.totalMinor, { signed: true })}
           </div>
         </div>
         <div className="card">
           <div className="metric-label">− Recorded outflows</div>
           <div className="metric-value tabular" data-testid="total-outflows">
-            −{formatSgd(cashFlow.outflows.totalMinor)}
+            {formatSgd(-cashFlow.outflows.totalMinor, { signed: true })}
           </div>
         </div>
         <div className="card">
@@ -183,7 +191,7 @@ export function CashFlowView() {
         </section>
       </div>
 
-      {/* Quick category colour bar */}
+      {/* Quick category colour legend */}
       {categories.length > 0 && (
         <section className="card" aria-label="Edit category colours">
           <div className="cluster" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
@@ -195,11 +203,12 @@ export function CashFlowView() {
               <button
                 key={cat.id}
                 type="button"
-                className="preset-btn"
+                className="legend-chip-btn"
                 onClick={() => setEditingCategory(cat)}
-                aria-label={`Edit colour for ${cat.name}`}
+                data-legend-category={cat.id}
               >
                 <CategoryBadge visual={categoryPresentation(cat)} compact />
+                <span className="visually-hidden"> — edit colour</span>
               </button>
             ))}
           </div>
@@ -278,7 +287,7 @@ export function CashFlowView() {
           </div>
         </search>
 
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={`Ledger entries table for ${activeMonth}`}>
           <table className="data-table">
             <caption>Ledger entries for {activeMonth}</caption>
             <thead>
@@ -306,6 +315,8 @@ export function CashFlowView() {
                   const cat = cls.category ? categoryMap.get(cls.category) : undefined
                   const visual = cat ? categoryPresentation(cat) : uncategorisedPresentation()
                   const editable = !row.linked && !row.reversalOf && !row.reversedBy && row.status === 'recorded'
+                  const selectedDraft = draftClassify[row.id] ?? ''
+                  const hasEvidence = Boolean(row.signals.merchant || row.signals.payer)
 
                   return (
                     <tr key={row.id} data-ledger-entry={row.id}>
@@ -313,9 +324,7 @@ export function CashFlowView() {
                       <td>
                         <strong>{row.signals.merchant ?? row.signals.payer ?? 'Manual entry'}</strong>
                         {row.splits.length > 0 && (
-                          <div className="field-hint">
-                            Split across {row.splits.length} categories
-                          </div>
+                          <div className="field-hint">Split across {row.splits.length} categories</div>
                         )}
                       </td>
                       <td>{row.account}</td>
@@ -352,45 +361,59 @@ export function CashFlowView() {
                           <span className="badge badge-positive">Recorded</span>
                         )}
                       </td>
-                      <td className="num">
-                        {rep.currency === 'SGD'
-                          ? formatSgd(rep.minor, { signed: true })
-                          : `${rep.currency} ${(rep.minor / 10 ** rep.scale).toFixed(rep.scale)} (unsettled)`}
-                      </td>
+                      <td className="num">{formatMoney(rep, { signed: true })}</td>
                       <td>
                         <div className="cluster">
                           {editable && cls.reason === 'review' && categories.length > 0 && (
-                            <select
-                              aria-label={`Assign category for ${row.signals.merchant ?? row.signals.payer ?? row.posted}`}
-                              defaultValue=""
-                              disabled={busyId === row.id}
-                              style={{ minWidth: '8.5rem', minBlockSize: '36px', padding: '0.2rem 0.5rem' }}
-                              onChange={(e) => {
-                                if (e.target.value) {
-                                  void handleClassify(
-                                    row,
-                                    e.target.value,
-                                    row.signals.merchant || row.signals.payer ? 'remember' : 'once',
-                                  )
+                            <>
+                              <select
+                                aria-label={`Choose category for ${row.signals.merchant ?? row.signals.payer ?? row.posted}`}
+                                value={selectedDraft}
+                                disabled={busyId === row.id}
+                                style={{ minWidth: '8rem', minBlockSize: '38px', padding: '0.2rem 0.5rem' }}
+                                onChange={(e) =>
+                                  setDraftClassify((prev) => ({ ...prev, [row.id]: e.target.value }))
                                 }
-                              }}
-                            >
-                              <option value="">Classify…</option>
-                              {categories.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.name}
-                                </option>
-                              ))}
-                            </select>
+                              >
+                                <option value="">Choose category…</option>
+                                {categories.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.name}
+                                  </option>
+                                ))}
+                              </select>
+                              {selectedDraft && (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    disabled={busyId === row.id}
+                                    onClick={() => void handleClassify(row, selectedDraft, 'once')}
+                                  >
+                                    Once
+                                  </button>
+                                  {hasEvidence && (
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary btn-sm"
+                                      disabled={busyId === row.id}
+                                      onClick={() => void handleClassify(row, selectedDraft, 'remember')}
+                                    >
+                                      Remember
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </>
                           )}
                           {editable && (
                             <button
                               type="button"
                               className="btn btn-ghost btn-sm"
                               disabled={busyId === row.id}
-                              onClick={() => void handleReverse(row)}
+                              onClick={() => setPendingAction({ kind: 'reverse', entry: row })}
                             >
-                              Reverse
+                              Reverse<span className="visually-hidden"> {row.signals.merchant ?? row.posted}</span>
                             </button>
                           )}
                           {row.linked && (
@@ -398,9 +421,9 @@ export function CashFlowView() {
                               type="button"
                               className="btn btn-secondary btn-sm"
                               disabled={busyId === row.id}
-                              onClick={() => void handleUnlink(row)}
+                              onClick={() => setPendingAction({ kind: 'unlink', entry: row })}
                             >
-                              Unlink
+                              Unlink<span className="visually-hidden"> {row.signals.merchant ?? row.posted}</span>
                             </button>
                           )}
                         </div>
@@ -415,13 +438,36 @@ export function CashFlowView() {
       </section>
 
       <QuickEntryDialog open={quickOpen} onClose={() => setQuickOpen(false)} />
-      {editingCategory && (
-        <CategoryColourEditor
-          key={editingCategory.id}
-          category={editingCategory}
-          onClose={() => setEditingCategory(null)}
-        />
-      )}
+      <CategoryColourEditor category={editingCategory} onClose={() => setEditingCategory(null)} />
+
+      <ModalDialog
+        open={pendingAction !== null}
+        title={pendingAction?.kind === 'unlink' ? 'Confirm unlink transfer' : 'Confirm entry reversal'}
+        onClose={() => setPendingAction(null)}
+      >
+        {pendingAction && (
+          <div className="stack">
+            <p>
+              {pendingAction.kind === 'unlink'
+                ? 'Unlinking this transfer pair restores both entries to your recorded inflows and outflows. Proceed?'
+                : `Record an offsetting reversal entry for ${pendingAction.entry.signals.merchant ?? pendingAction.entry.signals.payer ?? pendingAction.entry.posted} (${formatMoney(pendingAction.entry.settled ?? pendingAction.entry.amount, { signed: true })})?`}
+            </p>
+            <div className="dialog-footer">
+              <button type="button" className="btn btn-secondary" autoFocus onClick={() => setPendingAction(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busyId !== null}
+                onClick={() => void confirmPendingAction()}
+              >
+                {pendingAction.kind === 'unlink' ? 'Approve unlink' : 'Approve reversal'}
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   )
 }

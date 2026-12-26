@@ -44,6 +44,21 @@ function toDollars(minorUnits?: number): string {
   return (minorUnits / 100).toFixed(2)
 }
 
+function parseNonNegativeMinor(raw: string): number {
+  const parsed = minor(raw.trim())
+  if (parsed < 0) throw new RangeError('Amount must be zero or positive')
+  return parsed
+}
+
+function safeMinor(raw: string): number {
+  if (!raw.trim()) return 0
+  try {
+    return Math.max(0, minor(raw.trim()))
+  } catch {
+    return 0
+  }
+}
+
 function profileToDrafts(profile: Profile | undefined, month: string) {
   return {
     incomes: (profile?.incomes ?? []).map((i) => ({
@@ -88,6 +103,7 @@ export function GoalsView() {
   } = useApp()
 
   const sessionRef = useRef<PlanningSession | null>(null)
+  const loadSeqRef = useRef(0)
   const [info, setInfo] = useState<ReturnType<PlanningSession['view']> | null>(null)
   const [incomes, setIncomes] = useState<IncomeDraft[]>([])
   const [commitments, setCommitments] = useState<CommitmentDraft[]>([])
@@ -108,12 +124,17 @@ export function GoalsView() {
   const extraId = useId()
 
   async function loadSession() {
+    const seq = ++loadSeqRef.current
     sessionRef.current?.cancel()
     sessionRef.current = null
     setClosePreview(null)
     setReopenReady(false)
     try {
       const s = await openPlanningSession(activeMonth)
+      if (seq !== loadSeqRef.current) {
+        s.cancel()
+        return
+      }
       sessionRef.current = s
       const v = s.view()
       setInfo(v)
@@ -128,13 +149,16 @@ export function GoalsView() {
       for (const a of v.current?.plan.accounts ?? []) rev[a.account] = ''
       setCloseReviews(rev)
     } catch (err) {
-      reportError(err instanceof Error ? err.message : 'Could not open planning session.')
+      if (seq === loadSeqRef.current) {
+        reportError(err instanceof Error ? err.message : 'Could not open planning session.')
+      }
     }
   }
 
   useEffect(() => {
     void loadSession()
     return () => {
+      loadSeqRef.current += 1
       sessionRef.current?.cancel()
       sessionRef.current = null
     }
@@ -147,7 +171,7 @@ export function GoalsView() {
         .filter((i) => i.id.trim() && i.amount.trim())
         .map((i) => ({
           id: i.id.trim(),
-          amount: Math.abs(minor(i.amount)),
+          amount: parseNonNegativeMinor(i.amount),
           kind: i.kind,
           status: i.status,
           ...(i.entry ? { entry: i.entry } : {}),
@@ -156,7 +180,7 @@ export function GoalsView() {
         .filter((c) => c.id && c.amount.trim())
         .map((c) => ({
           id: c.id,
-          amount: Math.abs(minor(c.amount)),
+          amount: parseNonNegativeMinor(c.amount),
           status: c.status,
           ...(c.entry ? { entry: c.entry } : {}),
         }))
@@ -164,31 +188,39 @@ export function GoalsView() {
         .filter((b) => b.id && b.amount.trim())
         .map((b) => ({
           id: b.id,
-          amount: Math.abs(minor(b.amount)),
+          amount: parseNonNegativeMinor(b.amount),
           roll: b.roll,
         }))
       const builtGoals: Goal[] = goals
         .filter((g) => g.id.trim() && g.target.trim() && g.due)
-        .map((g) => ({
-          id: g.id.trim(),
-          target: Math.abs(minor(g.target)),
-          saved: g.saved.trim() ? Math.abs(minor(g.saved)) : 0,
-          due: g.due,
-          priority: Math.max(1, Number.parseInt(g.priority || '1', 10) || 1),
-          ...(g.reserve.trim() && Number(g.reserve) > 0 ? { reserve: Math.abs(minor(g.reserve)) } : {}),
-        }))
+        .map((g) => {
+          const reserveMinor = g.reserve.trim() ? parseNonNegativeMinor(g.reserve) : 0
+          return {
+            id: g.id.trim(),
+            target: parseNonNegativeMinor(g.target),
+            saved: g.saved.trim() ? parseNonNegativeMinor(g.saved) : 0,
+            due: g.due,
+            priority: Math.max(1, Number.parseInt(g.priority || '1', 10) || 1),
+            ...(reserveMinor > 0 ? { reserve: reserveMinor } : {}),
+          }
+        })
+      const existingHistory = info?.current?.profile.history
+      const existingWindfalls = info?.current?.profile.windfalls
       return {
         incomes: builtIncomes,
         commitments: builtCommitments,
         budgets: builtBudgets,
         goals: builtGoals,
-        ...(override.trim() ? { override: Math.abs(minor(override)) } : {}),
-        ...(extra.trim() ? { extra: Math.abs(minor(extra)) } : {}),
+        // Preserve existing lower-quartile history and windfalls so approvals never silently erase them.
+        ...(existingHistory?.length ? { history: existingHistory } : {}),
+        ...(existingWindfalls?.length ? { windfalls: existingWindfalls } : {}),
+        ...(override.trim() ? { override: parseNonNegativeMinor(override) } : {}),
+        ...(extra.trim() ? { extra: parseNonNegativeMinor(extra) } : {}),
       }
     } catch {
       return null
     }
-  }, [incomes, commitments, budgets, goals, override, extra])
+  }, [incomes, commitments, budgets, goals, override, extra, info])
 
   // Deterministic real-time preview with ZERO AI calls
   useEffect(() => {
@@ -196,7 +228,7 @@ export function GoalsView() {
     if (!s || !info || info.closed) return
     setClosePreview(null)
     if (!draftProfile) {
-      setPreviewError('Check entered SGD amounts, names, and dates.')
+      setPreviewError('Check entered SGD amounts (must be zero or positive), names, and dates.')
       setApprovable(false)
       return
     }
@@ -217,6 +249,11 @@ export function GoalsView() {
 
   const categories = info.categories
   const approvedPlan = info.current?.plan ?? null
+
+  function nextUnusedCategoryId(): string | null {
+    const used = new Set([...commitments.map((c) => c.id), ...budgets.map((b) => b.id)])
+    return categories.find((c) => !used.has(c.id))?.id ?? categories[0]?.id ?? null
+  }
 
   async function handleApprovePlan() {
     if (!sessionRef.current || !approvable) return
@@ -374,7 +411,7 @@ export function GoalsView() {
             </span>
           </div>
 
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={`Approved vs preview scenario for ${activeMonth}`}>
             <table className="data-table">
               <caption>Approved plan vs current scenario ({activeMonth})</caption>
               <thead>
@@ -387,7 +424,11 @@ export function GoalsView() {
               <tbody>
                 <tr>
                   <th scope="row">Income baseline ({previewPlan.basis})</th>
-                  <td className="num">{approvedPlan?.baseline !== null && approvedPlan?.baseline !== undefined ? formatSgd(approvedPlan.baseline) : '—'}</td>
+                  <td className="num">
+                    {approvedPlan?.baseline !== null && approvedPlan?.baseline !== undefined
+                      ? formatSgd(approvedPlan.baseline)
+                      : '—'}
+                  </td>
                   <td className="num">{previewPlan.baseline !== null ? formatSgd(previewPlan.baseline) : 'Unknown'}</td>
                 </tr>
                 <tr>
@@ -398,11 +439,17 @@ export function GoalsView() {
                 <tr>
                   <th scope="row">Goal contributions</th>
                   <td className="num">{approvedPlan ? formatSgd(approvedPlan.allocation.allocated) : '—'}</td>
-                  <td className="num" data-testid="scenario-goal-allocated">{formatSgd(previewPlan.allocation.allocated)}</td>
+                  <td className="num" data-testid="scenario-goal-allocated">
+                    {formatSgd(previewPlan.allocation.allocated)}
+                  </td>
                 </tr>
                 <tr>
                   <th scope="row">Plan headroom (estimate)</th>
-                  <td className="num">{approvedPlan?.headroom !== null && approvedPlan?.headroom !== undefined ? formatSgd(approvedPlan.headroom) : '—'}</td>
+                  <td className="num">
+                    {approvedPlan?.headroom !== null && approvedPlan?.headroom !== undefined
+                      ? formatSgd(approvedPlan.headroom)
+                      : '—'}
+                  </td>
                   <td className="num" data-testid="scenario-headroom">
                     {previewPlan.headroom !== null ? formatSgd(previewPlan.headroom) : 'Unknown'}
                   </td>
@@ -477,9 +524,12 @@ export function GoalsView() {
           </div>
 
           {goals.map((g, idx) => {
-            const maxSlider = Math.max(0, Math.round((Number(g.target) || 0) - (Number(g.saved) || 0)))
+            const remainingMinor = Math.max(0, safeMinor(g.target) - safeMinor(g.saved))
+            const maxSliderDollars = Math.floor(remainingMinor / 100)
+            const currentReserveDollars = Math.min(maxSliderDollars, Math.floor(safeMinor(g.reserve) / 100))
             return (
-              <div key={idx} className="coverage-item" data-goal-editor={idx}>
+              <fieldset key={idx} className="coverage-item" data-goal-editor={idx} style={{ margin: 0 }}>
+                <legend className="visually-hidden">Goal {g.id || idx + 1}</legend>
                 <div className="grid-3">
                   <div className="field">
                     <label htmlFor={`g-name-${idx}`}>Goal name</label>
@@ -555,9 +605,9 @@ export function GoalsView() {
                     id={`g-slider-${idx}`}
                     type="range"
                     min="0"
-                    max={String(maxSlider)}
+                    max={String(maxSliderDollars)}
                     step="10"
-                    value={String(Number(g.reserve) || 0)}
+                    value={String(currentReserveDollars)}
                     onChange={(e) =>
                       setGoals((arr) =>
                         arr.map((x, i) =>
@@ -573,10 +623,10 @@ export function GoalsView() {
                     className="btn btn-ghost btn-sm"
                     onClick={() => setGoals((arr) => arr.filter((_, i) => i !== idx))}
                   >
-                    Remove goal
+                    Remove goal<span className="visually-hidden"> {g.id || idx + 1}</span>
                   </button>
                 </div>
-              </div>
+              </fieldset>
             )
           })}
         </section>
@@ -594,7 +644,7 @@ export function GoalsView() {
                 onClick={() =>
                   setIncomes((arr) => [
                     ...arr,
-                    { id: 'Salary', amount: '4000.00', kind: 'fixed', status: 'estimated' },
+                    { id: `Income ${arr.length + 1}`, amount: '4000.00', kind: 'fixed', status: 'estimated' },
                   ])
                 }
               >
@@ -602,7 +652,8 @@ export function GoalsView() {
               </button>
             </div>
             {incomes.map((inc, idx) => (
-              <div key={idx} className="coverage-item">
+              <fieldset key={idx} className="coverage-item" style={{ margin: 0 }}>
+                <legend className="visually-hidden">Income source {inc.id || idx + 1}</legend>
                 <div className="grid-2">
                   <div className="field">
                     <label htmlFor={`inc-name-${idx}`}>Name</label>
@@ -663,9 +714,9 @@ export function GoalsView() {
                   className="btn btn-ghost btn-sm"
                   onClick={() => setIncomes((arr) => arr.filter((_, i) => i !== idx))}
                 >
-                  Remove
+                  Remove<span className="visually-hidden"> income {inc.id || idx + 1}</span>
                 </button>
-              </div>
+              </fieldset>
             ))}
             <div className="grid-2">
               <div className="field">
@@ -687,12 +738,11 @@ export function GoalsView() {
                   type="button"
                   className="btn btn-secondary btn-sm"
                   disabled={categories.length === 0}
-                  onClick={() =>
-                    setCommitments((arr) => [
-                      ...arr,
-                      { id: categories[0]!.id, amount: '800.00', status: 'estimated' },
-                    ])
-                  }
+                  onClick={() => {
+                    const nextId = nextUnusedCategoryId()
+                    if (!nextId) return
+                    setCommitments((arr) => [...arr, { id: nextId, amount: '800.00', status: 'estimated' }])
+                  }}
                 >
                   + Commitment
                 </button>
@@ -700,12 +750,11 @@ export function GoalsView() {
                   type="button"
                   className="btn btn-secondary btn-sm"
                   disabled={categories.length === 0}
-                  onClick={() =>
-                    setBudgets((arr) => [
-                      ...arr,
-                      { id: categories[0]!.id, amount: '400.00', roll: true },
-                    ])
-                  }
+                  onClick={() => {
+                    const nextId = nextUnusedCategoryId()
+                    if (!nextId) return
+                    setBudgets((arr) => [...arr, { id: nextId, amount: '400.00', roll: true }])
+                  }}
                 >
                   + Budget
                 </button>
@@ -717,7 +766,8 @@ export function GoalsView() {
             )}
 
             {commitments.map((c, idx) => (
-              <div key={`c-${idx}`} className="coverage-item">
+              <fieldset key={`c-${idx}`} className="coverage-item" style={{ margin: 0 }}>
+                <legend className="visually-hidden">Commitment {idx + 1}</legend>
                 <div className="grid-2">
                   <div className="field" style={{ gridColumn: '1 / -1' }}>
                     <label htmlFor={`com-cat-${idx}`}>Commitment</label>
@@ -769,13 +819,14 @@ export function GoalsView() {
                   className="btn btn-ghost btn-sm"
                   onClick={() => setCommitments((arr) => arr.filter((_, i) => i !== idx))}
                 >
-                  Remove
+                  Remove<span className="visually-hidden"> commitment {idx + 1}</span>
                 </button>
-              </div>
+              </fieldset>
             ))}
 
             {budgets.map((b, idx) => (
-              <div key={`b-${idx}`} className="coverage-item">
+              <fieldset key={`b-${idx}`} className="coverage-item" style={{ margin: 0 }}>
+                <legend className="visually-hidden">Flexible budget {idx + 1}</legend>
                 <div className="grid-2">
                   <div className="field">
                     <label htmlFor={`bud-cat-${idx}`}>Flexible category</label>
@@ -821,10 +872,10 @@ export function GoalsView() {
                     className="btn btn-ghost btn-sm"
                     onClick={() => setBudgets((arr) => arr.filter((_, i) => i !== idx))}
                   >
-                    Remove
+                    Remove<span className="visually-hidden"> budget {idx + 1}</span>
                   </button>
                 </div>
-              </div>
+              </fieldset>
             ))}
           </section>
         </div>
@@ -836,11 +887,11 @@ export function GoalsView() {
           <h2 id="close-heading">Month-end close &amp; rollover</h2>
           <p className="card-subtitle">Confirm every account before previewing rollover balances and closing {activeMonth}.</p>
           <div className="grid-2">
-            {approvedPlan.accounts.map((acc) => (
+            {approvedPlan.accounts.map((acc, idx) => (
               <div key={acc.account} className="field">
-                <label htmlFor={`close-${acc.account}`}>{acc.account}</label>
+                <label htmlFor={`close-acc-${idx}`}>{acc.account}</label>
                 <select
-                  id={`close-${acc.account}`}
+                  id={`close-acc-${idx}`}
                   value={closeReviews[acc.account] ?? ''}
                   onChange={(e) =>
                     setCloseReviews((prev) => ({

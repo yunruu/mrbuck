@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { categoryRequest, unresolved } from '../../domain/advice.ts'
 import { detect, extract, type Mapping } from '../../domain/ingestion/layouts.ts'
 import type { Choice, Statement, preview } from '../../domain/ingestion/review.ts'
-import { formatSgd } from '../../domain/presentation.ts'
+import { formatMoney, formatSgd } from '../../domain/presentation.ts'
 import { messages, readStatement } from '../../adapters/statements/read.ts'
 import type { openReview } from '../../adapters/statements/session.ts'
 import { useApp } from '../context/AppContext.tsx'
@@ -15,6 +15,8 @@ export function StatementsView() {
     ledger,
     activeMonth,
     aiModelFiles,
+    pendingImportAccount,
+    setPendingImportAccount,
     openStatementReview,
     refresh,
     setActiveRoute,
@@ -26,7 +28,8 @@ export function StatementsView() {
   const [files, setFiles] = useState<Statement[]>([])
   const [choices, setChoices] = useState<Map<string, Choice>>(() => new Map())
   const [result, setResult] = useState<PreviewResult | null>(null)
-  const [account, setAccount] = useState('')
+  const [reviewMonth, setReviewMonth] = useState<string>(activeMonth)
+  const [account, setAccount] = useState(pendingImportAccount ?? '')
   const [pdfPassword, setPdfPassword] = useState('')
   const [onlyUncertain, setOnlyUncertain] = useState(false)
   const [pendingRaw, setPendingRaw] = useState<{ account: string; digest: string; rows: string[][] } | null>(null)
@@ -47,6 +50,39 @@ export function StatementsView() {
   const fileId = useId()
   const passId = useId()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  // Pre-fill account when navigated from AccountCoveragePanel "Import" button.
+  useEffect(() => {
+    if (pendingImportAccount) {
+      setAccount(pendingImportAccount)
+      setPendingImportAccount(null)
+    }
+  }, [pendingImportAccount, setPendingImportAccount])
+
+  // Re-evaluate or clear open statement preview whenever activeMonth changes so wrong month is never approved.
+  useEffect(() => {
+    if (activeMonth === reviewMonth) return
+    aiAbortRef.current?.abort()
+    setAiSuggestions({})
+    setAiStatus(null)
+    setReviewMonth(activeMonth)
+    if (sessionRef.current && files.length > 0) {
+      try {
+        const next = sessionRef.current.review(activeMonth, files, choices)
+        setResult(next)
+        setStatus(
+          next.ready
+            ? `Re-previewed for ${activeMonth}: ${next.counts.added} added, ${next.counts.matched} matched, ${next.counts.skipped} skipped.`
+            : next.problem || `Resolve flagged rows for ${activeMonth} before approving.`,
+        )
+      } catch {
+        sessionRef.current.invalidate()
+        setResult(null)
+        setStatus(`Switched to ${activeMonth}. Reload or adjust files before approving.`)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMonth])
 
   useEffect(() => {
     return () => {
@@ -71,6 +107,7 @@ export function StatementsView() {
   function runPreview(session: ReviewSession, nextFiles: Statement[], nextChoices: Map<string, Choice>) {
     aiAbortRef.current?.abort()
     setAiSuggestions({})
+    setReviewMonth(activeMonth)
     const next = session.review(activeMonth, nextFiles, nextChoices)
     setResult(next)
     setStatus(
@@ -179,22 +216,29 @@ export function StatementsView() {
         aiModelFiles,
         [pending.slice(0, 20).map((p) => p.req)],
         controller.signal,
-        (msg) => setAiStatus(msg),
+        (msg) => {
+          if (!controller.signal.aborted) setAiStatus(msg)
+        },
       )
+      if (controller.signal.aborted) return
       const answers = out.results[0]?.answers ?? []
       const map: Record<string, string> = {}
       answers.forEach((catId, i) => {
         if (catId && pending[i]) map[pending[i]!.rowId] = catId
       })
       setAiSuggestions(map)
-      setAiStatus(`Suggested ${Object.keys(map).length} of ${Math.min(20, pending.length)} unresolved rows locally. Review before approving.`)
+      setAiStatus(
+        `Suggested ${Object.keys(map).length} of ${Math.min(20, pending.length)} unresolved rows locally. Review before approving.`,
+      )
     } catch {
-      setAiStatus('Local suggestions cancelled or unavailable. You can classify rows manually.')
+      if (!controller.signal.aborted) {
+        setAiStatus('Local suggestions cancelled or unavailable. You can classify rows manually.')
+      }
     }
   }
 
   async function handleApproveMonth() {
-    if (!sessionRef.current || !result?.ready) return
+    if (!sessionRef.current || !result?.ready || reviewMonth !== activeMonth) return
     setBusy(true)
     try {
       await sessionRef.current.approve(true)
@@ -203,7 +247,7 @@ export function StatementsView() {
       setChoices(new Map())
       setResult(null)
       await refresh()
-      announce(`Approved statement batch for ${activeMonth} and saved atomically.`)
+      announce(`Approved statement batch for ${reviewMonth} and saved atomically.`)
       setActiveRoute('dashboard')
     } catch (err) {
       reportError(err instanceof Error ? err.message : 'Approval failed. No partial batch was saved.')
@@ -367,7 +411,7 @@ export function StatementsView() {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={!result.ready || !result.changes.length || busy}
+                disabled={!result.ready || !result.changes.length || reviewMonth !== activeMonth || busy}
                 onClick={() => void handleApproveMonth()}
               >
                 Approve entire month
@@ -375,25 +419,27 @@ export function StatementsView() {
             </div>
           </div>
 
-          {aiStatus && (
-            <div className="banner" role="status">
-              <span>{aiStatus}</span>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  aiAbortRef.current?.abort()
-                  setAiStatus('Cancelled local AI request.')
-                }}
-              >
-                Cancel AI
-              </button>
-            </div>
-          )}
+          <div role="status" aria-live="polite">
+            {aiStatus && (
+              <div className="banner">
+                <span>{aiStatus}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    aiAbortRef.current?.abort()
+                    setAiStatus('Cancelled local AI request.')
+                  }}
+                >
+                  Cancel AI
+                </button>
+              </div>
+            )}
+          </div>
 
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={`Extracted statement rows for ${reviewMonth}`}>
             <table className="data-table">
-              <caption>Extracted statement rows for {activeMonth}</caption>
+              <caption>Extracted statement rows for {reviewMonth}</caption>
               <thead>
                 <tr>
                   <th scope="col">Line</th>
@@ -427,7 +473,7 @@ export function StatementsView() {
                           <span className="badge badge-danger">{row.issues.join(', ')}</span>
                         )}
                       </td>
-                      <td className="num">{rep ? formatSgd(rep.minor, { signed: true }) : '—'}</td>
+                      <td className="num">{rep ? formatMoney(rep, { signed: true }) : '—'}</td>
                       <td>
                         {row.repeat ? (
                           <span className="badge">Duplicate skipped</span>

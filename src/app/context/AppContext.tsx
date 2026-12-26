@@ -67,15 +67,17 @@ function createVaultBundle(): {
   clock: SystemClock
   dbName: string
 } {
-  // Production uses fixed opaque DB name. Browser tests may inject an isolated test config on window.
-  const testConfig = (window as unknown as {
-    __MRBUCK_APP_TEST__?: {
-      dbName?: string
-      kdfParamsOverride?: Argon2idParams
-      allowTestFloor?: boolean
-      initialMonth?: string
-    }
-  }).__MRBUCK_APP_TEST__
+  // Production builds dead-code-eliminate test hooks; dev/test servers may inject isolated DB & fast test KDF.
+  const testConfig = import.meta.env.PROD
+    ? undefined
+    : (window as unknown as {
+        __MRBUCK_APP_TEST__?: {
+          dbName?: string
+          kdfParamsOverride?: Argon2idParams
+          allowTestFloor?: boolean
+          initialMonth?: string
+        }
+      }).__MRBUCK_APP_TEST__
 
   const dbName = testConfig?.dbName ?? 'mrbuck-vault-v1'
   const storage = new DexieVaultStorage(dbName)
@@ -118,6 +120,8 @@ export interface AppContextValue {
   readonly setAiModelFiles: (files: readonly File[]) => void
   readonly pendingRecoveryKey: string | null
   readonly acknowledgeRecoveryKey: () => void
+  readonly pendingImportAccount: string | null
+  readonly setPendingImportAccount: (account: string | null) => void
   readonly notice: string | null
   readonly error: string | null
   readonly announce: (message: string) => void
@@ -131,9 +135,9 @@ export interface AppContextValue {
   readonly unlockBiometric: () => Promise<void>
   readonly enrollBiometric: () => Promise<void>
   readonly lockVault: () => void
-  readonly commitLedgerChanges: (changes: readonly Change[]) => Promise<Ledger>
+  readonly commitLedgerChanges: (changes: readonly Change[], expectedRevision?: number) => Promise<Ledger>
   readonly addStarterCategories: () => Promise<void>
-  readonly saveUiPrefs: (next: UiPreferences) => Promise<UiPreferences>
+  readonly saveUiPrefs: (next: UiPreferences | ((prev: UiPreferences) => UiPreferences)) => Promise<UiPreferences>
   readonly exportBackup: () => Promise<{ bytes: Uint8Array; filename: string; totalRecords: number }>
   readonly stageRestore: (bytes: Uint8Array, credential: RestoreCredential) => Promise<StagedBackupRestore>
   readonly commitRestore: (staged: StagedBackupRestore, options?: CommitRestoreOptions) => Promise<void>
@@ -156,8 +160,10 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
   }
   const { vault, clock } = bundleRef.current
 
-  const initialMonth = (window as unknown as { __MRBUCK_APP_TEST__?: { initialMonth?: string } })
-    .__MRBUCK_APP_TEST__?.initialMonth ?? defaultMonth()
+  const initialMonth = import.meta.env.PROD
+    ? defaultMonth()
+    : ((window as unknown as { __MRBUCK_APP_TEST__?: { initialMonth?: string } }).__MRBUCK_APP_TEST__?.initialMonth ??
+        defaultMonth())
 
   const [ready, setReady] = useState(false)
   const [initialized, setInitialized] = useState(false)
@@ -175,11 +181,17 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
   const [inactivityTimeoutMs, setInactivityTimeoutMs] = useState<number | null>(null)
   const [aiModelFiles, setAiModelFiles] = useState<readonly File[]>([])
   const [pendingRecoveryKey, setPendingRecoveryKey] = useState<string | null>(null)
+  const [pendingImportAccount, setPendingImportAccount] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const activeMonthRef = useRef(activeMonth)
   activeMonthRef.current = activeMonth
+  const ledgerRef = useRef<Ledger | null>(null)
+  ledgerRef.current = ledger
+  const uiPrefsRef = useRef<UiPreferences>(uiPrefs)
+  uiPrefsRef.current = uiPrefs
+  const loadSeqRef = useRef(0)
 
   const announce = useCallback((message: string) => {
     setError(null)
@@ -199,15 +211,21 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
   )
 
   const wipeDecryptedState = useCallback(() => {
+    loadSeqRef.current += 1
     setUnlocked(false)
     setLedger(null)
+    ledgerRef.current = null
     setPlanView(null)
-    setUiPrefs(createDefaultUiPreferences())
+    const defaults = createDefaultUiPreferences()
+    setUiPrefs(defaults)
+    uiPrefsRef.current = defaults
     setReminderStatus(null)
     setReminderConfig(null)
     setInactivityTimeoutMs(null)
     setAiModelFiles([])
     setPendingRecoveryKey(null)
+    setPendingImportAccount(null)
+    setError(null)
   }, [])
 
   const loadUnlockedData = useCallback(
@@ -216,6 +234,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         wipeDecryptedState()
         return
       }
+      const seq = ++loadSeqRef.current
       const targetMonth = monthOverride ?? activeMonthRef.current
       const book = new LedgerVault(vault)
       const prefsStore = new UiPrefsVault(vault)
@@ -236,12 +255,14 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
         snapshot = null
       }
 
-      if (!vault.isUnlocked()) {
-        wipeDecryptedState()
+      if (!vault.isUnlocked() || seq !== loadSeqRef.current) {
+        if (!vault.isUnlocked()) wipeDecryptedState()
         return
       }
       setLedger(loadedLedger)
+      ledgerRef.current = loadedLedger
       setUiPrefs(loadedPrefs)
+      uiPrefsRef.current = loadedPrefs
       setPlanView(snapshot)
       setReminderConfig(settings.backupReminder)
       setInactivityTimeoutMs(settings.inactivityTimeoutMs)
@@ -376,10 +397,10 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
   }, [vault])
 
   const commitLedgerChanges = useCallback(
-    async (changes: readonly Change[]) => {
+    async (changes: readonly Change[], expectedRevision?: number) => {
       const book = new LedgerVault(vault)
-      const current = await book.read()
-      const next = await book.commit(current.revision, changes, true)
+      const revision = expectedRevision ?? ledgerRef.current?.revision ?? (await book.read()).revision
+      const next = await book.commit(revision, changes, true)
       await loadUnlockedData()
       return next
     },
@@ -388,15 +409,15 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
   const addStarterCategories = useCallback(async () => {
     const book = new LedgerVault(vault)
-    const current = await book.read()
+    const current = ledgerRef.current ?? (await book.read())
     const existing = new Set(current.categories().map((c) => c.id))
     const allStarters: readonly Change[] = [
       { type: 'category', id: 'transport', name: 'Transport', colour: CATEGORY_STARTER_COLOURS.transport! },
       { type: 'category', id: 'food', name: 'Food & Dining', colour: CATEGORY_STARTER_COLOURS.food! },
       { type: 'category', id: 'health', name: 'Health', colour: CATEGORY_STARTER_COLOURS.health! },
       { type: 'category', id: 'shopping', name: 'Shopping', colour: CATEGORY_STARTER_COLOURS.shopping! },
-      { type: 'category', id: 'bills', name: 'Bills & Commitments', colour: '#4A7FA7' },
-      { type: 'category', id: 'salary', name: 'Income & Salary', colour: '#7CC6FE' },
+      { type: 'category', id: 'bills', name: 'Bills & Commitments', colour: CATEGORY_STARTER_COLOURS.bills! },
+      { type: 'category', id: 'salary', name: 'Income & Salary', colour: CATEGORY_STARTER_COLOURS.salary! },
     ]
     const starters = allStarters.filter((c) => c.type === 'category' && !existing.has(c.id))
     if (starters.length === 0) {
@@ -410,7 +431,10 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
   const prefsWriteRef = useRef<Promise<unknown>>(Promise.resolve())
   const saveUiPrefs = useCallback(
-    async (next: UiPreferences) => {
+    async (nextOrUpdater: UiPreferences | ((prev: UiPreferences) => UiPreferences)) => {
+      const next =
+        typeof nextOrUpdater === 'function' ? nextOrUpdater(uiPrefsRef.current) : nextOrUpdater
+      uiPrefsRef.current = next
       setUiPrefs(next)
       const job = prefsWriteRef.current.then(() => new UiPrefsVault(vault).save(next))
       prefsWriteRef.current = job.catch(() => {})
@@ -419,6 +443,7 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
       } catch (err) {
         if (vault.isUnlocked()) {
           const persisted = await new UiPrefsVault(vault).read().catch(() => createDefaultUiPreferences())
+          uiPrefsRef.current = persisted
           setUiPrefs(persisted)
         }
         throw err
@@ -501,8 +526,16 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
 
   const coverage = useMemo(() => {
     if (!ledger) return null
-    return evaluateAccountCoverage(ledger, activePlan, activeMonth, uiPrefs, clock.nowMs(), activeProfile)
-  }, [ledger, activePlan, activeMonth, uiPrefs, clock, activeProfile])
+    return evaluateAccountCoverage(
+      ledger,
+      activePlan,
+      activeMonth,
+      uiPrefs,
+      clock.nowMs(),
+      activeProfile,
+      planView?.reassess ?? false,
+    )
+  }, [ledger, activePlan, activeMonth, uiPrefs, clock, activeProfile, planView?.reassess])
 
   const cashFlow = useMemo(() => {
     if (!ledger) return null
@@ -534,6 +567,8 @@ export function AppProvider({ children }: { readonly children: ReactNode }) {
     setAiModelFiles,
     pendingRecoveryKey,
     acknowledgeRecoveryKey,
+    pendingImportAccount,
+    setPendingImportAccount,
     notice,
     error,
     announce,

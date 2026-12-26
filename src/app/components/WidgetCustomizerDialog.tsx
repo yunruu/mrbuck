@@ -2,6 +2,7 @@ import {
   moveWidget,
   resetWidgetPreferences,
   toggleWidget,
+  type UiPreferences,
   type WidgetId,
 } from '../../domain/presentation.ts'
 import { useApp } from '../context/AppContext.tsx'
@@ -10,7 +11,7 @@ import { ModalDialog } from './ModalDialog.tsx'
 const WIDGET_LABELS: Readonly<Record<WidgetId, { title: string; hint: string }>> = {
   headroom: {
     title: 'Spending headroom',
-    hint: 'Always visible first so your plan capacity stays clear.',
+    hint: 'Always pinned first so your plan capacity stays clear.',
   },
   coverage: {
     title: 'Account freshness & coverage',
@@ -31,20 +32,21 @@ const WIDGET_LABELS: Readonly<Record<WidgetId, { title: string; hint: string }>>
 }
 
 export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boolean; readonly onClose: () => void }) {
-  const { uiPrefs, saveUiPrefs, announce } = useApp()
-  async function apply(next: typeof uiPrefs, msg: string) {
+  const { uiPrefs, saveUiPrefs, announce, reportError } = useApp()
+
+  async function apply(updater: (prev: UiPreferences) => UiPreferences, msg: string) {
     try {
-      await saveUiPrefs(next)
+      await saveUiPrefs(updater)
       announce(msg)
-    } catch {
-      // Handled by caller/status
+    } catch (err) {
+      reportError(err instanceof Error ? err.message : 'Could not save dashboard widget layout.')
     }
   }
 
   return (
     <ModalDialog open={open} title="Customise dashboard widgets" onClose={onClose}>
       <p className="field-hint">
-        Reorder or show/hide dashboard sections. Preferences are stored encrypted in your local vault.
+        Reorder or show/hide dashboard sections. Spending headroom stays first; preferences are stored encrypted in your local vault.
       </p>
 
       <ul className="coverage-list" role="list">
@@ -61,7 +63,7 @@ export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boole
                     disabled={isHeadroom}
                     onChange={(e) =>
                       void apply(
-                        toggleWidget(uiPrefs, widget.id, e.target.checked),
+                        (prev) => toggleWidget(prev, widget.id, e.target.checked),
                         `${meta.title} ${e.target.checked ? 'shown' : 'hidden'} on dashboard.`,
                       )
                     }
@@ -75,16 +77,16 @@ export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boole
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    disabled={index === 0}
-                    onClick={() => void apply(moveWidget(uiPrefs, widget.id, -1), `Moved ${meta.title} up.`)}
+                    disabled={isHeadroom || index <= 1}
+                    onClick={() => void apply((prev) => moveWidget(prev, widget.id, -1), `Moved ${meta.title} up.`)}
                   >
                     <span aria-hidden="true">↑ </span>Up<span className="visually-hidden"> {meta.title}</span>
                   </button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    disabled={index === uiPrefs.widgets.length - 1}
-                    onClick={() => void apply(moveWidget(uiPrefs, widget.id, 1), `Moved ${meta.title} down.`)}
+                    disabled={isHeadroom || index === uiPrefs.widgets.length - 1}
+                    onClick={() => void apply((prev) => moveWidget(prev, widget.id, 1), `Moved ${meta.title} down.`)}
                   >
                     <span aria-hidden="true">↓ </span>Down<span className="visually-hidden"> {meta.title}</span>
                   </button>
@@ -100,7 +102,7 @@ export function WidgetCustomizerDialog({ open, onClose }: { readonly open: boole
         <button
           type="button"
           className="btn btn-secondary"
-          onClick={() => void apply(resetWidgetPreferences(uiPrefs), 'Dashboard layout reset to defaults.')}
+          onClick={() => void apply((prev) => resetWidgetPreferences(prev), 'Dashboard layout reset to defaults.')}
         >
           Reset default layout
         </button>

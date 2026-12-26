@@ -30,10 +30,10 @@ export function AccountCoveragePanel() {
   const {
     coverage,
     activeMonth,
-    uiPrefs,
     saveUiPrefs,
     commitLedgerChanges,
     setActiveRoute,
+    setPendingImportAccount,
     announce,
     reportError,
   } = useApp()
@@ -49,13 +49,13 @@ export function AccountCoveragePanel() {
 
   async function updateOverride(
     account: string,
-    override: Parameters<typeof setAccountCoverageOverride>[3],
+    buildOverride: () => Parameters<typeof setAccountCoverageOverride>[3],
     message: string,
   ) {
     setBusy(true)
     try {
-      const next = setAccountCoverageOverride(uiPrefs, activeMonth, account, override)
-      await saveUiPrefs(next)
+      const override = buildOverride()
+      await saveUiPrefs((prev) => setAccountCoverageOverride(prev, activeMonth, account, override))
       announce(message)
     } catch (err) {
       reportError(err instanceof Error ? err.message : 'Could not update account coverage.')
@@ -150,8 +150,6 @@ export function AccountCoveragePanel() {
         <ul className="coverage-list" role="list">
           {coverage.accounts.map((item) => {
             const badge = statusBadge(item)
-            const nowIso = new Date().toISOString()
-            const snoozeUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
 
             return (
               <li
@@ -181,9 +179,12 @@ export function AccountCoveragePanel() {
                       type="button"
                       className="btn btn-primary btn-sm"
                       disabled={busy}
-                      onClick={() => setActiveRoute('statements')}
+                      onClick={() => {
+                        setPendingImportAccount(item.account)
+                        setActiveRoute('statements')
+                      }}
                     >
-                      Import
+                      Import<span className="visually-hidden"> for {item.account}</span>
                     </button>
                   )}
 
@@ -194,7 +195,7 @@ export function AccountCoveragePanel() {
                       disabled={busy}
                       onClick={() => setActiveRoute('cashflow')}
                     >
-                      Review items
+                      Review items<span className="visually-hidden"> for {item.account}</span>
                     </button>
                   )}
 
@@ -206,16 +207,16 @@ export function AccountCoveragePanel() {
                       onClick={() =>
                         void updateOverride(
                           item.account,
-                          { status: 'confirmed', updatedAt: nowIso },
+                          () => ({ status: 'confirmed', updatedAt: new Date().toISOString() }),
                           `Confirmed records for ${item.account} (${activeMonth}).`,
                         )
                       }
                     >
-                      Confirm records
+                      Confirm records<span className="visually-hidden"> for {item.account}</span>
                     </button>
                   )}
 
-                  {item.canConfirmNoActivity && item.state !== 'confirmed-no-activity' && (
+                  {item.canConfirmNoActivity && !item.complete && (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -223,12 +224,12 @@ export function AccountCoveragePanel() {
                       onClick={() =>
                         void updateOverride(
                           item.account,
-                          { status: 'no-activity', updatedAt: nowIso },
+                          () => ({ status: 'no-activity', updatedAt: new Date().toISOString() }),
                           `Confirmed no activity for ${item.account} (${activeMonth}).`,
                         )
                       }
                     >
-                      No activity
+                      No activity<span className="visually-hidden"> for {item.account}</span>
                     </button>
                   )}
 
@@ -241,12 +242,16 @@ export function AccountCoveragePanel() {
                         onClick={() =>
                           void updateOverride(
                             item.account,
-                            { status: 'snoozed', until: snoozeUntil, updatedAt: nowIso },
+                            () => ({
+                              status: 'snoozed',
+                              until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                              updatedAt: new Date().toISOString(),
+                            }),
                             `Snoozed reminder for ${item.account} for 7 days. Figures stay provisional.`,
                           )
                         }
                       >
-                        Snooze 7d
+                        Snooze 7d<span className="visually-hidden"> for {item.account}</span>
                       </button>
                       <button
                         type="button"
@@ -255,12 +260,12 @@ export function AccountCoveragePanel() {
                         onClick={() =>
                           void updateOverride(
                             item.account,
-                            { status: 'dismissed', updatedAt: nowIso },
+                            () => ({ status: 'dismissed', updatedAt: new Date().toISOString() }),
                             `Dismissed reminder for ${item.account} this month. Figures stay provisional.`,
                           )
                         }
                       >
-                        Dismiss
+                        Dismiss<span className="visually-hidden"> reminder for {item.account}</span>
                       </button>
                     </>
                   )}
@@ -276,12 +281,12 @@ export function AccountCoveragePanel() {
                       onClick={() =>
                         void updateOverride(
                           item.account,
-                          null,
+                          () => null,
                           `Reset coverage status for ${item.account} (${activeMonth}).`,
                         )
                       }
                     >
-                      Reopen check
+                      Reopen check<span className="visually-hidden"> for {item.account}</span>
                     </button>
                   )}
                 </div>

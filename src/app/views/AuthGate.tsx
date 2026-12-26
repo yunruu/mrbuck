@@ -1,9 +1,14 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { formatBiometricFallbackGuidance, type RecoveryGuidance, type StagedBackupRestore } from '../../index.ts'
 import { useApp } from '../context/AppContext.tsx'
 import { MrBuckMark } from '../components/MrBuckBrand.tsx'
 
 type GateTab = 'primary' | 'recovery' | 'restore'
+const TABS: readonly GateTab[] = ['primary', 'recovery', 'restore']
+
+function zeroStaged(staged: StagedBackupRestore | null) {
+  staged?.suppliedRecoveryKeyBytes?.fill(0)
+}
 
 export function AuthGate() {
   const {
@@ -26,8 +31,6 @@ export function AuthGate() {
   const [showPass, setShowPass] = useState(false)
   const [enableBiometric, setEnableBiometric] = useState(false)
   const [recoveryInput, setRecoveryInput] = useState('')
-  const [createdRecoveryKey, setCreatedRecoveryKey] = useState<string | null>(null)
-  const [savedKeyAck, setSavedKeyAck] = useState(false)
   const [restoreBytes, setRestoreBytes] = useState<Uint8Array | null>(null)
   const [restoreFileName, setRestoreFileName] = useState('')
   const [restoreMode, setRestoreMode] = useState<'passphrase' | 'recovery-key'>('passphrase')
@@ -38,12 +41,67 @@ export function AuthGate() {
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
+  const stagedRef = useRef<StagedBackupRestore | null>(null)
+  stagedRef.current = stagedRestore
+  const tabRefs = useRef<Record<GateTab, HTMLButtonElement | null>>({
+    primary: null,
+    recovery: null,
+    restore: null,
+  })
+
   const passId = useId()
   const confirmId = useId()
   const recoveryId = useId()
   const restoreFileId = useId()
   const restoreSecretId = useId()
   const restoreNewPassId = useId()
+  const tabBaseId = useId()
+
+  function clearSecrets() {
+    zeroStaged(stagedRef.current)
+    stagedRef.current = null
+    setStagedRestore(null)
+    setPassphrase('')
+    setConfirmPassphrase('')
+    setRecoveryInput('')
+    setRestoreBytes(null)
+    setRestoreFileName('')
+    setRestoreSecret('')
+    setRestoreNewPass('')
+    setGuidance(null)
+    setFormError(null)
+  }
+
+  useEffect(() => {
+    const onPageHide = () => clearSecrets()
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      zeroStaged(stagedRef.current)
+      stagedRef.current = null
+    }
+  }, [])
+
+  function switchTab(next: GateTab) {
+    if (next === tab) return
+    clearSecrets()
+    setTab(next)
+  }
+
+  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, current: GateTab) {
+    const index = TABS.indexOf(current)
+    let nextIndex: number | null = null
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length
+    else if (e.key === 'Home') nextIndex = 0
+    else if (e.key === 'End') nextIndex = TABS.length - 1
+    if (nextIndex !== null) {
+      e.preventDefault()
+      const target = TABS[nextIndex]!
+      switchTab(target)
+      tabRefs.current[target]?.focus()
+    }
+  }
 
   async function handleSetup(e: FormEvent) {
     e.preventDefault()
@@ -58,13 +116,11 @@ export function AuthGate() {
     }
     setBusy(true)
     try {
-      const result = await setupVault({
+      await setupVault({
         passphrase,
         enableBiometricIfSupported: enableBiometric,
       })
-      setPassphrase('')
-      setConfirmPassphrase('')
-      setCreatedRecoveryKey(result.recoveryKey)
+      clearSecrets()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not create encrypted vault.')
     } finally {
@@ -82,7 +138,7 @@ export function AuthGate() {
     setBusy(true)
     try {
       await unlockPassphrase(passphrase)
-      setPassphrase('')
+      clearSecrets()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Incorrect passphrase.')
     } finally {
@@ -101,7 +157,7 @@ export function AuthGate() {
         return
       }
       await unlockRecovery(recoveryInput)
-      setRecoveryInput('')
+      clearSecrets()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not unlock with recovery key.')
     } finally {
@@ -112,6 +168,7 @@ export function AuthGate() {
   async function handleStageRestore(e: FormEvent) {
     e.preventDefault()
     setFormError(null)
+    zeroStaged(stagedRestore)
     setStagedRestore(null)
     if (!restoreBytes) {
       setFormError('Choose an encrypted .mrbuck-backup file first.')
@@ -140,7 +197,7 @@ export function AuthGate() {
   async function handleCommitRestore() {
     if (!stagedRestore) return
     setFormError(null)
-    if (restoreMode === 'recovery-key' && restoreNewPass.length < 8) {
+    if (stagedRestore.usedCredentialKind === 'recovery-key' && restoreNewPass.length < 8) {
       setFormError('Set a new passphrase (at least 8 characters) when restoring with a recovery key.')
       return
     }
@@ -150,40 +207,12 @@ export function AuthGate() {
         stagedRestore,
         restoreNewPass.length >= 8 ? { newPassphrase: restoreNewPass } : undefined,
       )
-      setStagedRestore(null)
-      setRestoreBytes(null)
-      setRestoreSecret('')
-      setRestoreNewPass('')
+      clearSecrets()
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Could not commit restored vault.')
     } finally {
       setBusy(false)
     }
-  }
-
-  // Note: When setupVault succeeds, AppContext unlocks immediately and App.tsx mounts AppShell.
-  // If user is still on AuthGate while createdRecoveryKey is shown (handled inside App if needed), show backup key confirmation.
-  if (createdRecoveryKey && !savedKeyAck) {
-    return (
-      <main className="auth-page" id="main-content">
-        <div className="auth-card">
-          <div className="auth-hero">
-            <MrBuckMark size={72} />
-            <h1>Save your recovery key</h1>
-            <p className="card-subtitle">
-              Store this key offline. A recovery key unlocks a surviving encrypted vault or backup file, but cannot recreate erased data.
-            </p>
-          </div>
-          <div className="recovery-key-box" data-testid="recovery-key-display">
-            {createdRecoveryKey}
-          </div>
-          <label className="checkbox-row">
-            <input type="checkbox" checked={savedKeyAck} onChange={(e) => setSavedKeyAck(e.target.checked)} />
-            <span>I have saved my recovery key in a safe place.</span>
-          </label>
-        </div>
-      </main>
-    )
   }
 
   return (
@@ -199,11 +228,13 @@ export function AuthGate() {
           </p>
         </div>
 
-        {notice && (
-          <div className="banner" role="status">
-            <span>{notice}</span>
-          </div>
-        )}
+        <div role="status" aria-live="polite" aria-atomic="true">
+          {notice && (
+            <div className="banner">
+              <span>{notice}</span>
+            </div>
+          )}
+        </div>
 
         {formError && (
           <div className="banner banner-danger" role="alert">
@@ -215,210 +246,230 @@ export function AuthGate() {
         )}
 
         <div className="cluster" role="tablist" aria-label="Vault access options">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'primary'}
-            className={`btn btn-sm ${tab === 'primary' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              setTab('primary')
-              setFormError(null)
-            }}
-          >
-            {initialized ? 'Passphrase' : 'Create local vault'}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'recovery'}
-            className={`btn btn-sm ${tab === 'recovery' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              setTab('recovery')
-              setFormError(null)
-            }}
-          >
-            Recovery key
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'restore'}
-            className={`btn btn-sm ${tab === 'restore' ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={() => {
-              setTab('restore')
-              setFormError(null)
-            }}
-          >
-            Restore backup
-          </button>
+          {TABS.map((t) => {
+            const selected = tab === t
+            const labelText =
+              t === 'primary'
+                ? initialized
+                  ? 'Passphrase'
+                  : 'Create local vault'
+                : t === 'recovery'
+                  ? 'Recovery key'
+                  : 'Restore backup'
+            return (
+              <button
+                key={t}
+                ref={(el) => {
+                  tabRefs.current[t] = el
+                }}
+                id={`${tabBaseId}-tab-${t}`}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls={`${tabBaseId}-panel-${t}`}
+                tabIndex={selected ? 0 : -1}
+                className={`btn btn-sm ${selected ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => switchTab(t)}
+                onKeyDown={(e) => handleTabKeyDown(e, t)}
+              >
+                {labelText}
+              </button>
+            )
+          })}
         </div>
 
         {tab === 'primary' && !initialized && (
-          <form className="stack" onSubmit={handleSetup}>
-            <div className="banner">
-              <div className="stack" style={{ gap: '0.35rem' }}>
-                <strong>Local-only privacy guarantee</strong>
-                <span className="field-hint">
-                  Everything is encrypted with Argon2id + XChaCha20-Poly1305 in your browser. Browser storage can be cleared, so export encrypted backups regularly. A recovery key alone cannot restore missing data.
-                </span>
+          <div
+            role="tabpanel"
+            id={`${tabBaseId}-panel-primary`}
+            aria-labelledby={`${tabBaseId}-tab-primary`}
+          >
+            <form className="stack" onSubmit={handleSetup}>
+              <div className="banner">
+                <div className="stack" style={{ gap: '0.35rem' }}>
+                  <strong>Local-only privacy guarantee</strong>
+                  <span className="field-hint">
+                    Everything is encrypted with Argon2id + XChaCha20-Poly1305 in your browser. Browser storage can be cleared, so export encrypted backups regularly. A recovery key alone cannot restore missing data.
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <div className="field">
-              <label htmlFor={passId}>Passphrase (8+ characters)</label>
-              <span id={`${passId}-hint`} className="field-hint">
-                Used to encrypt your local vault on this device.
-              </span>
-              <div className="password-wrap">
+              <div className="field">
+                <label htmlFor={passId}>Passphrase (8+ characters)</label>
+                <span id={`${passId}-hint`} className="field-hint">
+                  Used to encrypt your local vault on this device.
+                </span>
+                <div className="password-wrap">
+                  <input
+                    id={passId}
+                    type={showPass ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    aria-describedby={`${passId}-hint`}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-pressed={showPass}
+                    onClick={() => setShowPass((v) => !v)}
+                  >
+                    {showPass ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor={confirmId}>Confirm passphrase</label>
                 <input
-                  id={passId}
+                  id={confirmId}
                   type={showPass ? 'text' : 'password'}
                   autoComplete="new-password"
                   minLength={8}
                   required
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  aria-describedby={`${passId}-hint`}
+                  value={confirmPassphrase}
+                  onChange={(e) => setConfirmPassphrase(e.target.value)}
                 />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-pressed={showPass}
-                  onClick={() => setShowPass((v) => !v)}
-                >
-                  {showPass ? 'Hide' : 'Show'}
-                </button>
               </div>
-            </div>
 
-            <div className="field">
-              <label htmlFor={confirmId}>Confirm passphrase</label>
-              <input
-                id={confirmId}
-                type={showPass ? 'text' : 'password'}
-                autoComplete="new-password"
-                minLength={8}
-                required
-                value={confirmPassphrase}
-                onChange={(e) => setConfirmPassphrase(e.target.value)}
-              />
-            </div>
+              {biometricCap && (
+                <div className="stack" style={{ gap: '0.35rem' }}>
+                  {biometricCap.available && biometricCap.prfSupported ? (
+                    <label className="checkbox-row">
+                      <input
+                        type="checkbox"
+                        checked={enableBiometric}
+                        onChange={(e) => setEnableBiometric(e.target.checked)}
+                      />
+                      <span>Also enable biometric unlock (WebAuthn PRF)</span>
+                    </label>
+                  ) : (
+                    <p className="field-hint">{formatBiometricFallbackGuidance(biometricCap)}</p>
+                  )}
+                </div>
+              )}
 
-            {biometricCap && (
-              <div className="stack" style={{ gap: '0.35rem' }}>
-                {biometricCap.available && biometricCap.prfSupported ? (
-                  <label className="checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={enableBiometric}
-                      onChange={(e) => setEnableBiometric(e.target.checked)}
-                    />
-                    <span>Also enable biometric unlock (WebAuthn PRF)</span>
-                  </label>
-                ) : (
-                  <p className="field-hint">{formatBiometricFallbackGuidance(biometricCap)}</p>
-                )}
-              </div>
-            )}
-
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {busy ? 'Creating encrypted vault…' : 'Create encrypted vault'}
-            </button>
-          </form>
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {busy ? 'Creating encrypted vault…' : 'Create encrypted vault'}
+              </button>
+            </form>
+          </div>
         )}
 
         {tab === 'primary' && initialized && (
-          <form className="stack" onSubmit={handleUnlockPass}>
-            <div className="field">
-              <label htmlFor={passId}>Vault passphrase</label>
-              <div className="password-wrap">
-                <input
-                  id={passId}
-                  type={showPass ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  aria-pressed={showPass}
-                  onClick={() => setShowPass((v) => !v)}
-                >
-                  {showPass ? 'Hide' : 'Show'}
-                </button>
+          <div
+            role="tabpanel"
+            id={`${tabBaseId}-panel-primary`}
+            aria-labelledby={`${tabBaseId}-tab-primary`}
+          >
+            <form className="stack" onSubmit={handleUnlockPass}>
+              <div className="field">
+                <label htmlFor={passId}>Vault passphrase</label>
+                <div className="password-wrap">
+                  <input
+                    id={passId}
+                    type={showPass ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    aria-pressed={showPass}
+                    onClick={() => setShowPass((v) => !v)}
+                  >
+                    {showPass ? 'Hide' : 'Show'}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="cluster">
-              <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? 'Unlocking…' : 'Unlock vault'}
-              </button>
-              {biometricEnrolled && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={busy}
-                  onClick={async () => {
-                    setFormError(null)
-                    setBusy(true)
-                    try {
-                      await unlockBiometric()
-                    } catch (err) {
-                      setFormError(err instanceof Error ? err.message : 'Biometric unlock failed. Use your passphrase.')
-                    } finally {
-                      setBusy(false)
-                    }
-                  }}
-                >
-                  Unlock with biometrics
+              <div className="cluster">
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                  {busy ? 'Unlocking…' : 'Unlock vault'}
                 </button>
-              )}
-            </div>
-          </form>
+                {biometricEnrolled && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={busy}
+                    onClick={async () => {
+                      setFormError(null)
+                      setBusy(true)
+                      try {
+                        await unlockBiometric()
+                        clearSecrets()
+                      } catch (err) {
+                        setFormError(err instanceof Error ? err.message : 'Biometric unlock failed. Use your passphrase.')
+                      } finally {
+                        setBusy(false)
+                      }
+                    }}
+                  >
+                    Unlock with biometrics
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
         )}
 
         {tab === 'recovery' && (
-          <form className="stack" onSubmit={handleUnlockRecovery}>
-            <div className="field">
-              <label htmlFor={recoveryId}>Recovery key</label>
-              <span id={`${recoveryId}-hint`} className="field-hint">
-                {initialized
-                  ? 'Unlocks the encrypted vault stored on this device.'
-                  : 'No local vault found on this device. Check recovery options or switch to Restore backup.'}
-              </span>
-              <input
-                id={recoveryId}
-                type="text"
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="XXXXX-XXXXX-XXXXX-..."
-                value={recoveryInput}
-                onChange={(e) => setRecoveryInput(e.target.value)}
-                aria-describedby={`${recoveryId}-hint`}
-              />
-            </div>
-
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              {initialized ? 'Unlock with recovery key' : 'Check recovery options'}
-            </button>
-
-            {guidance && (
-              <div className="banner banner-warning" role="status">
-                <div className="stack" style={{ gap: '0.35rem' }}>
-                  <strong>{guidance.headline}</strong>
-                  <span>{guidance.explanation}</span>
-                </div>
+          <div
+            role="tabpanel"
+            id={`${tabBaseId}-panel-recovery`}
+            aria-labelledby={`${tabBaseId}-tab-recovery`}
+          >
+            <form className="stack" onSubmit={handleUnlockRecovery}>
+              <div className="field">
+                <label htmlFor={recoveryId}>Recovery key</label>
+                <span id={`${recoveryId}-hint`} className="field-hint">
+                  {initialized
+                    ? 'Unlocks the encrypted vault stored on this device.'
+                    : 'No local vault found on this device. Check recovery options or switch to Restore backup.'}
+                </span>
+                <input
+                  id={recoveryId}
+                  type="text"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="XXXXX-XXXXX-XXXXX-..."
+                  value={recoveryInput}
+                  onChange={(e) => setRecoveryInput(e.target.value)}
+                  aria-describedby={`${recoveryId}-hint`}
+                />
               </div>
-            )}
-          </form>
+
+              <button type="submit" className="btn btn-primary" disabled={busy}>
+                {initialized ? 'Unlock with recovery key' : 'Check recovery options'}
+              </button>
+
+              <div role="status" aria-live="polite">
+                {guidance && (
+                  <div className="banner banner-warning">
+                    <div className="stack" style={{ gap: '0.35rem' }}>
+                      <strong>{guidance.headline}</strong>
+                      <span>{guidance.explanation}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </form>
+          </div>
         )}
 
         {tab === 'restore' && (
-          <div className="stack">
+          <div
+            role="tabpanel"
+            id={`${tabBaseId}-panel-restore`}
+            aria-labelledby={`${tabBaseId}-tab-restore`}
+            className="stack"
+          >
             <form className="stack" onSubmit={handleStageRestore}>
               <div className="field">
                 <label htmlFor={restoreFileId}>Encrypted backup file (.mrbuck-backup)</label>
@@ -428,6 +479,7 @@ export function AuthGate() {
                   accept=".mrbuck-backup,application/octet-stream"
                   onChange={async (e) => {
                     const file = e.target.files?.[0]
+                    zeroStaged(stagedRestore)
                     setStagedRestore(null)
                     if (!file) {
                       setRestoreBytes(null)
@@ -451,7 +503,11 @@ export function AuthGate() {
                       type="radio"
                       name="restore-mode"
                       checked={restoreMode === 'passphrase'}
-                      onChange={() => setRestoreMode('passphrase')}
+                      onChange={() => {
+                        zeroStaged(stagedRestore)
+                        setStagedRestore(null)
+                        setRestoreMode('passphrase')
+                      }}
                     />
                     <span>Passphrase</span>
                   </label>
@@ -460,7 +516,11 @@ export function AuthGate() {
                       type="radio"
                       name="restore-mode"
                       checked={restoreMode === 'recovery-key'}
-                      onChange={() => setRestoreMode('recovery-key')}
+                      onChange={() => {
+                        zeroStaged(stagedRestore)
+                        setStagedRestore(null)
+                        setRestoreMode('recovery-key')
+                      }}
                     />
                     <span>Recovery key</span>
                   </label>
@@ -476,7 +536,11 @@ export function AuthGate() {
                   type={restoreMode === 'passphrase' ? 'password' : 'text'}
                   autoComplete="off"
                   value={restoreSecret}
-                  onChange={(e) => setRestoreSecret(e.target.value)}
+                  onChange={(e) => {
+                    zeroStaged(stagedRestore)
+                    setStagedRestore(null)
+                    setRestoreSecret(e.target.value)
+                  }}
                 />
               </div>
 
@@ -494,7 +558,7 @@ export function AuthGate() {
                     {stagedRestore.preview.exportedAt.slice(0, 10)}. Existing vault present:{' '}
                     {stagedRestore.preview.existingVaultPresent ? 'Yes (will replace)' : 'No'}. Old paired devices activated: 0.
                   </span>
-                  {restoreMode === 'recovery-key' && (
+                  {stagedRestore.usedCredentialKind === 'recovery-key' && (
                     <div className="field">
                       <label htmlFor={restoreNewPassId}>New passphrase for this device (8+ characters)</label>
                       <input
@@ -510,7 +574,14 @@ export function AuthGate() {
                     <button type="button" className="btn btn-primary" disabled={busy} onClick={handleCommitRestore}>
                       Confirm and restore vault
                     </button>
-                    <button type="button" className="btn btn-secondary" onClick={() => setStagedRestore(null)}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        zeroStaged(stagedRestore)
+                        setStagedRestore(null)
+                      }}
+                    >
                       Cancel
                     </button>
                   </div>
