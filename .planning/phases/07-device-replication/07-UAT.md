@@ -1,6 +1,6 @@
-# Phase 7 physical verification · BLOCKED
+# Phase 7 physical verification · BLOCKED / POSTPONED
 
-No physical results have been submitted. This runbook is specific to Phase 7. Do not use it to mark the postponed physical checks from earlier phases complete.
+On 2026-12-26 the user postponed physical-device and mobile-network verification to revisit later. Neither check is waived. No physical results have been submitted. This runbook is specific to Phase 7. Do not use it to mark the postponed physical checks from earlier phases complete.
 
 ## Prepare an isolated test
 

@@ -96,7 +96,7 @@ The order separates platform constraints, persistence, financial rules, ingestio
 1. On a controlled reachable network, pair once and reconnect in 20 of 20 active sessions without rescanning. Target 95th percentile under 10 seconds to resume. Record separate mobile-network outcomes.
 2. Across 100 interrupted, reordered and replayed sync sequences, peers converge after explicit conflict resolution. Revoked or changed identities and expired pairing codes receive zero new records from informed peers.
 3. Verify a device without model assets reads a transferred plan and prompts only on AI use. Block direct traffic and verify no relay, a clear explanation and successful encrypted file transfer.
-**Plans:** [4/5 tasks complete](phases/07-device-replication/07-PLAN.md). [Automated verification](phases/07-device-replication/07-VERIFICATION.md) and [review](phases/07-device-replication/07-REVIEW.md) passed after fixes. [Physical reconnect and mobile networks](phases/07-device-replication/07-UAT.md) BLOCKED.
+**Plans:** [4/5 tasks complete](phases/07-device-replication/07-PLAN.md). [Automated verification](phases/07-device-replication/07-VERIFICATION.md) and [review](phases/07-device-replication/07-REVIEW.md) passed after fixes. [Physical reconnect and mobile networks](phases/07-device-replication/07-UAT.md) BLOCKED · postponed on 26 December 2026 without waiver.
 
 ### Phase 8: Interface and brand
 **Goal:** Connect service contracts to a minimal spending-first experience.
@@ -128,6 +128,6 @@ The order separates platform constraints, persistence, financial rules, ingestio
 | 4. Statement ingestion | 5/5 | Complete ([automated PASS](phases/04-statement-ingestion/04-VERIFICATION.md)) | 2026-12-22 |
 | 5. Financial planning | 4/5 | Incomplete · device timing postponed | — |
 | 6. Embedded intelligence | 4/5 | Incomplete · automated + Mac Chrome/Safari PASS; physical mobile Gate 2 postponed | — |
-| 7. Device replication | 4/5 | Incomplete · physical network evidence pending | — |
+| 7. Device replication | 4/5 | Incomplete · physical-device and mobile-network checks postponed | — |
 | 8. Interface and brand | 0/TBD | Pending | — |
 | 9. Integration and release | 0/TBD | Pending | — |

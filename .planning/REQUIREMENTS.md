@@ -71,7 +71,7 @@ Full wealth management, portfolio tracking, live pricing, retirement projections
 | CLOSE-01 | Phase 5 | [PASS](phases/05-financial-planning/05-VERIFICATION.md) |
 | AI-02 | Phase 6 | [BLOCKED · mobile Gate 2 postponed (Mac Chrome/Safari PASS)](phases/06-embedded-intelligence/06-VERIFICATION.md) |
 | AI-03 | Phase 6 | [PASS](phases/06-embedded-intelligence/06-VERIFICATION.md) |
-| SYNC-01 | Phase 7 | [BLOCKED · physical network evidence](phases/07-device-replication/07-VERIFICATION.md) |
+| SYNC-01 | Phase 7 | [BLOCKED · physical-device and mobile-network verification postponed](phases/07-device-replication/07-VERIFICATION.md) |
 | SYNC-02 | Phase 7 | [PASS · automated disruption and fallback](phases/07-device-replication/07-VERIFICATION.md) |
 | SYNC-03 | Phase 7 | [PASS · model-free secondary](phases/07-device-replication/07-VERIFICATION.md) |
 | UX-01 | Phase 8 | Pending |

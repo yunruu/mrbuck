@@ -1,6 +1,6 @@
 # Device replication verification · 2026-12-26
 
-**Phase 7 INCOMPLETE.** Automated evidence passes. Separate physical device and mobile network observations are BLOCKED. No postponement or waiver has been requested for this phase. The [runbook](07-UAT.md) and [review](07-REVIEW.md) describe remaining checks and constraints.
+**Phase 7 INCOMPLETE.** Automated evidence passes. On 2026-12-26 the user explicitly postponed physical-device and mobile-network verification to revisit later. Both remain BLOCKED and required. Neither has passed or been waived. The [runbook](07-UAT.md) and [review](07-REVIEW.md) describe remaining checks and constraints.
 
 ## Acceptance
 

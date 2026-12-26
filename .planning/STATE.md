@@ -1,12 +1,12 @@
 ---
 state_version: "1.0"
 milestone: v1.0
-status: phase_7_physical_blocked
-stopped_at: Phase 7 automated checks and independent review passed. Physical reconnect and separate mobile network outcomes outstanding.
-last_updated: "2026-12-26T14:27:21Z"
+status: phase_7_physical_postponed
+stopped_at: Phase 7 automated checks and independent review passed. Physical-device and mobile-network verification explicitly postponed for later, without waiver.
+last_updated: "2026-12-26T14:29:36Z"
 last_activity: 2026-12-26
-last_activity_desc: Implemented and verified direct replication and local fallback. Awaiting physical evidence.
-state_head: 345e991
+last_activity_desc: Recorded user postponement and approval to push the Phase 7 branch and open a PR against main only.
+state_head: 5845806
 progress:
   total_phases: 9
   completed_phases: 3
@@ -23,7 +23,7 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
 
 - **Core value:** Help beginners decide what they can spend while meeting goals, using private, reviewed records.
 - **Current focus:** Phase 7 device replication only (SYNC-01, SYNC-02, SYNC-03), explicitly authorised by the user on 2026-12-26.
-- **Active branch:** `yunru/device-replication` from `origin/main` at `7c2c47b` (PR #6 including `494918f`). Same-name tracking, unpublished.
+- **Active branch:** `yunru/device-replication` from `origin/main` at `7c2c47b` (PR #6 including `494918f`). Same-name upstream and push destination on origin.
 
 ## Current Position
 
@@ -37,7 +37,7 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 7 only:** AUTHORISED on 2026-12-26. Phase 8 and later remain unauthorised. All earlier postponements reaffirmed, no waivers.
 - **Phase 7 evidence (2026-12-26)** — [verification](phases/07-device-replication/07-VERIFICATION.md), [measurements](phases/07-device-replication/measurements.json), [review](phases/07-device-replication/07-REVIEW.md).
   - **Automated PASS** — type checks, 101/101 unit and integration, 9/9 local-model Chrome, 15/15 isolated Phase 1, zero known audit vulnerabilities. Preview build and loopback HTTPS/WSS passed.
-  - **SYNC-01 BLOCKED** — 20/20 Chrome reconnects at p95 586.8 ms on one Mac. Separate physical reconnect and mobile-network outcomes pending. No waiver or postponement.
+  - **SYNC-01 BLOCKED** — 20/20 Chrome reconnects at p95 586.8 ms on one Mac. The user explicitly postponed physical-device reconnect testing and separate mobile-network verification on 2026-12-26 to revisit later. Both remain required, with neither a pass nor a waiver.
   - **SYNC-02 and SYNC-03 PASS** — 100 portable and 100 encrypted disruption sequences, zero application frames on rejected credentials, local encrypted transfer and model-free secondary viewing.
 - **Phase 6 automated baseline (2026-12-26, tested code `2692457`):**
   - PASS — `npm run check` (strict project, `tsconfig.domain.json` without platform types, and isolated `experiments/phase1`).
@@ -75,7 +75,7 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 - **Production default quantisation (`D-02` — Phase 1 carry-forward):** Final platform support and default AI model selection (`q4f16` vs `q8`) await physical iPhone 17 and midrange Android comparisons.
 - **Model redistribution & runtime release review:** `onnx-community/Qwen3-0.6B-ONNX` (rev `79346d37`) has no card licence or `LICENSE`/`NOTICE` file — maintain redistribution hold (user-selected local files only). `onnxruntime-web@1.31.0-dev.20260914-8d85527a0` is a dev build requiring release review and retesting before production.
-- **Phase 7:** Direct-only transport, no deployment, push, merge or PR authorised.
+- **Phase 7:** On 2026-12-26 the user authorised pushing `yunru/device-replication` and opening a PR against `main`. No merge, deployment or Phase 8 work is authorised.
 
 ## Accumulated Context
 
@@ -87,8 +87,8 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
-- Local branch `yunru/device-replication` from merged PR #6. Verified same-name upstream and push configuration. The remote feature was absent at setup. No push, merge, deployment or PR authorised.
-- Phase 7 remains **INCOMPLETE**. Collect only [07-UAT.md](phases/07-device-replication/07-UAT.md) physical evidence, record actual outcomes, address failures and repeat checks as needed. No later work authorised.
+- The Phase 7 branch starts at merged PR #6. The user authorised publication for review only. Leave the PR unmerged.
+- Phase 7 remains **INCOMPLETE**. Revisit the postponed [physical-device and mobile-network checks](phases/07-device-replication/07-UAT.md) later. Keep SYNC-01 blocked until the required evidence passes. No later work authorised.
 - Use `npm run harness:phase2` and `/sync.html` in separate profiles for the synthetic lab. Use the dedicated HTTPS preview for physical tests. Keep all source files, QR images, vaults, test credentials and transfers local.
-- Application tested at `a4b392a`, HTTPS preview policy at `345e991`. [PR draft](phases/07-device-replication/PR.md) is local only. New untracked macOS Finder files at the repository root and under `experiments/` were left alone.
+- Application tested at `a4b392a`, HTTPS preview policy at `345e991`. See the [PR description](phases/07-device-replication/PR.md). New untracked macOS Finder files at the repository root and under `experiments/` were left alone.
 - Earlier Phase 1 Tests 4–7, optional Phase 2 Mac Touch ID, Phase 5 physical 20-goal timing and Phase 6 mobile Gate 2 remain explicitly postponed to revisit later. No earlier missing result was counted as passed.
