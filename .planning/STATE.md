@@ -3,10 +3,10 @@ state_version: "1.0"
 milestone: v1.0
 status: phase_6_blocked_physical
 stopped_at: Phase 6 automated Gates 1-3 PASS in Mac Chrome and independent review resolved; physical supported-device Gate 2 remains BLOCKED.
-last_updated: "2026-12-23T08:55:00Z"
-last_activity: 2026-12-23
-last_activity_desc: Completed Phase 6 implementation, PMI-calibrated WebGPU inference, automated Gates 1-3 Chrome verification, and independent review fixes. Physical supported-device Gate 2 remains open.
-state_head: 13034ad
+last_updated: "2026-12-26T13:45:00Z"
+last_activity: 2026-12-26
+last_activity_desc: Implemented 4 MiB chunked SHA-256 verification (bb97015) and synthetic physical Gate 2 LAN HTTPS benchmark server (2692457); verified full automated and Chrome suites. Ready for physical Gate 2 runs.
+state_head: 2692457
 progress:
   total_phases: 9
   completed_phases: 3
@@ -33,16 +33,16 @@ See [PROJECT.md](PROJECT.md) updated 2026-12-21.
   - **Phase 3 only (`LED-01`, `CAT-01`, `CAT-02`):** **COMPLETE** on all three [automated criteria](phases/03-ledger-and-categories/03-VERIFICATION.md).
   - **Phase 4 only (`IMP-01` through `IMP-04`):** **COMPLETE** on all [three automated gates](phases/04-statement-ingestion/04-VERIFICATION.md).
   - **Phase 5 only (`PRO-01`, `PLAN-01`, `PLAN-02`, `GOAL-01`, `CLOSE-01`):** **INCOMPLETE** — automated gates pass and PR #5 merged (`c5daca8`), physical 20-goal `p95` timing explicitly postponed by user on 2026-12-23 ([evidence](phases/05-financial-planning/05-VERIFICATION.md)).
-  - **Phase 6 only (`AI-02`, `AI-03`):** **INCOMPLETE / BLOCKED ON PHYSICAL GATE 2** — `AI-03` PASS; automated Gate 1 (`93.41%` precision, `75.83%` coverage on 240 unresolved / 300 distinct synthetic merchants), automated Mac Chrome Gate 2 (`p95 = 1,633.2 ms`, cold `1,802.2 ms`, batch cancel `0.30 ms`, mid-batch active cancel teardown `1,709.2 ms`, release `5.2 ms`, `0` remaining workers), Gate 3 (`100/100` adversarial plan scenarios, real-model UI harness round-trip, `0` leaks, missing/tampered file resilience), and [independent review](phases/06-embedded-intelligence/06-REVIEW.md) resolved at `13034ad`. Physical supported-device Gate 2 (Mac Safari/Chrome interactive UAT, physical iPhone, physical midrange Android) remains **BLOCKED** ([verification](phases/06-embedded-intelligence/06-VERIFICATION.md), [runbook](phases/06-embedded-intelligence/06-UAT.md)). No waiver.
+  - **Phase 6 only (`AI-02`, `AI-03`):** **INCOMPLETE / BLOCKED ON PHYSICAL GATE 2** — `AI-03` PASS; automated Gate 1 (`93.41%` precision, `75.83%` coverage on 240 unresolved / 300 distinct synthetic merchants), automated Mac Chrome Gate 2 (`p95 = 1,592.1 ms`, cold 4 MiB chunked verify+load `2,644.6 ms`, batch cancel `0.20 ms`, mid-batch cancel `0.10 ms`, release `5.4 ms`, `0` remaining workers; standalone `ai-benchmark-server.mjs` `p95 = 1,547.1 ms`, `coldMs = 2,510 ms`), Gate 3 (`100/100` adversarial plan scenarios, real-model UI harness round-trip, `0` leaks, missing/tampered file resilience), and [independent review](phases/06-embedded-intelligence/06-REVIEW.md) resolved (including `H1` 4 MiB chunked SHA-256 at `bb97015` and physical benchmark server at `2692457`). Physical supported-device Gate 2 (Mac Safari/Chrome interactive UAT, physical iPhone, physical midrange Android) remains **BLOCKED** pending user physical runs ([verification](phases/06-embedded-intelligence/06-VERIFICATION.md), [runbook](phases/06-embedded-intelligence/06-UAT.md)). No waiver.
   - **Phase 7 and later:** **NOT AUTHORISED** — do not discuss, research, plan, or implement without explicit user approval.
-- **Latest automated baseline (2026-12-23, tested code `13034ad`):**
+- **Latest automated baseline (2026-12-26, tested code `2692457`):**
   - PASS — `npm run check` (strict project, `tsconfig.domain.json` without platform types, and isolated `experiments/phase1`).
-  - PASS — `npm test`: `15/15` files, `86/86` tests (`1.74 s`), including portable advice bounds, passive transfer-leg exclusion, signed/diff plan explanations, `session.ts` pre-validation, SHA-256 asset verification, and all Phase 2–5 regressions.
-  - PASS — `MRBUCK_MODEL=experiments/phase1/.local npm run test:browser`: `5/5` files, `6/6` tests (`88.65 s`) in real headless Chrome `159.0.8154.113`, including full Gates 1–3 local Qwen3-0.6B (`q4f16`) WebGPU evaluation, `letterMode` fallback, mid-batch active cancellation, statement/planning UI harness round-trip, and zero privacy/network/console/storage leaks.
-  - PASS — `npm run test:browser` (without `MRBUCK_MODEL`): `4 passed | 1 skipped` (`5 passed | 1 skipped`, `16.14 s`), including missing & tampered model file manual-approval fallback.
-  - PASS — `npm run test:phase1`: `15/15` (`5.68 s`). `experiments/phase1/` untouched.
+  - PASS — `npm test`: `15/15` files, `87/87` tests (`1.68 s`), including 4 MiB chunked SHA-256 verification & truncation tests, portable advice bounds, passive transfer-leg exclusion, signed/diff plan explanations, `session.ts` pre-validation, and all Phase 2–5 regressions.
+  - PASS — `MRBUCK_MODEL=experiments/phase1/.local npm run test:browser`: `5/5` files, `6/6` tests (`92.34 s`) in real headless Chrome `159.0.8154.113`, plus standalone `ai-benchmark-server.mjs` Chrome E2E (`p95 = 1,547.1 ms`, `0` CSP/console errors, `404` traversal/POST).
+  - PASS — `npm run test:browser` (without `MRBUCK_MODEL`): `4 passed | 1 skipped` (`5 passed | 1 skipped`, `14.79 s`), including missing & tampered model file manual-approval fallback.
+  - PASS — `npm run test:phase1`: `15/15` (`5.66 s`). `experiments/phase1/` untouched.
   - PASS — `npm audit`: zero vulnerabilities.
-  - PASS — Vite harness build (`364 ms`): lazy `model.worker` (`4.99 kB`) + on-demand `ai-runtime/` (`26 MiB`: `transformers.js` `587.91 kB`, ORT WASM `26.86 MB` / `6.76 MB` gzip). See [Phase 6 verification](phases/06-embedded-intelligence/06-VERIFICATION.md).
+  - PASS — Vite harness build (`357 ms`): lazy `model.worker` (`540.03 kB`, includes libsodium streaming SHA-256) + on-demand `ai-runtime/` (`26 MiB`). See [Phase 6 verification](phases/06-embedded-intelligence/06-VERIFICATION.md).
 - **Latest physical evidence:**
   - **Phase 1 (user-reported, 2026-12-21–22):** Mac Chrome 158 and Mac Safari 27.2 passed UAT Tests 1, 2, 3, 8; Tests 4–7 explicitly postponed to later.
   - **Phase 2:** Optional physical Touch ID hardware check on Mac Safari/Chrome (`02-UAT.md`) not yet run.
@@ -62,7 +62,7 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 5. **Minor Mac Phase 1 telemetry still open:** Measurable peak memory on Mac Safari/Chrome and post-restart 5-batch `sample` JSON on Mac Chrome 158.
 
 **Carry-forward risks:**
-- **Unverified mobile PWA & AI constraints:** Physical iPhone 17 and midrange Android Argon2id calibration, Touch ID/Face ID WebAuthn PRF, storage eviction, WebGPU/WASM inference latency, and **Phase 6 569.79 MB full-buffer SHA-256 (`assets.ts:verify()`, ~1.14 GB peak RAM)** remain unverified on mobile hardware.
+- **Unverified mobile PWA & AI constraints:** Physical iPhone 17 and midrange Android Argon2id calibration, Touch ID/Face ID WebAuthn PRF, storage eviction, and WebGPU/WASM inference & weight-upload RAM budgets remain unverified on mobile hardware (SHA-256 verification peak heap is now bounded to 4 MiB chunks via `bb97015`).
 - **Physical Mac Touch ID check:** Ready in `.planning/phases/02-encrypted-storage/02-UAT.md`.
 - **Phase 5 physical goal timing:** Postponed on 2026-12-23 (`05-UAT.md`).
 - **Phase 6 physical Gate 2:** Ready in `.planning/phases/06-embedded-intelligence/06-UAT.md`.
@@ -84,5 +84,5 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 ## Session Handover (Codex / Antigravity / Gemini CLI)
 
 - Active branch: `yunru/embedded-intelligence` (local only; no push, merge, deployment, or PR creation authorised).
-- Phase 6 automated Gates 1–3 (`13034ad`) and independent review passed; Phase 6 remains **INCOMPLETE** pending physical supported-device Gate 2 ([06-UAT.md](phases/06-embedded-intelligence/06-UAT.md)). Do **not** claim Phase 6 complete or advance to Phase 7 without physical evidence or explicit user postponement + approval.
+- Phase 6 automated Gates 1–3 (`2692457`), 4 MiB chunked SHA-256 (`bb97015`), synthetic physical Gate 2 benchmark server (`npm run bench:phase6`), and independent review passed; Phase 6 remains **INCOMPLETE** pending physical supported-device Gate 2 ([06-UAT.md](phases/06-embedded-intelligence/06-UAT.md)). Do **not** claim Phase 6 complete or advance to Phase 7 without physical evidence or explicit user postponement + approval.
 - Preserve the pre-existing uncommitted `.planning/phases/05-financial-planning/PR.md` edit unless the user instructs otherwise.
