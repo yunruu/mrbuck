@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "check": "tsc --noEmit && tsc -p tsconfig.domain.json && tsc -p experiments/phase1",
     "check:phase1": "tsc -p experiments/phase1",
     "test": "vitest run",
@@ -22,12 +25,18 @@
     "papaparse": "5.7.2",
     "pdfjs-dist": "6.5.438",
     "qr": "0.7.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261223.1",
     "@types/papaparse": "5.5.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@types/ws": "8.18.2",
+    "@vitejs/plugin-react": "6.4.0",
+    "axe-core": "4.14.1",
     "fake-indexeddb": "6.2.9",
     "fast-check": "5.0.1",
     "playwright-core": "1.66.1",
