@@ -109,7 +109,7 @@ async function createReplica(vault:VaultService){
   async function trust(peer:string,approved:boolean){
     check(approved===true && !allow(peer,true) && peers.length<64,'Fresh consent required')
     const pin={id:peer,last:null,revoked:false}
-    check(!pendingPins.has(peer),'Approval in progress')
+    check(!pendingPins.has(peer) && peers.length+pendingPins.size<64,'Approval in progress or capacity reached')
     pendingPins.add(peer)
     const result=writes.then(async()=>{
       check(!allow(peer,true),'Pin already exists')
@@ -123,6 +123,9 @@ async function createReplica(vault:VaultService){
   async function inform(revoked:string[]){
     device.assertOpen()
     check(Array.isArray(revoked) && revoked.length<=64 && revoked.every(deviceKey),'Invalid revocations')
+    const identities=new Set([...peers.map(p=>p.id),...pendingPins,...revoked])
+    identities.delete(id)
+    check(identities.size<=64,'Device trust capacity reached')
     let changed=false
     for(const target of revoked){
       const pin=peers.find(p=>p.id===target)
@@ -197,7 +200,8 @@ async function createReplica(vault:VaultService){
       null,file.subarray(24),null,file.subarray(0,24),k))
     return review(peer,JSON.parse(sodium.to_string(bytes)))
   }
-  return {id,allow,trust,snapshot,review,exportFile,importFile,inform,blocked,
+  return {id,trust,snapshot,review,exportFile,importFile,inform,blocked,
+    allow(peer:string,bootstrap=false){ allow(peer,bootstrap) },
     peers:()=>structuredClone(peers),
     async revoke(peer:string){
       check(peers.some(p=>p.id===peer),'Unknown peer')

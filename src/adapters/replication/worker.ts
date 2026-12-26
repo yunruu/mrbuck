@@ -4,7 +4,7 @@ import { parseSetup, roomPath } from './setup.ts'
 
 declare const WebSocketPair:typeof CF.WebSocketPair
 declare const Response:typeof CF.Response
-type Attachment={until:number;sent:boolean}
+type Attachment={until:number;sent:boolean;generation:string}
 type Environment={ROOMS:CF.DurableObjectNamespace;APP_ORIGIN:string}
 
 export default {
@@ -33,7 +33,9 @@ export class Rendezvous {
     const pair=new WebSocketPair()
     const server=pair[1]
     this.state.acceptWebSocket(server)
-    server.serializeAttachment({until:Date.now()+120000,sent:false})
+    const earlier=waiting[0]?.deserializeAttachment() as Attachment|undefined
+    server.serializeAttachment({until:earlier?.until??Date.now()+120000,sent:false,
+      generation:earlier?.generation??crypto.randomUUID()})
     if(waiting.length===1){
       server.send('ready')
       waiting[0]!.send('ready')
@@ -51,7 +53,11 @@ export class Rendezvous {
     } catch {ws.close(1008)}
   }
   webSocketClose(ws:CF.WebSocket){
-    for(const other of this.state.getWebSockets()) if(other!==ws) other.close(1000)
+    const {generation}=ws.deserializeAttachment() as Attachment
+    for(const other of this.state.getWebSockets()){
+      const session=other.deserializeAttachment() as Attachment
+      if(other!==ws && generation===session.generation) other.close(1000)
+    }
   }
   webSocketError(ws:CF.WebSocket){ ws.close(1011) }
 }

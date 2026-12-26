@@ -69,7 +69,8 @@ async function exchange(r:Replica,link:Link,hooks:Hooks){
       if(!review.incoming.length) await acknowledge(await r.snapshot(peer))
       else hooks.review(peer,review,async (discard,forwarded)=>{
         await review.apply(true,discard,forwarded)
-        await acknowledge(await r.snapshot(peer))
+        try { await acknowledge(await r.snapshot(peer)) }
+        catch { hooks.status('Saved locally. Reconnect to confirm receipt.') }
       })
     }
   }

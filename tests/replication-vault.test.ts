@@ -157,3 +157,17 @@ test('restoring financial history mints fresh credentials and forwarded batches 
   expect((await c.book.read()).revision).toBe(1)
   for(const d of [a,b,c]) d.vault.lock()
 })
+
+test('aggregate trust capacity is atomic and leaves room to revoke a known pin',async()=>{
+  const a=await device(),b=await device()
+  await a.r.trust(b.r.id,true)
+  await b.r.trust(a.r.id,true)
+  const keys=Array.from({length:65},(_,i)=>i.toString(16).padStart(64,'0'))
+  await a.r.inform(keys.slice(0,63))
+  await expect(a.r.inform(keys.slice(62))).rejects.toThrow(/capacity/)
+  expect(a.r.blocked().length).toBe(63)
+  expect((await b.r.importFile(a.r.id,await a.r.exportFile(b.r.id))).incoming.length).toBe(0)
+  await a.r.revoke(b.r.id)
+  expect(a.r.blocked().length).toBe(64)
+  a.vault.lock();b.vault.lock()
+})

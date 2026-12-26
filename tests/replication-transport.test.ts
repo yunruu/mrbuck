@@ -50,3 +50,12 @@ test('hibernating room rejects opaque data, repeated setup, expired attachments 
   const req=new Request('https://localhost/pair/'+key,{headers:{Origin:'https://another.invalid',Upgrade:'websocket'}})
   expect((await worker.fetch(req as never,{APP_ORIGIN:'https://localhost',ROOMS:{} as never})).status).toBe(403)
 })
+
+test('late Worker closure does not terminate a replacement room',async()=>{
+  const {Rendezvous}=await import('../src/adapters/replication/worker.ts')
+  const ended:string[]=[]
+  const socket=(generation:string)=>({deserializeAttachment:()=>({generation}),close:()=>ended.push(generation)})
+  const room=new Rendezvous({getWebSockets:()=>[socket('new'),socket('old')]} as never)
+  room.webSocketClose(socket('old') as never)
+  expect(ended).toEqual(['old'])
+})
