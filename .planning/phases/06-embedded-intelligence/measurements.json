@@ -1,0 +1,158 @@
+{
+  "recordedAt": "2026-12-26",
+  "commit": "2692457",
+  "source": "user-reported physical Mac laptop runs via npm run bench:phase6 (http://127.0.0.1:4176/)",
+  "mobileStatus": "BLOCKED / explicitly postponed by user on 2026-12-26 to handle separately later (no waiver)",
+  "macChrome": {
+    "benchmark": "phase6-gate2-v1",
+    "environment": {
+      "timestamp": "2026-12-26T13:50:28.445Z",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+      "platform": "MacIntel",
+      "hardwareConcurrency": 14,
+      "deviceMemoryGiB": 32,
+      "isSecureContext": true,
+      "hasGpuApi": true,
+      "webGpuAvailable": true,
+      "webGpuInfo": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      }
+    },
+    "coldMs": 2367.800000000745,
+    "warmupMs": 1798.3999999985099,
+    "releaseMs": 11.099999997764826,
+    "summary": {
+      "runs": 30,
+      "minMs": 1474.3999999985099,
+      "medianMs": 1505.75,
+      "p95Ms": 1603.0999999977648,
+      "maxMs": 1722.3999999985099
+    },
+    "times": [
+      1490.699999999255,
+      1477.3999999985099,
+      1478.199999999255,
+      1476.7000000029802,
+      1478.3999999985099,
+      1474.3999999985099,
+      1482,
+      1480.3999999985099,
+      1480.5,
+      1476.800000000745,
+      1478.4000000022352,
+      1477.9000000022352,
+      1483.5999999977648,
+      1484.5,
+      1529.1000000014901,
+      1499.6000000014901,
+      1512.1000000014901,
+      1522.7999999970198,
+      1536.6000000014901,
+      1511.8999999985099,
+      1602,
+      1580.9000000022352,
+      1603.0999999977648,
+      1549.5,
+      1537.6000000014901,
+      1546.199999999255,
+      1557.800000000745,
+      1722.3999999985099,
+      1569.4000000022352,
+      1591.5
+    ],
+    "cancellation": {
+      "batches": 1,
+      "ms": 0.19999999925494194
+    },
+    "midCancellation": {
+      "aborted": true,
+      "ms": 0.10000000149011612
+    },
+    "quality": null,
+    "gates": {
+      "warmP95Pass": true,
+      "cancelPass": true,
+      "releasePass": true,
+      "qualityPass": null
+    }
+  },
+  "macSafari": {
+    "benchmark": "phase6-gate2-v1",
+    "environment": {
+      "timestamp": "2026-12-26T13:52:13.834Z",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15",
+      "platform": "MacIntel",
+      "hardwareConcurrency": 8,
+      "deviceMemoryGiB": null,
+      "isSecureContext": true,
+      "hasGpuApi": true,
+      "webGpuAvailable": true,
+      "webGpuInfo": {
+        "vendor": "apple",
+        "architecture": "apple",
+        "device": "apple",
+        "description": "apple"
+      }
+    },
+    "coldMs": 2833,
+    "warmupMs": 7371,
+    "releaseMs": 3,
+    "summary": {
+      "runs": 30,
+      "minMs": 5289,
+      "medianMs": 5497,
+      "p95Ms": 6217,
+      "maxMs": 6472
+    },
+    "times": [
+      5952,
+      6472,
+      5310,
+      5713,
+      6026,
+      6046,
+      5959,
+      6043,
+      5779,
+      5312,
+      5313,
+      5694,
+      5911,
+      5878,
+      5289,
+      5291,
+      5306,
+      5367,
+      5486,
+      6217,
+      5793,
+      5667,
+      5304,
+      5338,
+      5308,
+      5327,
+      5361,
+      5392,
+      5431,
+      5508
+    ],
+    "cancellation": {
+      "batches": 1,
+      "ms": 0
+    },
+    "midCancellation": {
+      "aborted": true,
+      "ms": 0
+    },
+    "quality": null,
+    "gates": {
+      "warmP95Pass": true,
+      "cancelPass": true,
+      "releasePass": true,
+      "qualityPass": null
+    }
+  }
+}

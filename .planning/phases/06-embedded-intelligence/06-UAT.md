@@ -1,6 +1,7 @@
-# Physical embedded intelligence verification · BLOCKED (ready for physical devices)
+# Physical embedded intelligence verification · Mac PASS / Mobile BLOCKED (postponed)
 
-Phase 6 automated Gates 1–3 passed on headless Mac Chrome (`159.0.8154.113`) at `2692457`, including 4 MiB chunked SHA-256 verification (`bb97015`) and the synthetic physical Gate 2 benchmark server (`2692457`). Gate 2 requires physical verification on each supported device (Mac Chrome, Mac Safari, physical iPhone, physical midrange Android). Do not substitute emulation.
+- **Mac Chrome 159 & Mac Safari 27.2 (2026-12-26):** **PASS** via `npm run bench:phase6` (`2692457`). Raw JSON recorded in [measurements.json](measurements.json) and summarised in [06-VERIFICATION.md](06-VERIFICATION.md).
+- **Physical iPhone (iOS Safari) & Physical midrange Android (Chrome):** **BLOCKED / explicitly postponed by user on 2026-12-26** to handle separately later (no waiver). Resume Step 3 below when mobile devices are ready. Do not substitute emulation.
 
 ## Prerequisites
 - Checked-out branch: `yunru/embedded-intelligence` (`2692457` or later).
