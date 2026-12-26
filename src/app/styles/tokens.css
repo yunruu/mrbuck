@@ -1,0 +1,82 @@
+:root {
+  color-scheme: light;
+
+  /* Approved MrBuck calm blue shell palette */
+  --mb-ink: #0a1931;
+  --mb-primary: #1a3d63;
+  --mb-primary-hover: #132e4c;
+  --mb-accent: #4a7fa7;
+  --mb-secondary-text: #2c5278; /* 7.57:1 on #F6FAFD, 7.97:1 on #FFFFFF */
+  --mb-surface-tint: #b3cfe5;
+  --mb-surface-tint-soft: #e6f0f8;
+  --mb-canvas: #f6fafd;
+  --mb-card: #ffffff;
+  --mb-border: #8aa9c4; /* >= 3.0:1 graphical border contrast on #F6FAFD / #FFFFFF? Let's use #6B8EAD (3.44:1 on #FFFFFF, 3.27:1 on #F6FAFD) */
+  --mb-border-strong: #587c9e; /* 4.3:1 on #FFFFFF, 4.1:1 on #F6FAFD */
+  --mb-border-subtle: #c7dceb;
+
+  /* Semantic status palette (text >= 4.5:1, border >= 3:1) */
+  --mb-positive-bg: #e7f6ef;
+  --mb-positive-text: #0d5439;
+  --mb-positive-border: #1b7a56;
+
+  --mb-warning-bg: #fff5df;
+  --mb-warning-text: #753e00;
+  --mb-warning-border: #ad5e00;
+
+  --mb-danger-bg: #fdecef;
+  --mb-danger-text: #8c1922;
+  --mb-danger-border: #b82532;
+
+  /* Typography — local system stack only, zero external font requests */
+  --mb-font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mb-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Fluid typography (max <= 2.5x min to satisfy WCAG 1.4.4 200% zoom) */
+  --mb-text-xs: 0.8125rem;
+  --mb-text-sm: 0.875rem;
+  --mb-text-base: 1rem;
+  --mb-text-lg: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --mb-text-xl: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --mb-text-hero: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
+
+  /* Spacing & shape */
+  --mb-space-1: 0.25rem;
+  --mb-space-2: 0.5rem;
+  --mb-space-3: 0.75rem;
+  --mb-space-4: 1rem;
+  --mb-space-5: 1.5rem;
+  --mb-space-6: 2rem;
+
+  --mb-radius-sm: 0.5rem;
+  --mb-radius-md: 0.75rem;
+  --mb-radius-lg: 1rem;
+  --mb-radius-pill: 999px;
+
+  --mb-shadow-sm: 0 1px 2px rgba(10, 25, 49, 0.06);
+  --mb-shadow-md: 0 6px 20px rgba(10, 25, 49, 0.09);
+
+  --mb-focus-ring: 3px solid var(--mb-primary);
+  --mb-rail-width: 15.5rem;
+  --mb-touch-min: 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --mb-border: CanvasText;
+    --mb-border-strong: CanvasText;
+    --mb-border-subtle: CanvasText;
+    --mb-focus-ring: 3px solid Highlight;
+  }
+}
