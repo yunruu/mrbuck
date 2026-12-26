@@ -4,7 +4,7 @@ import type { Change } from '../../domain/ledger.ts'
 import type { Event } from '../../domain/planning/history.ts'
 import { fields, requireValid as check } from '../../domain/values.ts'
 import type { VaultService } from '../../vault/vault-service.ts'
-import { withWriter } from '../storage/ledger-vault.ts'
+import { withWriter, changed } from '../storage/ledger-vault.ts'
 
 type Peer={id:string;last:number|null;revoked:boolean}
 type Packet={version:1;revoked:string[];ops:Operation[]}
@@ -53,11 +53,26 @@ const sessions=new WeakMap<VaultService,Promise<Replica>>()
 export function openReplica(vault:VaultService):Promise<Replica>{
   const active=sessions.get(vault)
   if(active) return active
-  const pending=createReplica(vault)
-  sessions.set(vault,pending)
+  const pending=async()=>{
+    if(typeof window!=='undefined'){
+      check(navigator.locks && vault.isUnlocked(),'Exclusive vault access required')
+      await new Promise<void>((ok,fail)=>{
+        void navigator.locks.request('mrbuck-replication-'+vault.getActiveVaultId(),{ifAvailable:true},lock=>{
+          if(!lock || !vault.isUnlocked()) throw Error('Vault in use')
+          return new Promise<void>(release=>{
+            const unwatch=vault.onLock(()=>{unwatch();release()})
+            ok()
+          })
+        }).catch(fail)
+      })
+    }
+    return createReplica(vault)
+  }
+  const opening=pending()
+  sessions.set(vault,opening)
   const clear=vault.onLock(()=>{ sessions.delete(vault); clear() })
-  pending.catch(()=>{ sessions.delete(vault); clear() })
-  return pending
+  opening.catch(()=>{ if(sessions.get(vault)===opening) sessions.delete(vault); clear() })
+  return opening
 }
 export type Replica=Awaited<ReturnType<typeof createReplica>>
 export type Review=Awaited<ReturnType<Replica['review']>>
@@ -84,18 +99,25 @@ async function createReplica(vault:VaultService){
       sodium.memzero(k); sodium.memzero(keys.sharedRx); sodium.memzero(keys.sharedTx)
     }
   }
+  const pendingPins=new Set<string>()
   let writes=Promise.resolve()
   function save(){
-    const state=JSON.stringify(peers)
-    const result=writes.then(()=>device.save(state))
+    const result=writes.then(()=>device.save(JSON.stringify(peers)))
     writes=result.catch(()=>{})
     return result
   }
   async function trust(peer:string,approved:boolean){
     check(approved===true && !allow(peer,true) && peers.length<64,'Fresh consent required')
     const pin={id:peer,last:null,revoked:false}
-    peers.push(pin)
-    try { await save() } catch(error){ peers.splice(peers.indexOf(pin),1); throw error }
+    check(!pendingPins.has(peer),'Approval in progress')
+    pendingPins.add(peer)
+    const result=writes.then(async()=>{
+      check(!allow(peer,true),'Pin already exists')
+      await device.save(JSON.stringify([...peers,pin]))
+      if(!peers.some(p=>p.id===peer)) peers.push(pin)
+    })
+    writes=result.catch(()=>{})
+    try {await result} finally {pendingPins.delete(peer)}
     allow(peer)
   }
   async function inform(revoked:string[]){
@@ -104,17 +126,22 @@ async function createReplica(vault:VaultService){
     let changed=false
     for(const target of revoked){
       const pin=peers.find(p=>p.id===target)
-      if(pin && !pin.revoked){ pin.revoked=true; changed=true }
+      if(target===id || pin?.revoked) continue
+      if(pin) pin.revoked=true
+      else peers.push({id:target,last:null,revoked:true})
+      changed=true
     }
-    if(changed){
-      for(const notify of listeners) notify()
-      await save()
-    }
+    if(changed) for(const notify of listeners) notify()
+    if(revoked.length) await save()
   }
   const blocked=()=>peers.filter(p=>p.revoked).map(p=>p.id)
+  // Receiving from several peers must not open overlapping journal writers.
+  let reads=Promise.resolve()
   async function snapshot(peer:string){
     allow(peer)
-    const log=await withWriter(vault,()=>checkpoint(vault,id))
+    const read=reads.then(()=>withWriter(vault,()=>checkpoint(vault,id)))
+    reads=read.then(()=>{},()=>{})
+    const log=await read
     allow(peer)
     return log
   }
@@ -127,11 +154,13 @@ async function createReplica(vault:VaultService){
     const merged=union(local,structuredClone(packet.ops))
     const known=new Set(local.map(operationId))
     const incoming=merged.filter(op=>!known.has(operationId(op)))
-    check(incoming.every(op=>op.source!==id && !blocked().includes(op.source)),'Untrusted source')
+    check(incoming.every(op=>op.source!==id),'Untrusted local source')
+    const forwarded=[...new Set(incoming.map(op=>op.source).filter(source=>source!==peer))]
     const {conflicts}=inspect(merged)
-    const apply=async(approved:boolean,discard:string[]=[])=>{
+    const apply=async(approved:boolean,discard:string[]=[],acceptForwarded=false)=>{
       allow(peer)
       check(approved===true && incoming.length,'Approval required')
+      check(!forwarded.length || acceptForwarded===true,'Review forwarded authors')
       const rejected=new Set(discard)
       check(discard.every(k=>conflicts.some(c=>c.choices.includes(k))) &&
         conflicts.every(c=>c.choices.filter(k=>!rejected.has(k)).length===1),'Choose one version per conflict')
@@ -141,16 +170,16 @@ async function createReplica(vault:VaultService){
       await withWriter(vault,async()=>{
         check(same(local,await checkpoint(vault,id)),'Stale review')
         allow(peer)
-        check(incoming.every(op=>!blocked().includes(op.source)),'Revoked source')
         await vault.putRecordsBatch([
           {collection:'transaction',id:'mrbuck-ledger',payload:{version:1,changes,ends:[]}},
           {collection:'preference',id:'mrbuck-planning',payload:{version:1,events}},
           {collection:'preference',id:journal,payload:{version:1,log}},
         ])
       })
+      changed(vault,true)
       return vector(log)
     }
-    return {incoming:structuredClone(incoming),conflicts:structuredClone(conflicts),apply}
+    return {incoming:structuredClone(incoming),forwarded:[...forwarded],conflicts:structuredClone(conflicts),apply}
   }
   async function exportFile(peer:string){
     const ops=await snapshot(peer)
@@ -170,7 +199,10 @@ async function createReplica(vault:VaultService){
   }
   return {id,allow,trust,snapshot,review,exportFile,importFile,inform,blocked,
     peers:()=>structuredClone(peers),
-    async revoke(peer:string){ allow(peer); await inform([peer]) },
+    async revoke(peer:string){
+      check(peers.some(p=>p.id===peer),'Unknown peer')
+      await inform([peer])
+    },
     onRevoke(fn:()=>void){ listeners.add(fn); return ()=>listeners.delete(fn) },
     async received(peer:string){ const pin=allow(peer)!; pin.last=Date.now(); await save() },
     proof(peer:string,send:boolean,data:string){

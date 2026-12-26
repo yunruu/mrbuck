@@ -40,7 +40,21 @@ export class LedgerVault {
       const next = history.concat(batch)
       const ledger = new Ledger(next)
       await this.vault.putRecord('transaction', recordId, { version: 1, changes: next, ends:[...ends,next.length] })
+      queueMicrotask(()=>changed(this.vault))
       return ledger
     })
+  }
+}
+
+const subscribers=new WeakMap<VaultService,Set<(replaced:boolean)=>void>>()
+export function onJournal(vault:VaultService,listener:(replaced:boolean)=>void){
+  const listeners=subscribers.get(vault)??new Set()
+  subscribers.set(vault,listeners)
+  listeners.add(listener)
+  return ()=>listeners.delete(listener)
+}
+export function changed(vault:VaultService,replaced=false){
+  for(const listener of subscribers.get(vault)??[]) {
+    try { listener(replaced) } catch { /* A listener cannot undo a committed journal. */ }
   }
 }

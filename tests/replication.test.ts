@@ -42,3 +42,20 @@ test('missing bases, equivocation, invalid decisions and malformed financial edi
   expect(()=>inspect(append(base,b,{reject:['absent']}))).toThrow()
   expect(()=>inspect(append(base,b,{changes:[{type:'removeCategory',id:'absent'}]}))).toThrow()
 })
+
+test('parallel decisions cannot silently discard both edits or unrelated records',()=>{
+  const mixed=union(left,right)
+  const pickA=append(mixed,a,{reject:[operationId(right[1]!)]})
+  const pickB=append(mixed,b,{reject:[operationId(left[1]!)]})
+  const disputed=union(pickA,pickB)
+  const [conflict]=inspect(disputed).conflicts
+  expect(conflict?.choices).toHaveLength(2)
+  const resolved=inspect(append(disputed,a,{reject:[operationId(pickA.at(-1)!)]}))
+  expect(resolved.changes).toEqual(inspect(right).changes)
+  expect(inspect(union(pickA,append(mixed,b,{reject:[operationId(right[1]!)]}))).conflicts).toEqual([])
+  expect(()=>inspect(append(mixed,a,{reject:[operationId(base[0]!)]}))).toThrow()
+  const newer=append(right,b,{changes:[{type:'category',id:'c',name:'Coffee'}]})
+  const keepLeft=inspect(append(union(newer,left),a,{reject:[operationId(newer.at(-1)!)]}))
+  expect(keepLeft.conflicts).toHaveLength(0)
+  expect(keepLeft.changes.at(-1)?.type).toBe('removeCategory')
+})

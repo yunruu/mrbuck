@@ -96,14 +96,38 @@ function validateEvent(e:Event,changes:Change[],events:Event[]) {
   }
 }
 
-function project(log:Operation[]) {
+type Conflict={fact:string;choices:string[]}
+type Ruling={rejected:string[];kept:string[];superseded:string[]}
+function keys(op:Operation){
+  const c=op.command
+  return 'changes' in c ? c.changes.flatMap(facts) : 'event' in c ? ['month:'+c.event.month] : []
+}
+
+function project(log:Operation[],rulings:Map<string,Ruling>) {
   const rejected=new Set<string>()
   const live:Operation[]=[]
+  const conflicts:Conflict[]=[]
+  const decisions=new Map<string,{id:string;keep:boolean}[]>()
+  // A later decision can settle opposing concurrent decisions. Equal votes coalesce.
   for(let i=log.length-1;i>=0;i--){
     const op=log[i]!
-    if(rejected.has(operationId(op))) continue
-    if('reject' in op.command) for(const id of op.command.reject) rejected.add(id)
+    const id=operationId(op)
+    if(rejected.has(id)) continue
+    const ruling=rulings.get(id)
+    if(ruling){
+      for(const target of [...ruling.kept,...ruling.rejected]){
+        const votes=decisions.get(target)??[]
+        votes.push({id,keep:ruling.kept.includes(target)})
+        decisions.set(target,votes)
+      }
+      for(const target of [...ruling.rejected,...ruling.superseded]) rejected.add(target)
+    }
     live.push(op)
+  }
+  for(const [fact,votes] of decisions){
+    if(votes.some(v=>v.keep!==votes[0]!.keep)){
+      conflicts.push({fact:'decision:'+fact,choices:votes.map(v=>v.id)})
+    }
   }
   live.reverse()
   const changes:Change[]=[],events:Event[]=[]
@@ -111,41 +135,57 @@ function project(log:Operation[]) {
     if('changes' in command) for(const change of command.changes) changes.push(change)
     if('event' in command) events.push(command.event)
   }
-  return {live,changes,events}
+  // A discarded frontier does not make a superseded edit a new concurrent proposal.
+  const writers=new Map<string,Operation[]>()
+  for(const op of log){
+    for(const fact of new Set(keys(op))){
+      const rivals=(writers.get(fact)??[]).filter(prev=>!contains(op.base,prev))
+      if(!rejected.has(operationId(op))) rivals.push(op)
+      writers.set(fact,rivals)
+    }
+  }
+  for(const [fact,ops] of writers) if(ops.length>1) conflicts.push({fact,choices:ops.map(operationId)})
+  return {live,changes,events,conflicts}
 }
 
 export function inspect(input:Operation[]) {
   const log=union([],input)
   const seen=new Map<string,Operation>()
+  const rulings=new Map<string,Ruling>()
   for(const op of log){
     for(const [source,n] of Object.entries(op.base)){
       const parent=seen.get(source+'.'+n)
       check(parent && Object.entries(parent.base).every(([k,v])=>(op.base[k]??0)>=v),'Incomplete causal base')
     }
-    if('reject' in op.command) for(const id of op.command.reject){
-      const target=seen.get(id)
-      check(target && contains(op.base,target),'Unknown decision target')
+    if('reject' in op.command){
+      const prior=project(log.filter(prev=>contains(op.base,prev)),rulings)
+      const rejected=op.command.reject
+      const choices=new Set(prior.conflicts.flatMap(c=>c.choices))
+      check(rejected.every(id=>choices.has(id)) &&
+        prior.conflicts.every(c=>c.choices.filter(k=>!rejected.includes(k)).length===1),'Invalid conflict decision')
+      const kept=[...choices].filter(k=>!rejected.includes(k))
+      const superseded=new Set<string>()
+      for(const c of prior.conflicts){
+        const winner=seen.get(c.choices.find(k=>kept.includes(k))!)!
+        for(const losing of c.choices.filter(k=>rejected.includes(k))){
+          const loser=seen.get(losing)!
+          for(const edit of prior.live) if(contains(loser.base,edit) && !contains(winner.base,edit) &&
+            keys(edit).includes(c.fact)){
+            check(new Set(keys(edit)).size===1,'Resolve dependent batch separately')
+            superseded.add(operationId(edit))
+          }
+        }
+      }
+      rulings.set(operationId(op),{rejected,kept,superseded:[...superseded]})
     }
     seen.set(operationId(op),op)
   }
-  const {live,changes,events}=project(log)
-  const writers=new Map<string,Operation[]>()
-  const conflicts:{fact:string;choices:string[]}[]=[]
-  for(const op of live){
-    const c=op.command
-    const keys='changes' in c ? c.changes.flatMap(facts) :
-      'event' in c ? ['month:'+c.event.month] : c.reject.map(id=>'decision:'+id)
-    for(const fact of new Set(keys)){
-      const rivals=(writers.get(fact)??[]).filter(prev=>!contains(op.base,prev))
-      writers.set(fact,[...rivals,op])
-    }
-  }
-  for(const [fact,ops] of writers) if(ops.length>1) conflicts.push({fact,choices:ops.map(operationId)})
+  const {live,changes,events,conflicts}=project(log,rulings)
   if(!conflicts.length){
     new Ledger(changes)
     // Recompute approved plans against their actual historical inputs, never a peer's totals.
     for(const op of live) if('event' in op.command){
-      const prior=project(log.filter(prev=>contains(op.base,prev)))
+      const prior=project(log.filter(prev=>contains(op.base,prev)),rulings)
       validateEvent(op.command.event,prior.changes,prior.events)
     }
   }

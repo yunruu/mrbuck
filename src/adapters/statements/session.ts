@@ -1,7 +1,7 @@
 import type { VaultService } from '../../vault/vault-service.ts'
 import type { Ledger } from '../../domain/ledger.ts'
 import { preview, type Statement, type Choice } from '../../domain/ingestion/review.ts'
-import { LedgerVault } from '../storage/ledger-vault.ts'
+import { LedgerVault, onJournal } from '../storage/ledger-vault.ts'
 
 /** One unlocked session, one privately snapshotted preview and at most one write. */
 export async function openReview(vault:VaultService, onClose:() => void = () => {}) {
@@ -16,9 +16,11 @@ export async function openReview(vault:VaultService, onClose:() => void = () => 
     batch = []
     controller.abort()
     unsubscribe()
+    unwatch()
     onClose()
   }
   const unsubscribe = vault.onLock(close)
+  const unwatch=onJournal(vault,replaced=>{ if(replaced) close() })
   try {
     const loaded = await storage.read()
     if (controller.signal.aborted) throw new Error('Session ended')
