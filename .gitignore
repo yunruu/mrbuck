@@ -2,3 +2,4 @@ node_modules/
 .npm-cache/
 dist/
 experiments/phase1/.local/
+.DS_Store
