@@ -85,4 +85,3 @@ Per explicit user instruction on 2026-12-22, the following incomplete/blocked Ph
 
 - Active branch: `yunru/embedded-intelligence` (local only; no push, merge, deployment, or PR creation authorised).
 - Phase 6 automated Gates 1–3 (`2692457`), 4 MiB chunked SHA-256 (`bb97015`), physical Mac Chrome 159 (`p95 = 1,603.1 ms`) & Mac Safari 27.2 (`p95 = 6,217 ms`) Gate 2 runs, and independent review all passed. Physical mobile Gate 2 was explicitly postponed by the user on 2026-12-26 (no waiver; Phase 6 remains incomplete pending mobile). Awaiting explicit user instruction on pushing/PR for `yunru/embedded-intelligence` and/or whether to authorise Phase 7 with mobile tests deferred.
-- Preserve the pre-existing uncommitted `.planning/phases/05-financial-planning/PR.md` edit unless the user instructs otherwise.

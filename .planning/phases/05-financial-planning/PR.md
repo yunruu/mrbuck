@@ -1,6 +1,6 @@
 # feat(planning): review monthly budgets, competing goals and rollover locally
 
-**Draft only.** Physical benchmark evidence is pending. Keep the phase gate open.
+**Merged via PR #5 (`c5daca8`).** Physical benchmark evidence remains postponed; keep the Phase 5 gate open (no waiver).
 
 ## Changes
 
