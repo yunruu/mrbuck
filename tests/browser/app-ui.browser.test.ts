@@ -213,12 +213,14 @@ test('Phase 8 production PWA: brand (32/64/192), responsive (360/768/1440), WCAG
       { w: 64, h: 64, ok: true },
       { w: 192, h: 192, ok: true },
     ])
+    await maybeShot(page, '00-icons-32-64-192')
 
     // 2. AuthGate — WAI-ARIA tablist keyboard navigation + responsive 1440/768/360 + axe-core
     await page.goto(origin)
     await page.getByRole('heading', { name: 'Start privately with MrBuck' }).waitFor()
     await assertResponsiveIntegrity(page, 'AuthGate 1440')
     await runAxe(page, 'AuthGate 1440')
+    await maybeShot(page, '01-auth-1440')
 
     // Test keyboard ArrowRight/ArrowLeft on WAI-ARIA tablist
     const firstTab = page.getByRole('tab', { name: 'Create local vault' })
@@ -395,6 +397,7 @@ test('Phase 8 production PWA: brand (32/64/192), responsive (360/768/1440), WCAG
     await page.setViewportSize({ width: 768, height: 1024 })
     await assertResponsiveIntegrity(page, 'Dashboard 768')
     await runAxe(page, 'Dashboard 768')
+    await maybeShot(page, '02-dashboard-768')
     await page.setViewportSize({ width: 360, height: 800 })
     await assertResponsiveIntegrity(page, 'Dashboard 360')
     await runAxe(page, 'Dashboard 360')
@@ -451,6 +454,7 @@ test('Phase 8 production PWA: brand (32/64/192), responsive (360/768/1440), WCAG
     await page.setViewportSize({ width: 360, height: 800 })
     await assertResponsiveIntegrity(page, 'BudgetReview 360')
     await runAxe(page, 'BudgetReview 360')
+    await maybeShot(page, '03-budget-360')
     await page.setViewportSize({ width: 1440, height: 900 })
 
     // 7. Inflows & Outflows — verify consistent custom colour + edit & reset INFLOW category (`salary`) from legend!
@@ -481,6 +485,7 @@ test('Phase 8 production PWA: brand (32/64/192), responsive (360/768/1440), WCAG
     await page.setViewportSize({ width: 360, height: 800 })
     await assertResponsiveIntegrity(page, 'CashFlowView 360')
     await runAxe(page, 'CashFlowView 360')
+    await maybeShot(page, '04-cashflow-360')
     await page.setViewportSize({ width: 1440, height: 900 })
 
     // Filter ledger table
@@ -591,7 +596,17 @@ test('Phase 8 production PWA: brand (32/64/192), responsive (360/768/1440), WCAG
 })
 
 test('Phase 8 production build preview: strict CSP, service worker registration, and offline shell reload', async () => {
-  await build({ configFile: 'vite.config.ts', logLevel: 'silent' })
+  const prevNodeEnv = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  try {
+    await build({ configFile: 'vite.config.ts', mode: 'production', logLevel: 'silent' })
+  } finally {
+    if (prevNodeEnv === undefined) {
+      delete process.env.NODE_ENV
+    } else {
+      process.env.NODE_ENV = prevNodeEnv
+    }
+  }
   const previewServer = await preview({
     configFile: 'vite.config.ts',
     preview: { host: 'localhost', port: 0, strictPort: false },
