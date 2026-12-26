@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MrBuck · Device replication lab</title>
+<style>
+body{font:16px/1.5 system-ui;color:#132d4a;background:#eef5fc;margin:2rem auto;padding:0 1rem;max-width:56rem}
+section{background:white;border:1px solid #cbd9e5;border-radius:1rem;margin:1rem 0;padding:1.2rem}
+h1,h2{line-height:1.2;margin:.4rem 0}h2{font-size:1.2rem}button,select,input{max-width:100%;font:inherit}
+button{cursor:pointer;background:#14518a;color:white;border:0;border-radius:.45rem;padding:.5rem .8rem;margin:.3rem .1rem}
+[hidden]{display:none!important}button:disabled{opacity:.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:21rem;overflow:auto}
+canvas{max-width:100%}label{display:block;margin:.7rem 0}output{font-weight:bold;overflow-wrap:anywhere}
+</style></head>
+<body><h1>Device replication</h1>
+<p>Synthetic vault only. Use separate browser profiles. Keep both devices open and unlocked. Peers and setup services can see network addresses. Revocation cannot erase disconnected copies. Recovery requires surviving ciphertext.</p>
+<button id="syncStart">Open synthetic vault</button> <button id="lock" hidden>Lock</button>
+<p role="status" id="syncStatus">Locked</p>
+<main hidden>
+<section><h2>Pair devices</h2>
+<button id="syncInvite">Create two-minute QR</button>
+<label>Scan the other screen <input type="file" id="syncScan" accept="image/*" capture="environment"></label>
+<canvas id="syncQR" hidden></canvas>
+<div id="compare" hidden>Compare both screens. Approve only if the codes match. <output id="syncCode"></output>
+<button id="syncApprove">Approve device</button><button id="decline">Decline</button></div>
+<p>Authenticated connections <output id="syncCount">0</output></p><details><summary>Reconnect times in ms</summary><output id="samples"></output></details>
+<label>Devices and last receipt <select id="peers"></select></label>
+<button id="revoke">Revoke selected device</button><button id="syncDrop">Disconnect for test</button>
+</section>
+<section><h2>Encrypted file transfer</h2>
+<p>Choose a paired device above. Move the file locally on removable storage. Never use cloud storage, messaging or email.</p>
+<button id="syncExport">Export for selected device</button>
+<label>Import from selected device <input id="syncImport" type="file"></label></section>
+<section><h2>Incoming changes</h2><pre id="syncReview"></pre><div id="choices"></div>
+<label id="forward" hidden><input type="checkbox" id="acceptForward"> I reviewed the forwarded history and accept the sending device as its source. Original authors are unverified.</label>
+<button id="dismiss" hidden>Dismiss and reconnect for a fresh review</button>
+<button id="syncApply" hidden>Approve displayed changes</button></section>
+<section><h2>Local copy</h2><button id="syncSeed">Create example plan</button><button id="syncEdit">Add expense</button>
+<button id="syncAI">Use local AI</button><label id="model" hidden>Choose six local model files <input type="file" multiple id="assets"></label><output id="syncNotice"></output>
+<pre id="syncView"></pre></section></main><script type="module" src="./sync.ts"></script></body></html>
